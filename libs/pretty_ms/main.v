@@ -1,0 +1,365 @@
+module pretty_ms
+
+import math
+import math.big
+import strconv
+
+pub type Input = big.Integer | f64 | i64 | int
+
+@[params]
+pub struct Options {
+pub mut:
+	seconds_decimal_digits         ?int
+	milliseconds_decimal_digits    ?int
+	keep_decimals_on_whole_seconds bool
+	compact                        bool
+	unit_count                     ?int
+	verbose                        bool
+	separate_milliseconds          bool
+	format_sub_milliseconds        bool
+	colon_notation                 bool
+	hide_year                      bool
+	hide_year_and_days             bool
+	hide_seconds                   bool
+	sub_seconds_as_decimals        bool
+}
+
+struct ExactFraction {
+	value big.Integer
+	scale big.Integer
+}
+
+const one_second_in_ms = big.integer_from_i64(1000)
+const one_minute_in_ms = big.integer_from_i64(60_000)
+const one_hour_in_ms = big.integer_from_i64(3_600_000)
+const one_day_in_ms = big.integer_from_i64(86_400_000)
+const big_zero = big.integer_from_int(0)
+const big_one = big.integer_from_int(1)
+const big_two = big.integer_from_int(2)
+const big_ten = big.integer_from_int(10)
+const big_24 = big.integer_from_int(24)
+const big_365 = big.integer_from_int(365)
+const big_1000 = big.integer_from_int(1000)
+const big_1_000_000 = big.integer_from_int(1_000_000)
+const max_decimal_digits = 100
+
+fn is_zero(val big.Integer) bool {
+	return val == big_zero
+}
+
+fn pluralize(word string, is_one bool) string {
+	return if is_one { word } else { '${word}s' }
+}
+
+fn clamp_decimal_digits(val ?int, default_val int) int {
+	if v := val {
+		return math.min(math.max(v, 0), max_decimal_digits)
+	}
+	return default_val
+}
+
+fn pow10(exp int) big.Integer {
+	if exp <= 0 {
+		return big_one
+	}
+	return big_ten.pow(u32(exp))
+}
+
+fn to_exact_milliseconds(ms Input) !ExactFraction {
+	match ms {
+		int {
+			return ExactFraction{
+				value: big.integer_from_int(ms)
+				scale: big_one
+			}
+		}
+		i64 {
+			return ExactFraction{
+				value: big.integer_from_i64(ms)
+				scale: big_one
+			}
+		}
+		big.Integer {
+			return ExactFraction{
+				value: ms
+				scale: big_one
+			}
+		}
+		f64 {
+			if math.is_nan(ms) || math.is_inf(ms, 0) {
+				return error('Expected a finite number or big.Integer')
+			}
+			// Check if f64 holds an exact integer value
+			if math.trunc(ms) == ms {
+				int_str := strconv.f64_to_str_lnd1(ms, 0)
+				return ExactFraction{
+					value: big.integer_from_string(int_str)!
+					scale: big_one
+				}
+			}
+
+			// Emulate JS `milliseconds.toPrecision(15)`
+			prec_str := format_precision_15(ms)
+			parts := prec_str.split('e')
+			significand := parts[0]
+			exponent := if parts.len > 1 { parts[1].int() } else { 0 }
+
+			sig_parts := significand.split('.')
+			whole := sig_parts[0]
+			fraction := if sig_parts.len > 1 { sig_parts[1] } else { '' }
+
+			digits := big.integer_from_string(whole + fraction)!
+			decimals := fraction.len - exponent
+
+			if decimals < 0 {
+				return ExactFraction{
+					value: digits * pow10(-decimals)
+					scale: big_one
+				}
+			}
+			return ExactFraction{
+				value: digits
+				scale: pow10(decimals)
+			}
+		}
+	}
+}
+
+// Formats a non-negative float to 15 significant digits matching JS `Number.prototype.toPrecision(15)`
+fn format_precision_15(x f64) string {
+	if x == 0.0 {
+		return '0'
+	}
+	// Scientific notation with 14 digits after the decimal point (15 significant digits total)
+	sci := '${x:.14e}'
+	parts := sci.split('e')
+	exp := if parts.len > 1 { parts[1].int() } else { 0 }
+
+	// JS `toPrecision(15)` uses fixed notation when -6 <= exponent < 15, otherwise exponential
+	if exp >= -6 && exp < 15 {
+		dec_places := math.max(0, 14 - exp)
+		fixed := strconv.f64_to_str_lnd1(x, dec_places)
+		if fixed.contains('.') {
+			return fixed.trim_right('0').trim_right('.')
+		}
+		return fixed
+	}
+
+	// Trim trailing zeros from the significand in exponential form
+	sig := if parts[0].contains('.') {
+		parts[0].trim_right('0').trim_right('.')
+	} else {
+		parts[0]
+	}
+	return if parts.len > 1 { '${sig}e${parts[1]}' } else { sig }
+}
+
+fn format_steps(steps big.Integer, digits int) string {
+	s := steps.str()
+	if digits == 0 {
+		return s
+	}
+	padded := if s.len < digits + 1 {
+		'0'.repeat(digits + 1 - s.len) + s
+	} else {
+		s
+	}
+	split_idx := padded.len - digits
+	return '${padded[..split_idx]}.${padded[split_idx..]}'
+}
+
+fn has_non_zero_digit(s string) bool {
+	for ch in s {
+		if ch >= `1` && ch <= `9` {
+			return true
+		}
+	}
+	return false
+}
+
+pub fn pretty_milliseconds(milliseconds Input, opts Options) !string {
+	mut options := opts
+	mut is_negative := false
+	mut abs_input := milliseconds
+
+	match milliseconds {
+		int {
+			if milliseconds < 0 {
+				is_negative = true
+				abs_input = -i64(milliseconds)
+			}
+		}
+		i64 {
+			if milliseconds < 0 {
+				is_negative = true
+				if milliseconds == min_i64 {
+					abs_input = big.integer_from_i64(milliseconds).abs()
+				} else {
+					abs_input = -milliseconds
+				}
+			}
+		}
+		big.Integer {
+			if milliseconds < big_zero {
+				is_negative = true
+				abs_input = milliseconds.abs()
+			}
+		}
+		f64 {
+			if math.is_nan(milliseconds) || math.is_inf(milliseconds, 0) {
+				return error('Expected a finite number or big.Integer')
+			}
+			if milliseconds < 0.0 {
+				is_negative = true
+				abs_input = -milliseconds
+			}
+		}
+	}
+
+	sign := if is_negative { '-' } else { '' }
+
+	if options.colon_notation {
+		options.compact = false
+		options.format_sub_milliseconds = false
+		options.separate_milliseconds = false
+		options.verbose = false
+		options.unit_count = none
+	}
+
+	if options.compact {
+		options.unit_count = 1
+		options.seconds_decimal_digits = 0
+		options.milliseconds_decimal_digits = 0
+	}
+
+	mut result := []string{}
+
+	add := fn [options] (mut res []string, val big.Integer, long string, short string, raw_value_str ?string, is_singular_override ?bool) {
+		is_always_shown := options.colon_notation
+			&& (short == 'm' || (short == 'h' && options.hide_seconds))
+
+		if !is_always_shown && (res.len == 0 || !options.colon_notation) && is_zero(val) {
+			return
+		}
+
+		mut value_str := raw_value_str or { val.str() }
+		if options.colon_notation {
+			whole_digits := if dot_idx := value_str.index('.') {
+				dot_idx
+			} else {
+				value_str.len
+			}
+			mut min_length := 1
+			if res.len > 0 {
+				min_length = if short == 'd' { 3 } else { 2 }
+			}
+			if min_length > whole_digits {
+				value_str = '0'.repeat(min_length - whole_digits) + value_str
+			}
+		} else {
+			is_singular := is_singular_override or { val == big_one }
+			suffix := if options.verbose { ' ${pluralize(long, is_singular)}' } else { short }
+			value_str += suffix
+		}
+
+		res << value_str
+	}
+
+	exact := to_exact_milliseconds(abs_input)!
+	value := exact.value
+	scale := exact.scale
+
+	second := one_second_in_ms * scale
+	minute := one_minute_in_ms * scale
+	hour := one_hour_in_ms * scale
+	day := one_day_in_ms * scale
+
+	days := value / day
+	hours_within_day := (value % day) / hour
+	minutes_within_hour := (value % hour) / minute
+
+	if options.hide_year_and_days {
+		add(mut result, (days * big_24) + hours_within_day, 'hour', 'h', none, none)
+	} else {
+		if options.hide_year {
+			add(mut result, days, 'day', 'd', none, none)
+		} else {
+			add(mut result, days / big_365, 'year', 'y', none, none)
+			add(mut result, days % big_365, 'day', 'd', none, none)
+		}
+		add(mut result, hours_within_day, 'hour', 'h', none, none)
+	}
+
+	add(mut result, minutes_within_hour, 'minute', 'm', none, none)
+
+	seconds_decimal_digits := clamp_decimal_digits(options.seconds_decimal_digits, 1)
+	seconds_steps_per_second := pow10(seconds_decimal_digits)
+
+	hide_seconds := options.hide_seconds && value >= minute
+
+	can_show_as_decimal_seconds := options.sub_seconds_as_decimals && !hide_seconds
+		&& (value * seconds_steps_per_second) >= second
+
+	if !hide_seconds {
+		within_minute := value % minute
+
+		if options.separate_milliseconds || options.format_sub_milliseconds
+			|| (!can_show_as_decimal_seconds && !options.colon_notation && value < second) {
+			add(mut result, within_minute / second, 'second', 's', none, none)
+
+			if options.format_sub_milliseconds {
+				sub_ms_ns := ((value % scale) * big_1_000_000) / scale
+
+				add(mut result, (value % second) / scale, 'millisecond', 'ms', none, none)
+				add(mut result, sub_ms_ns / big_1000, 'microsecond', 'µs', none, none)
+				add(mut result, sub_ms_ns % big_1000, 'nanosecond', 'ns', none, none)
+			} else {
+				ms_decimal_digits := clamp_decimal_digits(options.milliseconds_decimal_digits, 0)
+				steps_per_ms := pow10(ms_decimal_digits)
+
+				mut steps := ((big_two * (value % second) * steps_per_ms) + scale) / (big_two * scale)
+
+				if steps == big_zero && value > big_zero && value < second {
+					steps = big_one
+				}
+
+				max_steps := (big_1000 * steps_per_ms) - big_one
+				if steps > max_steps {
+					steps = max_steps
+				}
+
+				ms_str := format_steps(steps, ms_decimal_digits)
+				is_one_ms := steps == steps_per_ms
+				add(mut result, steps, 'millisecond', 'ms', ms_str, is_one_ms)
+			}
+		} else {
+			sec_steps := (within_minute * seconds_steps_per_second) / second
+			seconds_fixed := format_steps(sec_steps, seconds_decimal_digits)
+			seconds_str := if options.keep_decimals_on_whole_seconds {
+				seconds_fixed
+			} else if seconds_fixed.contains('.') {
+				seconds_fixed.trim_right('0').trim_right('.')
+			} else {
+				seconds_fixed
+			}
+			is_one_sec := sec_steps == seconds_steps_per_second
+			add(mut result, sec_steps, 'second', 's', seconds_str, is_one_sec)
+		}
+	}
+
+	separator := if options.colon_notation { ':' } else { ' ' }
+	if uc := options.unit_count {
+		count := math.max(uc, 1)
+		if count < result.len {
+			result = result[..count].clone()
+		}
+	}
+
+	output := if result.len == 0 {
+		if options.verbose { '0 milliseconds' } else { '0ms' }
+	} else {
+		result.join(separator)
+	}
+
+	return if has_non_zero_digit(output) { sign + output } else { output }
+}

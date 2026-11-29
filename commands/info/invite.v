@@ -7,7 +7,7 @@ pub fn new_invite_command() (string, context.Command) {
 	mut command := context.Command{
 		name:              ['invite']
 		description:       'Shows the invite information of the Bot'
-		category:          'info'
+		category:          'Info'
 		accessableby:      context.AccessableBy.member
 		usage:             ''
 		aliases:           []
@@ -15,24 +15,25 @@ pub fn new_invite_command() (string, context.Command) {
 		player_check:      false
 		using_interaction: true
 		same_voice_check:  false
+		options:           []
 	}
 	command.execute = invite_execute
 	return command.name.join('-'), command
 }
 
 fn invite_execute(mut app context.App, mut invocation context.CommandInvocation) !bool {
-	invocation.defer_reply() or { return err }
+	invocation.defer_reply()!
 
 	bot_username := if app.client.users.me.cached != none {
 		app.client.users.me.cached.username
 	} else {
-		"unknown"
+		'unknown'
 	}
 
 	bot_id := if app.client.users.me.cached != none {
 		app.client.users.me.cached.id
 	} else {
-		"unknown"
+		'unknown'
 	}
 
 	embed := discord.Embed{}
@@ -40,22 +41,18 @@ fn invite_execute(mut app context.App, mut invocation context.CommandInvocation)
 		.set_description(app.i18n.get(invocation.language, 'command.info', 'inv_desc', bot_username))
 		.set_fields([
 			discord.EmbedField{
-				name: 'ByteBlaze',
-        value: 'https://github.com/RainyXeon/ByteBlaze',
-        inline: false,
-			}
+				name:   'ByteBlaze'
+				value:  'https://github.com/RainyXeon/ByteBlaze'
+				inline: false
+			},
 		])
 		.set_current_timestamp()
-		.set_color(app.configs.bot.embed_color) or {
-		return err
-	}
+		.set_color(app.configs.bot.embed_color)!
 
 	row := discord.action_row([
-		discord.link_button('Invite Me', "https://discord.com/api/oauth2/authorize?client_id=${bot_id}&permissions=8&scope=bot%20applications.commands")
+		discord.link_button('Invite Me', 'https://discord.com/api/oauth2/authorize?client_id=${bot_id}&permissions=8&scope=bot%20applications.commands'),
 	])
 
-	invocation.edit_reply(discord.EditMessageParams{ content: '', embeds: [embed], components: [row] }) or {
-		return err
-	}
+	invocation.edit_reply(discord.EditMessageParams{ content: '', embeds: [embed], components: [row] })!
 	return true
 }

@@ -123,8 +123,8 @@ pub fn (this &UserClient) leave_guild(guild_id string) ! {
 pub struct UserClientCurrent {
 pub mut:
 	cached ?User
-	users &UserClient = unsafe { nil }
-	data  User
+	users  &UserClient = unsafe { nil }
+	data   User
 }
 
 pub fn (mut this UserClientCurrent) fetch() !User {

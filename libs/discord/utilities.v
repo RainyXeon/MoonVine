@@ -63,3 +63,28 @@ pub fn decode_response_list[T](res http.Response) ![]T {
 		return error('Failed to decode Discord response: ${err}')
 	}
 }
+
+@[params]
+pub struct AvatarOptions {
+pub:
+	size    int = 128 // Valid Discord sizes: 16, 32, 64, 128, 256, 512, 1024, 2048, 4096
+	format  string // "webp", "png", "jpg", "jpeg", or "gif"
+	dynamic bool = true
+}
+
+pub fn display_avatar_url(user_id string, avatar_hash string, opts AvatarOptions) string {
+	base_url := 'https://cdn.discordapp.com'
+
+	if avatar_hash == '' {
+		id_num := user_id.u64()
+		default_index := (id_num >> 22) % 6
+		return '${base_url}/embed/avatars/${default_index}.png'
+	}
+
+	mut ext := if opts.format != '' { opts.format } else { 'webp' }
+	if opts.dynamic && avatar_hash.starts_with('a_') {
+		ext = 'gif'
+	}
+
+	return '${base_url}/avatars/${user_id}/${avatar_hash}.${ext}?size=${opts.size}'
+}

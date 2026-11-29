@@ -88,17 +88,18 @@ pub:
 
 pub struct CommandInvocation {
 pub:
-	source     CommandSource
-	client     &discord.Client
-	language   string
-	prefix     string
-	args       []string
-	user       discord.User
-	guild_id   ?string
-	member     ?discord.GuildMember
-	channel_id string
-	created_at i64
-	mode_lang  ModeLang
+	source      CommandSource
+	client      &discord.Client
+	language    string
+	prefix      string
+	args        []string
+	user        discord.User
+	guild_id    ?string
+	member      ?discord.GuildMember
+	channel_id  string
+	created_at  i64
+	mode_lang   ModeLang
+	interaction bool
 pub mut:
 	attachments []discord.Attachment
 	reply_msg   ?discord.Message
@@ -111,23 +112,26 @@ pub fn CommandInvocation.from_interaction(
 	ix discord.InteractionCreateEvent,
 	lang string,
 	prefix string,
-	args []string
+	args []string,
+	attachments []discord.Attachment
 ) !CommandInvocation {
 	user := ix.user or {
 		member := ix.member or { return error('Interaction missing user') }
 		member.user or { return error('Member missing user') }
 	}
 	return CommandInvocation{
-		source:     ix
-		client:     client
-		language:   lang
-		prefix:     prefix
-		args:       args
-		user:       user
-		guild_id:   ix.guild_id
-		member:     ix.member
-		channel_id: ix.channel_id or { '' }
-		created_at: snowflake_timestamp_ms(ix.id)
+		source:      ix
+		client:      client
+		language:    lang
+		prefix:      prefix
+		args:        args
+		user:        user
+		guild_id:    ix.guild_id
+		member:      ix.member
+		interaction: true
+		channel_id:  ix.channel_id or { '' }
+		created_at:  snowflake_timestamp_ms(ix.id)
+		attachments: attachments
 	}
 }
 
@@ -203,7 +207,7 @@ pub fn (mut c CommandInvocation) defer_reply() ! {
 			bot_username := if c.client.users.me.cached != none {
 				c.client.users.me.cached.username
 			} else {
-				"Application"
+				'Application'
 			}
 
 			thinking := '**${bot_username}** is thinking...'
