@@ -134,13 +134,14 @@ pub:
 	description_localizations ?map[string]string
 	required                  ?bool
 	choices                   ?[]ApplicationCommandOptionChoice
-	options                   ?[]ApplicationCommandOption
 	channel_types             ?[]int
 	min_value                 ?f64
 	max_value                 ?f64
 	min_length                ?int
 	max_length                ?int
 	autocomplete              ?bool
+pub mut:
+	options ?[]ApplicationCommandOption
 }
 
 pub struct ApplicationCommandOptionChoice {

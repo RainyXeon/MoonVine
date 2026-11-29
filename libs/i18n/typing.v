@@ -1,4 +1,4 @@
-module context
+module i18n
 
 pub type TranslationLanguage = map[string]TranslationCategory
 

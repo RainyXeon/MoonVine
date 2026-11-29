@@ -18,6 +18,13 @@ pub:
 	components     ?[]MessageComponent
 }
 
+pub enum ApplicationCommandType {
+	chat_input          = 1
+	user                = 2
+	message             = 3
+	primary_entry_point = 4
+}
+
 pub enum ApplicationCommandOptionType {
 	sub_command       = 1
 	sub_command_group = 2
@@ -30,6 +37,17 @@ pub enum ApplicationCommandOptionType {
 	mentionable       = 9
 	number            = 10
 	attachment        = 11
+}
+
+pub enum ApplicationIntegrationType {
+	guild_install = 0
+	user_install  = 1
+}
+
+pub enum InteractionContextType {
+	guild           = 0
+	bot_dm          = 1
+	private_channel = 2
 }
 
 pub struct InteractionDataOption {

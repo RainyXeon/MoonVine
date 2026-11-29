@@ -7,7 +7,9 @@ import configs
 import log
 import time
 import commands
-import i18n
+import libs.i18n
+import services
+import translation
 
 pub fn main() {
 	// INFO: Setting up stop watch for speed measurement
@@ -24,7 +26,7 @@ pub fn main() {
 		client:    discord.new_class_bot_client()
 		configs:   config_data
 		stopwatch: stopwatch
-		i18n:      i18n.new_localization(config_data.bot.language)
+		i18n:      i18n.new_localization(config_data.bot.language, translation.get_translation())
 	}
 
 	// INFO: Setting up log system
@@ -44,6 +46,12 @@ pub fn main() {
 
 	elapsed := app.stopwatch.elapsed()
 	app.log_info('Finished initializing! Time taken: ${elapsed.microseconds()} µs (${elapsed.milliseconds()} ms)')
+
+	// INFO: Runing initial services
+	services.new_deploy_service(mut app).execute() or {
+		app.log_error('[DeployService] Deploy failed!')
+		app.log_error(err.str())
+	}
 
 	// INFO: Login client
 	app.client.login(config_data.bot.token) or {

@@ -1,0 +1,299 @@
+diff --git a/commands/info/dev.v b/commands/info/dev.v
+index 33c6ae7..604dc53 100644
+--- a/commands/info/dev.v
++++ b/commands/info/dev.v
+@@ -13,7 +13,7 @@ pub fn new_dev_command() (string, context.Command) {
+ 		aliases:           []
+ 		audio:             false
+ 		player_check:      false
+-		using_interaction: false
++		using_interaction: true
+ 		same_voice_check:  false
+ 	}
+ 	command.execute = dev_execute
+diff --git a/commands/info/ping.v b/commands/info/ping.v
+index b35f8af..f36f31d 100644
+--- a/commands/info/ping.v
++++ b/commands/info/ping.v
+@@ -13,7 +13,7 @@ pub fn new_ping_command() (string, context.Command) {
+ 		aliases:           []
+ 		audio:             false
+ 		player_check:      false
+-		using_interaction: false
++		using_interaction: true
+ 		same_voice_check:  false
+ 	}
+ 	command.execute = ping_execute
+@@ -36,7 +36,9 @@ fn ping_execute(mut app context.App, mut invocation context.CommandInvocation) !
+ 	}
+ 
+ 	embed := discord.Embed{}
+-		.set_author(name: app.i18n.get(invocation.language, 'command.info', 'ping_title') + user.username)
++		.set_author(
++			name: app.i18n.get(invocation.language, 'command.info', 'ping_title') + user.username
++		)
+ 		.set_description(app.i18n.get(invocation.language, 'command.info', 'ping_desc', text))
+ 		.set_current_timestamp()
+ 		.set_color(app.configs.bot.embed_color) or {
+diff --git a/context/app.v b/context/app.v
+index e826415..bfbae87 100644
+--- a/context/app.v
++++ b/context/app.v
+@@ -4,7 +4,7 @@ import libs.discord
+ import configs
+ import log
+ import time
+-import i18n
++import libs.i18n
+ 
+ @[heap]
+ pub struct App {
+diff --git a/context/commands.v b/context/commands.v
+index 0e60fc1..27b63d9 100644
+--- a/context/commands.v
++++ b/context/commands.v
+@@ -54,7 +54,8 @@ pub:
+ 	player_check      bool
+ 	using_interaction bool
+ 	same_voice_check  bool
+-	options           []CommandOptionInterface
++	options           []discord.ApplicationCommandOption
++	command_type      discord.ApplicationCommandType = discord.ApplicationCommandType.chat_input
+ pub mut:
+ 	execute fn (mut app App, mut invocation CommandInvocation) !bool = default_execute
+ }
+diff --git a/i18n/context/context.v b/i18n/context/context.v
+deleted file mode 100644
+index e7ab01d..0000000
+--- a/i18n/context/context.v
++++ /dev/null
+@@ -1,7 +0,0 @@
+-module context
+-
+-pub type TranslationLanguage = map[string]TranslationCategory
+-
+-pub type TranslationCategory = map[string]TranslationData
+-
+-pub type TranslationData = map[string]string
+diff --git a/i18n/main.v b/i18n/main.v
+deleted file mode 100644
+index 2fe4ed3..0000000
+--- a/i18n/main.v
++++ /dev/null
+@@ -1,34 +0,0 @@
+-module i18n
+-
+-import i18n.context
+-import i18n.translation
+-
+-pub struct Localization {
+-	data             context.TranslationLanguage
+-	default_language string
+-}
+-
+-pub fn new_localization(default_language ?string) Localization {
+-	return Localization{
+-		data:             translation.get_translation()
+-		default_language: default_language or { 'en' }
+-	}
+-}
+-
+-pub fn (this &Localization) get(lang string, category string, key string, args ...string) string {
+-	raw := this.data[lang][category][key] or {
+-		this.data[this.default_language][category][key] or { return key }
+-	}
+-
+-	if args.len == 0 {
+-		return raw
+-	}
+-
+-	mut replacements := []string{cap: args.len * 2}
+-	for i, arg in args {
+-		replacements << '{${i}}'
+-		replacements << arg
+-	}
+-
+-	return raw.replace_each(replacements)
+-}
+diff --git a/i18n/translation/en/command.info.v b/i18n/translation/en/command.info.v
+deleted file mode 100644
+index faf96a7..0000000
+--- a/i18n/translation/en/command.info.v
++++ /dev/null
+@@ -1,42 +0,0 @@
+-module en
+-
+-import i18n.context
+-
+-fn get_command_info_translation() (string, context.TranslationData) {
+-	return 'command.info', {
+-		// INFO: Developer command
+-		'dev_title':                'RainyXeon'
+-		'dev_desc':                 "I'm just an incognito developer. And an official creator of Dreamvast and RainyProduction!"
+-		'dev_foot':                 'Consider joining my server or inviting my bots :) This would help me a lot!'
+-
+-		// INFO: Invite command
+-		'inv_title':                '✉️ {0}'
+-		'inv_desc':                 'Thanks for Inviting me in advance!'
+-
+-		// INFO: Ping command!
+-		'ping_title':               '🏓 '
+-		'ping_desc':                '**Ping:** `{0}ms`'
+-
+-		// INFO: Uptime command!
+-		'uptime_title':             '🕒 '
+-		'uptime_desc':              '**Uptime:** `{0}`'
+-
+-		// INFO: Help command!
+-		'ce_finder_name':           '**Command:**'
+-		'ce_finder_des':            '**Description:**'
+-		'ce_finder_usage':          '**Usage:**'
+-		'ce_finder_access':         '**Accessible by:**'
+-		'ce_finder_aliases':        '**Aliases:**'
+-		'ce_finder_slash':          '**Slash:**'
+-		'ce_finder_des_no':         'No Description'
+-		'ce_finder_usage_no':       'No Usage'
+-		'ce_finder_aliases_prefix': ' [Prefix only]'
+-		'ce_finder_aliases_no':     'No Aliases'
+-		'ce_finder_slash_enable':   'Enabled'
+-		'ce_finder_slash_disable':  'Disabled'
+-		'ce_finder_invalid':        'Invalid Command'
+-		'ce_finder_example':        '`⚠️` | Please provide a valid **Command Name**!'
+-		'ce_name':                  'Help Command'
+-		'ce_total':                 'Total Commands: '
+-	}
+-}
+diff --git a/i18n/translation/en/main.v b/i18n/translation/en/main.v
+deleted file mode 100644
+index 1bec49a..0000000
+--- a/i18n/translation/en/main.v
++++ /dev/null
+@@ -1,13 +0,0 @@
+-module en
+-
+-import i18n.context
+-
+-pub fn get_translation() (string, context.TranslationCategory) {
+-	mut data_map := context.TranslationCategory{}
+-	add_translation(mut data_map, get_command_info_translation())
+-	return 'en', data_map
+-}
+-
+-fn add_translation(mut data_map context.TranslationCategory, translation_category string, translation_data context.TranslationData) {
+-	data_map[translation_category] = translation_data
+-}
+diff --git a/i18n/translation/main.v b/i18n/translation/main.v
+deleted file mode 100644
+index 41b3889..0000000
+--- a/i18n/translation/main.v
++++ /dev/null
+@@ -1,16 +0,0 @@
+-module translation
+-
+-import i18n.context
+-
+-// INFO: importing languages
+-import i18n.translation.en
+-
+-pub fn get_translation() context.TranslationLanguage {
+-	mut data_map := context.TranslationLanguage{}
+-	add_translation(mut data_map, en.get_translation())
+-	return data_map
+-}
+-
+-fn add_translation(mut data_map context.TranslationLanguage, translation_lang string, translation_category context.TranslationCategory) {
+-	data_map[translation_lang] = translation_category
+-}
+diff --git a/libs/discord/application.v b/libs/discord/application.v
+index 91775af..7ec2bb8 100644
+--- a/libs/discord/application.v
++++ b/libs/discord/application.v
+@@ -134,13 +134,14 @@ pub:
+ 	description_localizations ?map[string]string
+ 	required                  ?bool
+ 	choices                   ?[]ApplicationCommandOptionChoice
+-	options                   ?[]ApplicationCommandOption
+ 	channel_types             ?[]int
+ 	min_value                 ?f64
+ 	max_value                 ?f64
+ 	min_length                ?int
+ 	max_length                ?int
+ 	autocomplete              ?bool
++pub mut:
++	options ?[]ApplicationCommandOption
+ }
+ 
+ pub struct ApplicationCommandOptionChoice {
+diff --git a/libs/discord/interactions.v b/libs/discord/interactions.v
+index 7ac9fc2..72bc79e 100644
+--- a/libs/discord/interactions.v
++++ b/libs/discord/interactions.v
+@@ -18,6 +18,13 @@ pub:
+ 	components     ?[]MessageComponent
+ }
+ 
++pub enum ApplicationCommandType {
++	chat_input          = 1
++	user                = 2
++	message             = 3
++	primary_entry_point = 4
++}
++
+ pub enum ApplicationCommandOptionType {
+ 	sub_command       = 1
+ 	sub_command_group = 2
+@@ -32,6 +39,17 @@ pub enum ApplicationCommandOptionType {
+ 	attachment        = 11
+ }
+ 
++pub enum ApplicationIntegrationType {
++	guild_install = 0
++	user_install  = 1
++}
++
++pub enum InteractionContextType {
++	guild           = 0
++	bot_dm          = 1
++	private_channel = 2
++}
++
+ pub struct InteractionDataOption {
+ pub:
+ 	name        string
+diff --git a/main.v b/main.v
+index b89193a..c5aa24b 100644
+--- a/main.v
++++ b/main.v
+@@ -7,7 +7,9 @@ import configs
+ import log
+ import time
+ import commands
+-import i18n
++import libs.i18n
++import services
++import translation
+ 
+ pub fn main() {
+ 	// INFO: Setting up stop watch for speed measurement
+@@ -24,7 +26,7 @@ pub fn main() {
+ 		client:    discord.new_class_bot_client()
+ 		configs:   config_data
+ 		stopwatch: stopwatch
+-		i18n:      i18n.new_localization(config_data.bot.language)
++		i18n:      i18n.new_localization(config_data.bot.language, translation.get_translation())
+ 	}
+ 
+ 	// INFO: Setting up log system
+@@ -45,6 +47,12 @@ pub fn main() {
+ 	elapsed := app.stopwatch.elapsed()
+ 	app.log_info('Finished initializing! Time taken: ${elapsed.microseconds()} µs (${elapsed.milliseconds()} ms)')
+ 
++	// INFO: Runing initial services
++	services.new_deploy_service(mut app).execute() or {
++		app.log_error('[DeployService] Deploy failed!')
++		app.log_error(err.str())
++	}
++
+ 	// INFO: Login client
+ 	app.client.login(config_data.bot.token) or {
+ 		app.log_fatal('Bot stopped: ${err}')

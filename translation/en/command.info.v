@@ -1,8 +1,8 @@
 module en
 
-import i18n.context
+import libs.i18n
 
-fn get_command_info_translation() (string, context.TranslationData) {
+fn get_command_info_translation() (string, i18n.TranslationData) {
 	return 'command.info', {
 		// INFO: Developer command
 		'dev_title':                'RainyXeon'

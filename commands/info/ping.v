@@ -13,7 +13,7 @@ pub fn new_ping_command() (string, context.Command) {
 		aliases:           []
 		audio:             false
 		player_check:      false
-		using_interaction: false
+		using_interaction: true
 		same_voice_check:  false
 	}
 	command.execute = ping_execute
@@ -36,7 +36,9 @@ fn ping_execute(mut app context.App, mut invocation context.CommandInvocation) !
 	}
 
 	embed := discord.Embed{}
-		.set_author(name: app.i18n.get(invocation.language, 'command.info', 'ping_title') + user.username)
+		.set_author(
+			name: app.i18n.get(invocation.language, 'command.info', 'ping_title') + user.username
+		)
 		.set_description(app.i18n.get(invocation.language, 'command.info', 'ping_desc', text))
 		.set_current_timestamp()
 		.set_color(app.configs.bot.embed_color) or {

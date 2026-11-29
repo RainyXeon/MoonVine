@@ -4,7 +4,7 @@ import libs.discord
 import configs
 import log
 import time
-import i18n
+import libs.i18n
 
 @[heap]
 pub struct App {

@@ -54,7 +54,8 @@ pub:
 	player_check      bool
 	using_interaction bool
 	same_voice_check  bool
-	options           []CommandOptionInterface
+	options           []discord.ApplicationCommandOption
+	command_type      discord.ApplicationCommandType = discord.ApplicationCommandType.chat_input
 pub mut:
 	execute fn (mut app App, mut invocation CommandInvocation) !bool = default_execute
 }

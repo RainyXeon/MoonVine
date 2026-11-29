@@ -1,16 +1,13 @@
 module i18n
 
-import i18n.context
-import i18n.translation
-
 pub struct Localization {
-	data             context.TranslationLanguage
+	data             TranslationLanguage
 	default_language string
 }
 
-pub fn new_localization(default_language ?string) Localization {
+pub fn new_localization(default_language ?string, data TranslationLanguage) Localization {
 	return Localization{
-		data:             translation.get_translation()
+		data:             data
 		default_language: default_language or { 'en' }
 	}
 }

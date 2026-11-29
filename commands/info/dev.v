@@ -13,7 +13,7 @@ pub fn new_dev_command() (string, context.Command) {
 		aliases:           []
 		audio:             false
 		player_check:      false
-		using_interaction: false
+		using_interaction: true
 		same_voice_check:  false
 	}
 	command.execute = dev_execute
