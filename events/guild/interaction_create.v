@@ -15,15 +15,15 @@ pub fn (mut h GuildEventHandler) on_interaction_create(interaction discord.Inter
 	mut command := h.app.commands[command_name]
 
 	mut invocation := context.CommandInvocation.from_interaction(
-		h.app.client, interaction, "en", command_prefix, [],
+		h.app.client, interaction, h.app.configs.bot.language, command_prefix, [],
 	) or {
 		h.app.log_error(err.str())
 		return
 	}
 
 	command.execute(mut h.app, mut invocation) or {
-		h.app.log_error("Failed to execute command: ${command.name.join("-")}")
+		h.app.log_error('Failed to execute command: ${command.name.join('-')}')
 		h.app.log_error(err.str())
 		return
-	} 
+	}
 }

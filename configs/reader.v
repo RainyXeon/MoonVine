@@ -4,7 +4,12 @@ import yaml
 
 pub struct BotConfig {
 pub:
-	token string
+	token       string
+	embed_color string
+	owner_id    string
+	admin       []string
+	language    string
+	debug_mode  bool
 }
 
 pub struct Config {

@@ -7,6 +7,7 @@ import configs
 import log
 import time
 import commands
+import i18n
 
 pub fn main() {
 	// INFO: Setting up stop watch for speed measurement
@@ -23,6 +24,7 @@ pub fn main() {
 		client:    discord.new_class_bot_client()
 		configs:   config_data
 		stopwatch: stopwatch
+		i18n:      i18n.new_localization(config_data.bot.language)
 	}
 
 	// INFO: Setting up log system

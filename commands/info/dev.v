@@ -1,0 +1,43 @@
+module info
+
+import context
+import libs.discord
+
+pub fn new_dev_command() (string, context.Command) {
+	mut command := context.Command{
+		name:              ['developer']
+		description:       'Shows the developer information of the Bot (Credit)'
+		category:          'info'
+		accessableby:      context.AccessableBy.member
+		usage:             ''
+		aliases:           []
+		audio:             false
+		player_check:      false
+		using_interaction: false
+		same_voice_check:  false
+	}
+	command.execute = dev_execute
+	return command.name.join('-'), command
+}
+
+fn dev_execute(mut app context.App, mut invocation context.CommandInvocation) !bool {
+	invocation.defer_reply() or { return err }
+
+	embed := discord.Embed{}
+		.set_title(app.i18n.get(invocation.language, 'command.info', 'dev_title'))
+		.set_description(app.i18n.get(invocation.language, 'command.info', 'dev_desc'))
+		.set_footer(text: app.i18n.get(invocation.language, 'command.info', 'dev_foot'))
+		.set_color(app.configs.bot.embed_color) or {
+		return err
+	}
+
+	row := discord.action_row([
+		discord.link_button('Github (RainyXeon)', 'https://github.com/RainyXeon')
+		discord.link_button('Support Server', 'https://discord.gg/xff4e2WvVy'),
+	])
+
+	invocation.edit_reply(discord.EditMessageParams{ content: '', embeds: [embed], components: [row] }) or {
+		return err
+	}
+	return true
+}

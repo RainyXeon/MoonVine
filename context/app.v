@@ -4,14 +4,16 @@ import libs.discord
 import configs
 import log
 import time
+import i18n
 
 @[heap]
 pub struct App {
 pub:
 	client    &discord.Client = unsafe { nil }
 	configs   configs.Config
-	log       &log.ThreadSafeLog = log.new_thread_safe_log() 
+	log       &log.ThreadSafeLog = log.new_thread_safe_log()
 	stopwatch time.StopWatch
+	i18n      i18n.Localization
 pub mut:
 	commands map[string]Command = map[string]Command{}
 }

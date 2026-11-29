@@ -255,26 +255,26 @@ pub fn (params MessageQueryParams) query() string {
 
 pub struct CreateMessageParams {
 pub mut:
-  // Shared message & interaction response fields
-  content           ?string
-  tts               ?bool
-  embeds            ?[]Embed
-  allowed_mentions  ?AllowedMentions
-  components        ?[]MessageComponent
-  attachments       ?[]PartialAttachment
-  flags             ?int
-  poll              ?Poll
+	// Shared message & interaction response fields
+	content          ?string
+	tts              ?bool
+	embeds           ?[]Embed
+	allowed_mentions ?AllowedMentions
+	components       ?[]MessageComponent
+	attachments      ?[]PartialAttachment
+	flags            ?int
+	poll             ?Poll
 
-  // Channel message-specific fields
-  nonce             ?string
-  message_reference ?MessageReference
-  sticker_ids       ?[]string
-  enforce_nonce     ?bool
+	// Channel message-specific fields
+	nonce             ?string
+	message_reference ?MessageReference
+	sticker_ids       ?[]string
+	enforce_nonce     ?bool
 
-  // Interaction callback-specific fields (Autocomplete & Modal)
-  choices           ?[]ApplicationCommandOptionChoice
-  custom_id         ?string
-  title             ?string
+	// Interaction callback-specific fields (Autocomplete & Modal)
+	choices   ?[]ApplicationCommandOptionChoice
+	custom_id ?string
+	title     ?string
 }
 
 pub struct EditMessageParams {
@@ -312,4 +312,49 @@ pub mut:
 pub struct MessageReactionUsers {
 pub:
 	users []User
+}
+
+pub enum ComponentType {
+	action_row         = 1
+	button             = 2
+	string_select      = 3
+	text_input         = 4
+	user_select        = 5
+	role_select        = 6
+	mentionable_select = 7
+	channel_select     = 8
+}
+
+pub enum ButtonStyle {
+	primary   = 1
+	secondary = 2
+	success   = 3
+	danger    = 4
+	link      = 5
+	premium   = 6
+}
+
+pub fn action_row(components []MessageComponent) MessageComponent {
+	return MessageComponent{
+		component_type: int(ComponentType.action_row)
+		components:     components
+	}
+}
+
+pub fn button(style ButtonStyle, label string, custom_id string) MessageComponent {
+	return MessageComponent{
+		component_type: int(ComponentType.button)
+		style:          int(style)
+		label:          label
+		custom_id:      custom_id
+	}
+}
+
+pub fn link_button(label string, url string) MessageComponent {
+	return MessageComponent{
+		component_type: int(ComponentType.button)
+		style:          int(ButtonStyle.link)
+		label:          label
+		url:            url
+	}
 }
