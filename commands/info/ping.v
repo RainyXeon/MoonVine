@@ -30,14 +30,15 @@ fn ping_execute(mut app context.App, mut invocation context.CommandInvocation) !
 		'(awaiting first heartbeat ACK)'
 	}
 
-	user := app.client.users.me.fetch() or {
-		app.log_error(err.str())
-		return err
+	bot_username := if app.client.users.me.cached != none {
+		app.client.users.me.cached.username
+	} else {
+		"unknown"
 	}
 
 	embed := discord.Embed{}
 		.set_author(
-			name: app.i18n.get(invocation.language, 'command.info', 'ping_title') + user.username
+			name: app.i18n.get(invocation.language, 'command.info', 'ping_title') + bot_username
 		)
 		.set_description(app.i18n.get(invocation.language, 'command.info', 'ping_desc', text))
 		.set_current_timestamp()

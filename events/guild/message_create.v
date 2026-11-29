@@ -56,6 +56,8 @@ pub fn (mut h GuildEventHandler) on_message_create(msg discord.Message) {
 
 	mut invocation := context.CommandInvocation.from_message(h.app.client, msg, h.app.configs.bot.language, command_prefix, parsed.args)
 
+	h.app.log_info("[Command | Message] [${parsed.cmd}] used by ${msg.author.username} from ${msg.guild_id or { "unknown" }}")
+
 	command.execute(mut h.app, mut invocation) or {
 		h.app.log_error('Failed to execute command: ${command.name.join('-')}')
 		h.app.log_error(err.str())

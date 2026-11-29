@@ -76,8 +76,6 @@ pub mut:
 
 @[heap]
 pub struct UserClient {
-mut:
-	cached_res ?User
 pub:
 	endpoint string = '/users'
 pub mut:
@@ -124,6 +122,7 @@ pub fn (this &UserClient) leave_guild(guild_id string) ! {
 
 pub struct UserClientCurrent {
 pub mut:
+	cached ?User
 	users &UserClient = unsafe { nil }
 	data  User
 }
@@ -134,6 +133,8 @@ pub fn (mut this UserClientCurrent) fetch() !User {
 	}
 
 	json_data := decode_response[User](res)!
+
+	this.cached = json_data
 
 	return json_data
 }
@@ -164,6 +165,8 @@ pub fn (mut this UserClientCurrent) edit(data EditUserMeParams) !User {
 	}
 
 	json_data := decode_response[User](res)!
+
+	this.cached = json_data
 
 	return json_data
 }

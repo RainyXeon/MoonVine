@@ -21,6 +21,18 @@ pub fn (mut h GuildEventHandler) on_interaction_create(interaction discord.Inter
 		return
 	}
 
+	username := if interaction.member != none {
+		if interaction.member.user != none {
+			interaction.member.user.username
+		} else {
+			"unknown"
+		}
+	} else {
+		"unknown"
+	}
+
+	h.app.log_info("[Command | Interaction] [${command_name}] used by ${username} from ${interaction.guild_id or { "unknown" }}")
+
 	command.execute(mut h.app, mut invocation) or {
 		h.app.log_error('Failed to execute command: ${command.name.join('-')}')
 		h.app.log_error(err.str())

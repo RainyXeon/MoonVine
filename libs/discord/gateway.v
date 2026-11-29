@@ -222,6 +222,7 @@ fn (mut listener GatewayClientListener) emit_dispatch(dispatch GatewayDispatch) 
 			listener.gateway.resume_gateway_url = ready.resume_gateway_url
 			listener.gateway.state = .ready
 			listener.gateway.reconnect_attempt = 0
+			listener.gateway.client.users.me.cached = ready.user
 			listener.emit_debug('Session READY (session_id: ${ready.session_id})')
 			if handler := listener.events.on_ready {
 				handler(ready)

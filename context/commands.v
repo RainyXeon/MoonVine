@@ -200,11 +200,13 @@ pub fn (mut c CommandInvocation) defer_reply() ! {
 			c.source.defer_reply(true)!
 		}
 		discord.Message {
-			user := c.client.users.me.fetch() or {
-				return err
+			bot_username := if c.client.users.me.cached != none {
+				c.client.users.me.cached.username
+			} else {
+				"Application"
 			}
 
-			thinking := '**${user.username}** is thinking...'
+			thinking := '**${bot_username}** is thinking...'
 			c.reply_msg = c.source.reply(discord.CreateMessageParams{ content: thinking })!
 		}
 	}
