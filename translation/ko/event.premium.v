@@ -1,0 +1,16 @@
+module ko
+
+import libs.i18n
+
+fn get_event_premium_translation() (string, i18n.TranslationData) {
+	return 'event.premium', {
+		'display_name': '이름'
+		'username':     '사용자 이름'
+		'createdAt':    '생성 날짜'
+		'redeemedAt':   '사용 날짜'
+		'expiresAt':    '만료일'
+		'plan':         '플랜'
+		'title':        '💫 새로운 사용자가 성공적으로 프리미엄에 등록되었습니다!'
+		'guild_title':  '💫 New guild just registered successfully premium!'
+	}
+}

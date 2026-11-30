@@ -2,6 +2,7 @@ module guild
 
 import libs.discord
 import context
+import models
 
 pub fn convert_option(opt_type int, value string) ?string {
 	return match opt_type {
@@ -99,6 +100,21 @@ fn arg_convert(data_array []discord.InteractionDataOption) {
 pub fn (mut h GuildEventHandler) on_interaction_create(interaction discord.InteractionCreateEvent) {
 	if !interaction.is_command() { return }
 
+	mut bot_language := h.app.configs.bot.language
+
+	guild_language := models.Language{}.get(h.app.db.conn, interaction.guild_id or { '' }) or {
+		models.Language{}
+	}
+
+	if guild_language.language.len != 0 {
+		bot_language = guild_language.language
+	} else {
+		models.Language{}.set(h.app.db.conn, interaction.guild_id or { '' }, bot_language) or {
+			h.app.log_error('${err}')
+			return
+		}
+	}
+
 	command_name := (interaction.full_command_name('-') or { 'unknown' })
 
 	if command_name !in h.app.commands.data {
@@ -112,7 +128,7 @@ pub fn (mut h GuildEventHandler) on_interaction_create(interaction discord.Inter
 	parsed := parse_interaction_options(interaction.data,
 		interaction.subcommand_name())
 
-	mut invocation := context.CommandInvocation.from_interaction(h.app.client, interaction, h.app.configs.bot.language, '/', parsed.args, parsed.attachments) or {
+	mut invocation := context.CommandInvocation.from_interaction(h.app.client, interaction, bot_language, '/', parsed.args, parsed.attachments) or {
 		h.app.log_error('${err}')
 		return
 	}

@@ -29,3 +29,11 @@ pub fn (this &Localization) get(lang string, category string, key string, args .
 
 	return raw.replace_each(replacements)
 }
+
+pub fn (this &Localization) has_locale(lang string) bool {
+	return lang in this.data
+}
+
+pub fn (this &Localization) get_locales() []string {
+	return this.data.keys()
+}
