@@ -36,7 +36,11 @@ pub fn main() {
 
 	// INFO: Setting up client
 	app.log_info('Booting application...')
-	app.client.intents(discord.GatewayIntent.default_with(.guilds, .guild_messages, .message_content))
+	app.client.intents(if app.configs.message_content.enable {
+		discord.GatewayIntent.default_with(.message_content)
+	} else {
+		discord.GatewayIntent.default_non_privileged()
+	})
 
 	// INFO: Register commands
 	commands.register_commands(mut app)
@@ -44,14 +48,19 @@ pub fn main() {
 	// INFO: Setting up events
 	events.register(mut app)
 
-	elapsed := app.stopwatch.elapsed()
-	app.log_info('Finished initializing! Time taken: ${elapsed.microseconds()} µs (${elapsed.milliseconds()} ms)')
+	// INFO: Setup database
 
-	// INFO: Runing initial services
-	services.new_deploy_service(mut app).execute() or {
-		app.log_error('[DeployService] Deploy failed!')
-		app.log_error(err.str())
+	// INFO: Runing initial service
+	services.new_database_service(mut app).execute() or {
+		app.log_error('${err}')
 	}
+
+	services.new_deploy_service(mut app).execute() or {
+		app.log_error('[Deploy Service] Deploy failed!')
+		app.log_error('${err}')
+	}
+
+	app.log_info('Finished initializing!')
 
 	// INFO: Login client
 	app.client.login(config_data.bot.token) or {

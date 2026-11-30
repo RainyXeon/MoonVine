@@ -101,19 +101,19 @@ pub fn (mut h GuildEventHandler) on_interaction_create(interaction discord.Inter
 
 	command_name := (interaction.full_command_name('-') or { 'unknown' })
 
-	if command_name !in h.app.commands {
+	if command_name !in h.app.commands.data {
 		return
 	}
 
-	mut command := h.app.commands[command_name]
+	mut command := h.app.commands.data[command_name]
 
 	if command.name.len == 0 { return }
 
 	parsed := parse_interaction_options(interaction.data,
 		interaction.subcommand_name())
 
-	mut invocation := context.CommandInvocation.from_interaction(h.app.client, interaction, h.app.configs.bot.language, command_prefix, parsed.args, parsed.attachments) or {
-		h.app.log_error(err.str())
+	mut invocation := context.CommandInvocation.from_interaction(h.app.client, interaction, h.app.configs.bot.language, '/', parsed.args, parsed.attachments) or {
+		h.app.log_error('${err}')
 		return
 	}
 
@@ -131,7 +131,7 @@ pub fn (mut h GuildEventHandler) on_interaction_create(interaction discord.Inter
 
 	command.execute(mut h.app, mut invocation) or {
 		h.app.log_error('Failed to execute command: ${command.name.join('-')}')
-		h.app.log_error(err.str())
+		h.app.log_error('${err}')
 		return
 	}
 }

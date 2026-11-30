@@ -2,6 +2,7 @@ module guild
 
 import libs.discord
 import context
+import models
 
 struct ParsedCommand {
 	cmd  string
@@ -38,21 +39,43 @@ fn parse_prefix_command(content string, bot_id string, pfx string) ?ParsedComman
 
 pub fn (mut h GuildEventHandler) on_message_create(msg discord.Message) {
 	if msg.author.bot or { false } { return }
+	if !h.app.configs.message_content.commands.enable { return }
 
 	channel := h.app.client.channels.fetch(msg.channel_id) or {
-		h.app.log_error(err.str())
+		h.app.log_error('${err}')
 		return
 	}
 
 	if channel.channel_type == 1 { return }
 
-	parsed := parse_prefix_command(msg.content, '977148321682575410', command_prefix) or { return }
+	mut command_prefix := h.app.configs.message_content.commands.prefix
 
-	if parsed.cmd !in h.app.commands {
+	guild_prefix := models.Prefix{}.get(h.app.db.conn, msg.guild_id or { '' }) or {
+		models.Prefix{}
+	}
+
+	if guild_prefix.prefix.len != 0 {
+		command_prefix = guild_prefix.prefix
+	} else {
+		models.Prefix{}.set(h.app.db.conn, msg.guild_id or { '' }, command_prefix) or {
+			h.app.log_error('${err}')
+			return
+		}
+	}
+
+	user_id := if h.app.client.users.me.cached != none {
+		h.app.client.users.me.cached.id
+	} else {
+		''
+	}
+
+	parsed := parse_prefix_command(msg.content, user_id, command_prefix) or { return }
+
+	if parsed.cmd !in h.app.commands.data {
 		return
 	}
 
-	mut command := h.app.commands[parsed.cmd]
+	mut command := h.app.commands.data[parsed.cmd]
 
 	if command.name.len == 0 { return }
 
@@ -62,7 +85,7 @@ pub fn (mut h GuildEventHandler) on_message_create(msg discord.Message) {
 
 	command.execute(mut h.app, mut invocation) or {
 		h.app.log_error('Failed to execute command: ${command.name.join('-')}')
-		h.app.log_error(err.str())
+		h.app.log_error('${err}')
 		return
 	}
 }

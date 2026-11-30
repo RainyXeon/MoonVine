@@ -5,6 +5,7 @@ import configs
 import log
 import time
 import libs.i18n
+import database
 
 @[heap]
 pub struct App {
@@ -16,16 +17,22 @@ pub:
 	i18n      i18n.Localization
 	uptime    time.StopWatch = time.new_stopwatch()
 pub mut:
-	commands           map[string]Command = map[string]Command{}
-	command_categories []string           = []string{}
-	aliases            map[string]string  = map[string]string{}
+	db       database.Database
+	commands AppCommand = AppCommand{}
+}
+
+pub struct AppCommand {
+pub mut:
+	data       map[string]Command = map[string]Command{}
+	categories []string           = []string{}
+	aliases    map[string]string  = map[string]string{}
 }
 
 pub fn (mut app App) add_command(command_name string, command Command) {
-	app.commands[command_name] = command
+	app.commands.data[command_name] = command
 	if command.aliases.len != 0 {
 		for a in command.aliases {
-			app.aliases[a] = command_name
+			app.commands.aliases[a] = command_name
 		}
 	}
 }

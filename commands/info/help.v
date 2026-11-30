@@ -53,7 +53,7 @@ fn help_execute(mut app context.App, mut invocation context.CommandInvocation) !
 		.set_author(name: app.i18n.get(invocation.language, 'command.info', 'ce_name'))
 		.set_fields(field_array(app, invocation))
 		.set_footer(discord.EmbedFooterParams{
-			text:     '${app.i18n.get(invocation.language, 'command.info', 'ce_total')} ${app.commands.len}'
+			text:     '${app.i18n.get(invocation.language, 'command.info', 'ce_total')} ${app.commands.data.len}'
 			icon_url: discord.display_avatar_url(bot_id, bot_avatar)
 		})
 		.set_color(app.configs.bot.embed_color)!
@@ -65,12 +65,12 @@ fn help_execute(mut app context.App, mut invocation context.CommandInvocation) !
 fn command_help_infomation(app context.App, mut invocation context.CommandInvocation, arg string, bot_id string, bot_avatar string) ! {
 	help_command_name, _ := new_help_command()
 
-	resolve_aliases := app.aliases[arg.to_lower()]
+	resolve_aliases := app.commands.aliases[arg.to_lower()]
 
 	command := if resolve_aliases.len != 0 {
-		app.commands[resolve_aliases]
+		app.commands.data[resolve_aliases]
 	} else {
-		app.commands[arg.to_lower()]
+		app.commands.data[arg.to_lower()]
 	}
 
 	if command.name.len == 0 {
@@ -132,10 +132,10 @@ fn command_help_infomation(app context.App, mut invocation context.CommandInvoca
 
 fn field_array(app context.App, invocation context.CommandInvocation) []discord.EmbedField {
 	mut res := []discord.EmbedField{}
-	for category in app.command_categories {
+	for category in app.commands.categories {
 		obj := discord.EmbedField{
-			name:  '❯  ${category.to_upper()} [${app.commands.values().filter(it.category == category).len}]'
-			value: app.commands.values()
+			name:  '❯  ${category.to_upper()} [${app.commands.data.values().filter(it.category == category).len}]'
+			value: app.commands.data.values()
 				.filter(it.category == category)
 				.filter(fn [invocation] (c context.Command) bool {
 					return if invocation.interaction { c.using_interaction } else { true }

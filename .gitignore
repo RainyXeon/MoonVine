@@ -28,3 +28,4 @@ bin/
 app.yml
 *.bak
 *.log
+*.diff

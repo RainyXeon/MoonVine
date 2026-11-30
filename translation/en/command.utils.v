@@ -1,0 +1,49 @@
+module en
+
+import libs.i18n
+
+fn get_command_utils_translation() (string, i18n.TranslationData) {
+	return 'command.utils', {
+		// INFO: Language command!
+		'lang_set':         '`📙` | Language has been set to **{0}**!'
+		'lang_change':      '`📙` | Language has been changed to **{0}**!'
+		'lang_perm':        '`⚠️` | You do not have permission to use this command!'
+		'provide_lang':     '`⚠️` | Invalid Language. Please use:\n`{0}`'
+
+		// INFO: Shutdown command!
+		'restart_msg':      '`🔌` | **Shutting Down**...'
+
+		// INFO: Prefix command!
+		'prefix_set':       '`㊙️` | Prefix has been set to **{0}**'
+		'prefix_change':    '`㊙️` | Prefix has been changed to **{0}**'
+		'prefix_arg':       '`⚠️` | Please provide a valid Prefix!'
+		'prefix_length':    '`⚠️` | Prefix can not be longer than **10 Characters**!'
+
+		// INFO: SongNoti command!
+		'songnoti_set':     '`🔔` | Song Notifications has been set to **{0}**!'
+		'songnoti_already': '`⚠️` | Song Notifications are already **{0}**!'
+
+		// INFO: 24/7 command!
+		'247_on':           '`✅` | 24/7 mode is now **Enabled**!'
+		'247_off':          '`❌` | 24/7 mode is now **Disabled**!'
+		'247_already':      '`⚠️` | 24/7 mode is already **{0}**!'
+
+		// INFO: Setup command!
+		'setup_msg':        '**`⚙️` | Created Music System** {0}\n```Note: Do not delete any messages sent by me for the Music System to work properly!```'
+		'setup_deleted':    '**`⚙️` | Deleted Music System!**'
+		'setup_topic':      '⏹ **Stop**\n⏮️ **Previous**\n⏯ **Pause/Resume**\n⏭️ **Skip**\n🔁 **Loop/Unloop**'
+		'setup_enable':     '`⚠️` | Music System already exists!'
+		'setup_null':       '`⚠️` | Music System not found!'
+
+		// INFO: Blacklist command!
+		'bl_invalid_mode':  '`❌` | Invalid type of mode, please use add / remove only'
+		'bl_invalid_type':  '`❌` | Invalid type, please use guild / user only'
+		'bl_add':           '`✅` | Blacklisted id `{0}` successfully!'
+		'bl_remove':        '`✅` | Blacklisted id `{0}` removed successfully!'
+
+		// INFO: Max length
+		'ml_invalid':       '`⚠️` | Invalid time. Please use a valid timestamp. Example: **1:30**!'
+		'ml_set':           '`✅` | Successfully set the max length of song to `{0}`'
+		'ml_remove':        '`✅` | Successfully remove the max length of the song'
+	}
+}

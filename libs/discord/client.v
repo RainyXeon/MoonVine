@@ -136,7 +136,7 @@ pub fn (mut this Client) login(token string) !&Client {
 		if this.gateway.state == .closed {
 			if err := this.gateway.listener.last_error {
 				if err.code != 1000 {
-					return error(err.str())
+					return error('${err}')
 				}
 			}
 			break
