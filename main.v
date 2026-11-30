@@ -30,6 +30,9 @@ pub fn main() {
 	}
 
 	// INFO: Setting up log system
+	if app.configs.bot.debug_mode {
+		app.log.set_level(.debug)
+	}
 	app.log.set_time_format(log.TimeFormat.tf_rfc3339)
 	app.log.set_full_logpath('./app.log')
 	app.log.log_to_console_too()

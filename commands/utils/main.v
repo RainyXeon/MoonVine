@@ -3,7 +3,7 @@ module utils
 import context
 
 pub fn register_commands(mut app context.App) {
-	app.log_info('[Command Register] Register [Utils] category commands.')
+	app.log_debug('[Command Register] Register [Utils] category commands.')
 	app.add_command(new_prefix_command())
 	app.commands.categories << 'Utils'
 }

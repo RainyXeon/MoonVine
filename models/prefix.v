@@ -5,8 +5,7 @@ import orm
 @[table: 'prefix']
 pub struct Prefix {
 pub mut:
-	id       int    @[primary; serial]
-	guild_id string @[attribute; unique]
+	guild_id string @[primary]
 	prefix   string @[attribute]
 }
 
@@ -25,19 +24,19 @@ pub fn (_ Prefix) drop_table(conn orm.Connection) ! {
 }
 
 // Insert or update a guild's prefix
-pub fn (_ Prefix) set(conn orm.Connection, guild_id string, prefix string) ! {
+pub fn (_ Prefix) set(conn orm.Connection, target_guild_id string, new_prefix string) ! {
 	existing := sql conn {
-		select from Prefix where guild_id == guild_id limit 1
+		select from Prefix where guild_id == target_guild_id limit 1
 	}!
 
 	if existing.len > 0 {
 		sql conn {
-			update Prefix set prefix = prefix where guild_id == guild_id
+			update Prefix set prefix = new_prefix where guild_id == target_guild_id
 		}!
 	} else {
 		data := Prefix{
-			guild_id: guild_id
-			prefix:   prefix
+			guild_id: target_guild_id
+			prefix:   new_prefix
 		}
 		sql conn {
 			insert data into Prefix
@@ -46,12 +45,12 @@ pub fn (_ Prefix) set(conn orm.Connection, guild_id string, prefix string) ! {
 }
 
 // Get a single prefix by guild_id
-pub fn (_ Prefix) get(conn orm.Connection, guild_id string) !Prefix {
+pub fn (_ Prefix) get(conn orm.Connection, target_guild_id string) !Prefix {
 	rows := sql conn {
-		select from Prefix where guild_id == guild_id limit 1
+		select from Prefix where guild_id == target_guild_id limit 1
 	}!
 	if rows.len == 0 {
-		return error('prefix not found for guild ${guild_id}')
+		return error('prefix not found for guild ${target_guild_id}')
 	}
 	return rows[0]
 }
@@ -64,15 +63,15 @@ pub fn (_ Prefix) all(conn orm.Connection) ![]Prefix {
 }
 
 // Delete a single guild's prefix
-pub fn (_ Prefix) delete(conn orm.Connection, guild_id string) ! {
+pub fn (_ Prefix) delete(conn orm.Connection, target_guild_id string) ! {
 	sql conn {
-		delete from Prefix where guild_id == guild_id
+		delete from Prefix where guild_id == target_guild_id
 	}!
 }
 
 // Delete all rows in the prefix table
 pub fn (_ Prefix) delete_all(conn orm.Connection) ! {
 	sql conn {
-		delete from Prefix where id > 0
+		delete from Prefix where guild_id != ''
 	}!
 }

@@ -5,8 +5,8 @@ import commands.info
 import commands.utils
 
 pub fn register_commands(mut app context.App) {
-	app.log_info('[Command Register] Starting to register commands...')
+	app.log_debug('[Command Register] Starting to register commands...')
 	info.register_commands(mut app)
 	utils.register_commands(mut app)
-	app.log_info('[Command Register] Finished register commands! Total: ${app.commands.data.len}')
+	app.log_debug('[Command Register] Finished register commands! Total: ${app.commands.data.len}')
 }

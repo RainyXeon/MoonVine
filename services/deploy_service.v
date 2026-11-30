@@ -17,7 +17,7 @@ pub fn new_deploy_service(mut app context.App) &DeployService {
 }
 
 pub fn (mut s DeployService) execute() ! {
-	s.app.log_info('[Deploy Service] Reading interaction definitions...')
+	s.app.log_debug('[Deploy Service] Reading interaction definitions...')
 
 	mut active := []context.Command{}
 
@@ -32,13 +32,13 @@ pub fn (mut s DeployService) execute() ! {
 	bot_user := s.http_fetch_users_me()!
 
 	if payload.len == 0 {
-		s.app.log_info('[Deploy Service] No interactions loaded. Exiting auto deploy...')
+		s.app.log_debug('[Deploy Service] No interactions loaded. Exiting auto deploy...')
 		return
 	}
 
 	s.http_deploy(bot_user.id, payload)!
 
-	s.app.log_info('[Deploy Service] Interactions deployed! Exiting auto deploy...')
+	s.app.log_debug('[Deploy Service] Interactions deployed! Exiting auto deploy...')
 }
 
 fn (s &DeployService) http_fetch_users_me() !discord.User {
