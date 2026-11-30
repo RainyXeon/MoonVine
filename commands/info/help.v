@@ -2,6 +2,7 @@ module info
 
 import context
 import libs.discord
+import strings
 
 pub fn new_help_command() (string, context.Command) {
 	mut command := context.Command{
@@ -63,8 +64,6 @@ fn help_execute(mut app context.App, mut invocation context.CommandInvocation) !
 }
 
 fn command_help_infomation(app context.App, mut invocation context.CommandInvocation, arg string, bot_id string, bot_avatar string) ! {
-	help_command_name, _ := new_help_command()
-
 	resolve_aliases := app.commands.aliases[arg.to_lower()]
 
 	command := if resolve_aliases.len != 0 {
@@ -76,7 +75,7 @@ fn command_help_infomation(app context.App, mut invocation context.CommandInvoca
 	if command.name.len == 0 {
 		embed := discord.Embed{}
 			.set_title(app.i18n.get(invocation.language, 'command.info', 'ce_finder_invalid'))
-			.set_description(app.i18n.get(invocation.language, 'command.info', 'ce_finder_example', '${invocation.prefix}${help_command_name}'))
+			.set_description(app.i18n.get(invocation.language, 'command.info', 'ce_finder_example'))
 			.set_color(app.configs.bot.embed_color)!
 		invocation.edit_reply(discord.EditMessageParams{ content: '', embeds: [embed] })!
 		return
@@ -131,21 +130,31 @@ fn command_help_infomation(app context.App, mut invocation context.CommandInvoca
 }
 
 fn field_array(app context.App, invocation context.CommandInvocation) []discord.EmbedField {
-	mut res := []discord.EmbedField{}
+	mut res := []discord.EmbedField{cap: app.commands.categories.len}
 	for category in app.commands.categories {
-		obj := discord.EmbedField{
-			name:  '❯  ${category.to_upper()} [${app.commands.data.values().filter(it.category == category).len}]'
-			value: app.commands.data.values()
-				.filter(it.category == category)
-				.filter(fn [invocation] (c context.Command) bool {
-					return if invocation.interaction { c.using_interaction } else { true }
-				})
-				.map(fn (c context.Command) string {
-					return '`${c.name.join('-')}`'
-				})
-				.join(', ')
+		mut total_in_cat := 0
+		mut sb := strings.new_builder(128)
+		mut first := true
+		for _, c in app.commands.data {
+			if c.category != category {
+				continue
+			}
+			total_in_cat++
+			if invocation.interaction && !c.using_interaction {
+				continue
+			}
+			if !first {
+				sb.write_string(', ')
+			}
+			sb.write_u8(`\``)
+			sb.write_string(c.name.join('-'))
+			sb.write_u8(`\``)
+			first = false
 		}
-		res << obj
+		res << discord.EmbedField{
+			name:  '❯  ${category.to_upper()} [${total_in_cat}]'
+			value: sb.str()
+		}
 	}
 	return res
 }

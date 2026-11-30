@@ -2,7 +2,6 @@ module utils
 
 import context
 import libs.discord
-import models
 
 pub fn new_language_command() (string, context.Command) {
 	mut command := context.Command{
@@ -49,14 +48,7 @@ fn language_execute(mut app context.App, mut invocation context.CommandInvocatio
 		return error('Invocation missing guild_id')
 	}
 
-	mut is_new := false
-
-	models.Language{}.get(app.db.conn, guild_id) or {
-		is_new = true
-		models.Language{}
-	}
-
-	models.Language{}.set(app.db.conn, guild_id, new_language)!
+	is_new := app.set_guild_language(guild_id, new_language)!
 
 	embed := discord.Embed{}
 		.set_description(if is_new {

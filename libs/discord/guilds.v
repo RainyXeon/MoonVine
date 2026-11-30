@@ -567,7 +567,7 @@ pub fn (this &GuildClient) fetch_templates(guild_id string) ![]GuildTemplate {
 }
 
 pub fn (this &GuildClient) create_template(guild_id string, name string, description ?string) !GuildTemplate {
-	mut data := map[string]string{
+	mut data := {
 		'name': name
 	}
 	if value := description {
@@ -695,7 +695,7 @@ pub fn (this &GuildClient) fetch_template_by_code(code string) !GuildTemplate {
 }
 
 pub fn (this &GuildClient) create_template_from_guild(guild_id string, name string, description ?string) !GuildTemplate {
-	mut data := map[string]string{
+	mut data := {
 		'name': name
 	}
 	if value := description {
@@ -864,7 +864,7 @@ pub fn (this &GuildClient) edit_current_nick(guild_id string, nick string, reaso
 	}
 	res := this.bc.raw_request(.patch, '${this.endpoint}/${guild_id}/members/@me/nick', http.FetchConfig{
 		header: header
-		data:   json2.encode(map[string]string{
+		data:   json2.encode({
 			'nick': nick
 		})
 	})!

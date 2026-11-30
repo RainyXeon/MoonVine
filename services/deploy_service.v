@@ -52,10 +52,12 @@ fn (s &DeployService) http_fetch_users_me() !discord.User {
 }
 
 fn (s &DeployService) http_deploy(application_id string, commands []discord.ApplicationCommandCreateParams) ! {
-	s.http_request(.put, '/applications/${application_id}/commands', http.FetchConfig{
+	res := s.http_request(.put, '/applications/${application_id}/commands', http.FetchConfig{
 		data: json2.encode(commands)
 	})!
-	return
+	if res.status_code < 200 || res.status_code >= 300 {
+		return error('Deploy interactions failed (${res.status_code}): ${res.body}')
+	}
 }
 
 fn (s &DeployService) http_request(method http.Method, route string, override_config http.FetchConfig) !http.Response {

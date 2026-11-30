@@ -19,7 +19,7 @@ struct LocaleEntry {
 
 pub struct Localization {
 	entries          []LocaleEntry
-	mask             usize
+	mask             u64
 	locales          []string
 	default_language string
 }
@@ -36,26 +36,26 @@ pub fn new_localization(default_language ?string, data TranslationLanguage) Loca
 		}
 	}
 
-	mut cap := usize(16)
-	target := usize(total_keys * 2 + 1)
+	mut cap := 16
+	target := total_keys * 2 + 1
 	for cap < target {
 		cap <<= 1
 	}
-	mask := cap - 1
+	mask := u64(cap - 1)
 
-	mut entries := []LocaleEntry{len: int(cap)}
+	mut entries := []LocaleEntry{len: cap}
 	for lang, categories in data {
 		for category, keys in categories {
 			for key, raw in keys {
 				h := hash_triple(lang, category, key)
 				parts, has_placeholders := parse_template(raw)
-				mut idx := usize(h) & mask
+				mut idx := int(h & mask)
 				for entries[idx].hash != 0 {
 					if entries[idx].hash == h && entries[idx].lang == lang
 						&& entries[idx].category == category && entries[idx].key == key {
 						break
 					}
-					idx = (idx + 1) & mask
+					idx = int((u64(idx) + 1) & mask)
 				}
 				entries[idx] = LocaleEntry{
 					hash:             h
@@ -103,7 +103,7 @@ pub fn (this &Localization) get_locales() []string {
 }
 
 @[inline]
-fn (this &Localization) find_slot(lang string, category string, key string) ?usize {
+fn (this &Localization) find_slot(lang string, category string, key string) ?int {
 	if slot := this.probe_slot(lang, category, key) {
 		return slot
 	}
@@ -113,12 +113,12 @@ fn (this &Localization) find_slot(lang string, category string, key string) ?usi
 	return none
 }
 
-fn (this &Localization) probe_slot(lang string, category string, key string) ?usize {
+fn (this &Localization) probe_slot(lang string, category string, key string) ?int {
 	if this.entries.len == 0 {
 		return none
 	}
 	h := hash_triple(lang, category, key)
-	mut idx := usize(h) & this.mask
+	mut idx := int(h & this.mask)
 	for {
 		entry := &this.entries[idx]
 		if entry.hash == 0 {
@@ -127,7 +127,7 @@ fn (this &Localization) probe_slot(lang string, category string, key string) ?us
 		if entry.hash == h && entry.lang == lang && entry.category == category && entry.key == key {
 			return idx
 		}
-		idx = (idx + 1) & this.mask
+		idx = int((u64(idx) + 1) & this.mask)
 	}
 	return none
 }

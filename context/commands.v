@@ -1,7 +1,6 @@
 module context
 
 import libs.discord
-import regex
 
 pub enum AccessableBy {
 	member
@@ -95,12 +94,12 @@ pub:
 	args        []string
 	user        discord.User
 	guild_id    ?string
-	member      ?discord.GuildMember
 	channel_id  string
 	created_at  i64
 	mode_lang   ModeLang
 	interaction bool
 pub mut:
+	member      ?discord.GuildMember
 	attachments []discord.Attachment
 	reply_msg   ?discord.Message
 	reply_state ReplyState = .none
@@ -142,13 +141,6 @@ pub fn CommandInvocation.from_message(
 	prefix string,
 	args []string
 ) CommandInvocation {
-	mut member := ?discord.GuildMember(none)
-	if gid := msg.guild_id {
-		if m := client.guilds.fetch_member(gid, msg.author.id) {
-			member = m
-		}
-	}
-
 	return CommandInvocation{
 		source:      msg
 		client:      client
@@ -157,11 +149,25 @@ pub fn CommandInvocation.from_message(
 		args:        args
 		user:        msg.author
 		guild_id:    msg.guild_id
-		member:      member
+		member:      none
 		channel_id:  msg.channel_id
 		created_at:  snowflake_timestamp_ms(msg.id)
 		attachments: msg.attachments.clone()
 	}
+}
+
+// get_member lazily fetches and caches the guild member on demand for message commands.
+pub fn (mut c CommandInvocation) get_member() ?discord.GuildMember {
+	if m := c.member {
+		return m
+	}
+	if gid := c.guild_id {
+		if m := c.client.guilds.fetch_member(gid, c.user.id) {
+			c.member = m
+			return m
+		}
+	}
+	return none
 }
 
 // fn resolve_mode_lang(client &discord.BotClient, lang string) ModeLang {
@@ -241,13 +247,13 @@ pub fn (mut c CommandInvocation) edit_reply(params discord.EditMessageParams) ! 
 
 // 5. Mention parser returning `!MentionResult` instead of `{ type: ERROR, data: 'error' }`
 pub fn (c &CommandInvocation) parse_mention(raw string) !MentionResult {
-	if id := extract_snowflake(raw, r'^<@!?(\d{17,19})>$') {
+	if id := parse_snowflake_mention(raw, '<@', '>', true) {
 		return c.client.users.fetch(id)!
 	}
-	if id := extract_snowflake(raw, r'^<#(\d{17,19})>$') {
+	if id := parse_snowflake_mention(raw, '<#', '>', false) {
 		return c.client.channels.fetch(id)!
 	}
-	if id := extract_snowflake(raw, r'^<@&(\d{17,19})>$') {
+	if id := parse_snowflake_mention(raw, '<@&', '>', false) {
 		gid := c.guild_id or { return error('Role mentions require a guild context') }
 		return c.client.guilds.fetch_role(gid, id)!
 	}
@@ -260,13 +266,25 @@ pub fn (c &CommandInvocation) parse_mention(raw string) !MentionResult {
 	return error('Invalid mention format: ${raw}')
 }
 
-fn extract_snowflake(input string, pattern string) ?string {
-	mut re := regex.regex_opt(pattern) or { return none }
-	start, _ := re.match_string(input)
-	if start < 0 {
+fn parse_snowflake_mention(input string, prefix string, suffix string, allow_bang bool) ?string {
+	if !input.starts_with(prefix) || !input.ends_with(suffix) {
 		return none
 	}
-	return re.get_group_by_id(input, 0)
+	mut start := prefix.len
+	end := input.len - suffix.len
+	if allow_bang && start < end && input[start] == `!` {
+		start++
+	}
+	id_len := end - start
+	if id_len < 17 || id_len > 19 {
+		return none
+	}
+	for i in start .. end {
+		if input[i] < `0` || input[i] > `9` {
+			return none
+		}
+	}
+	return input[start..end]
 }
 
 pub fn (mut c CommandInvocation) add_attachments(items []discord.Attachment) {

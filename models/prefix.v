@@ -23,8 +23,8 @@ pub fn (_ Prefix) drop_table(conn orm.Connection) ! {
 	}!
 }
 
-// Insert or update a guild's prefix
-pub fn (_ Prefix) set(conn orm.Connection, target_guild_id string, new_prefix string) ! {
+// Insert or update a guild's prefix. Returns true when a new row was inserted.
+pub fn (_ Prefix) set(conn orm.Connection, target_guild_id string, new_prefix string) !bool {
 	existing := sql conn {
 		select from Prefix where guild_id == target_guild_id limit 1
 	}!
@@ -33,15 +33,16 @@ pub fn (_ Prefix) set(conn orm.Connection, target_guild_id string, new_prefix st
 		sql conn {
 			update Prefix set prefix = new_prefix where guild_id == target_guild_id
 		}!
-	} else {
-		data := Prefix{
-			guild_id: target_guild_id
-			prefix:   new_prefix
-		}
-		sql conn {
-			insert data into Prefix
-		}!
+		return false
 	}
+	data := Prefix{
+		guild_id: target_guild_id
+		prefix:   new_prefix
+	}
+	sql conn {
+		insert data into Prefix
+	}!
+	return true
 }
 
 // Get a single prefix by guild_id

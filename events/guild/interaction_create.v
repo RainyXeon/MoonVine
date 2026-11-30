@@ -2,7 +2,6 @@ module guild
 
 import libs.discord
 import context
-import models
 
 pub fn convert_option(opt_type int, value string) ?string {
 	return match opt_type {
@@ -85,62 +84,34 @@ fn (mut p ParsedOptions) walk(
 	}
 }
 
-fn arg_convert(data_array []discord.InteractionDataOption) {
-	for data in data_array {
-		if data.option_type == int(discord.ApplicationCommandOptionType.sub_command) {
-			if data.options != none {
-				arg_convert(data.options)
-			} else {
-				return
-			}
-		}
-	}
-}
-
 pub fn (mut h GuildEventHandler) on_interaction_create(interaction discord.InteractionCreateEvent) {
-	if !interaction.is_command() { return }
-
-	mut bot_language := h.app.configs.bot.language
-
-	guild_language := models.Language{}.get(h.app.db.conn, interaction.guild_id or { '' }) or {
-		models.Language{}
-	}
-
-	if guild_language.language.len != 0 {
-		bot_language = guild_language.language
-	} else {
-		models.Language{}.set(h.app.db.conn, interaction.guild_id or { '' }, bot_language) or {
-			h.app.log_error('${err}')
-			return
-		}
-	}
-
-	command_name := (interaction.full_command_name('-') or { 'unknown' })
-
-	if command_name !in h.app.commands.data {
+	if !interaction.is_command() {
 		return
 	}
 
-	mut command := h.app.commands.data[command_name]
+	command_name := interaction.full_command_name('-') or { 'unknown' }
+	mut command := h.app.commands.data[command_name] or { return }
 
-	if command.name.len == 0 { return }
+	if command.name.len == 0 {
+		return
+	}
 
-	parsed := parse_interaction_options(interaction.data,
-		interaction.subcommand_name())
+	bot_language := h.app.get_guild_language(interaction.guild_id or { '' })
+	parsed := parse_interaction_options(interaction.data, interaction.subcommand_name())
 
-	mut invocation := context.CommandInvocation.from_interaction(h.app.client, interaction, bot_language, '/', parsed.args, parsed.attachments) or {
+	mut invocation := context.CommandInvocation.from_interaction(h.app.client, interaction,
+		bot_language, '/', parsed.args, parsed.attachments) or {
 		h.app.log_error('${err}')
 		return
 	}
 
-	username := if interaction.member != none {
-		if interaction.member.user != none {
-			interaction.member.user.username
-		} else {
-			'unknown'
+	mut username := 'unknown'
+	if member := interaction.member {
+		if user := member.user {
+			username = user.username
 		}
-	} else {
-		'unknown'
+	} else if user := interaction.user {
+		username = user.username
 	}
 
 	h.app.log_info('[Command | Interaction] [${command_name}] used by ${username} from ${interaction.guild_id or { 'unknown' }}')

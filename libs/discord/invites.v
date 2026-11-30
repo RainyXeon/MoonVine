@@ -81,7 +81,7 @@ pub fn (this &InviteClient) fetch_template(code string) !GuildTemplate {
 }
 
 pub fn (this &InviteClient) create_from_template(template_code string, name string, icon ?string) !Guild {
-	mut data := map[string]string{
+	mut data := {
 		'name': name
 	}
 	if value := icon { data['icon'] = value }

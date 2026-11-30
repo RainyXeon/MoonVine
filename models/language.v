@@ -23,8 +23,8 @@ pub fn (_ Language) drop_table(conn orm.Connection) ! {
 	}!
 }
 
-// Insert or update a guild's language
-pub fn (_ Language) set(conn orm.Connection, target_guild_id string, new_language string) ! {
+// Insert or update a guild's language. Returns true when a new row was inserted.
+pub fn (_ Language) set(conn orm.Connection, target_guild_id string, new_language string) !bool {
 	existing := sql conn {
 		select from Language where guild_id == target_guild_id limit 1
 	}!
@@ -33,15 +33,16 @@ pub fn (_ Language) set(conn orm.Connection, target_guild_id string, new_languag
 		sql conn {
 			update Language set language = new_language where guild_id == target_guild_id
 		}!
-	} else {
-		data := Language{
-			guild_id: target_guild_id
-			language: new_language
-		}
-		sql conn {
-			insert data into Language
-		}!
+		return false
 	}
+	data := Language{
+		guild_id: target_guild_id
+		language: new_language
+	}
+	sql conn {
+		insert data into Language
+	}!
+	return true
 }
 
 // Get a single Language by guild_id

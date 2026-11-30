@@ -2,7 +2,6 @@ module utils
 
 import context
 import libs.discord
-import models
 
 pub fn new_prefix_command() (string, context.Command) {
 	mut command := context.Command{
@@ -51,14 +50,7 @@ fn prefix_execute(mut app context.App, mut invocation context.CommandInvocation)
 		return error('Invocation missing guild_id')
 	}
 
-	mut is_new := false
-
-	models.Prefix{}.get(app.db.conn, guild_id) or {
-		is_new = true
-		models.Prefix{}
-	}
-
-	models.Prefix{}.set(app.db.conn, guild_id, new_prefix)!
+	is_new := app.set_guild_prefix(guild_id, new_prefix)!
 
 	embed := discord.Embed{}
 		.set_description(if is_new {

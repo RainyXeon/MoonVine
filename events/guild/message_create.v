@@ -2,7 +2,6 @@ module guild
 
 import libs.discord
 import context
-import models
 
 struct ParsedCommand {
 	cmd  string
@@ -38,46 +37,18 @@ fn parse_prefix_command(content string, bot_id string, pfx string) ?ParsedComman
 }
 
 pub fn (mut h GuildEventHandler) on_message_create(msg discord.Message) {
-	if msg.author.bot or { false } { return }
-	if !h.app.configs.message_content.commands.enable { return }
-
-	channel := h.app.client.channels.fetch(msg.channel_id) or {
-		h.app.log_error('${err}')
+	if msg.author.bot or { false } {
 		return
 	}
-
-	if channel.channel_type == 1 { return }
-
-
-	mut bot_language := h.app.configs.bot.language
-
-	guild_language := models.Language{}.get(h.app.db.conn, msg.guild_id or { '' }) or {
-		models.Language{}
+	if !h.app.configs.message_content.commands.enable {
+		return
 	}
-
-	if guild_language.language.len != 0 {
-		bot_language = guild_language.language
-	} else {
-		models.Language{}.set(h.app.db.conn, msg.guild_id or { '' }, bot_language) or {
-			h.app.log_error('${err}')
-			return
-		}
+	if msg.content.len == 0 {
+		return
 	}
+	guild_id := msg.guild_id or { return }
 
-	mut command_prefix := h.app.configs.message_content.commands.prefix
-
-	guild_prefix := models.Prefix{}.get(h.app.db.conn, msg.guild_id or { '' }) or {
-		models.Prefix{}
-	}
-
-	if guild_prefix.prefix.len != 0 {
-		command_prefix = guild_prefix.prefix
-	} else {
-		models.Prefix{}.set(h.app.db.conn, msg.guild_id or { '' }, command_prefix) or {
-			h.app.log_error('${err}')
-			return
-		}
-	}
+	command_prefix := h.app.get_guild_prefix(guild_id)
 
 	user_id := if h.app.client.users.me.cached != none {
 		h.app.client.users.me.cached.id
@@ -87,21 +58,18 @@ pub fn (mut h GuildEventHandler) on_message_create(msg discord.Message) {
 
 	parsed := parse_prefix_command(msg.content, user_id, command_prefix) or { return }
 
-	if parsed.cmd !in h.app.commands.data && parsed.cmd !in h.app.commands.aliases {
+	resolved_name := h.app.commands.aliases[parsed.cmd] or { parsed.cmd }
+	mut command := h.app.commands.data[resolved_name] or { return }
+
+	if command.name.len == 0 {
 		return
 	}
 
-	mut command := if parsed.cmd in h.app.commands.aliases {
-		h.app.commands.data[h.app.commands.aliases[parsed.cmd]]
-	} else {
-		h.app.commands.data[parsed.cmd]
-	}
+	bot_language := h.app.get_guild_language(guild_id)
+	mut invocation := context.CommandInvocation.from_message(h.app.client, msg, bot_language,
+		command_prefix, parsed.args)
 
-	if command.name.len == 0 { return }
-
-	mut invocation := context.CommandInvocation.from_message(h.app.client, msg, bot_language, command_prefix, parsed.args)
-
-	h.app.log_info('[Command | Message] [${parsed.cmd}] used by ${msg.author.username} from ${msg.guild_id or { 'unknown' }}')
+	h.app.log_info('[Command | Message] [${parsed.cmd}] used by ${msg.author.username} from ${guild_id}')
 
 	command.execute(mut h.app, mut invocation) or {
 		h.app.log_error('Failed to execute command: ${command.name.join('-')}')
