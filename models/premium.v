@@ -12,28 +12,24 @@ pub mut:
 	plan        string @[attribute]
 }
 
-// Create the table
-pub fn (_ Premium) create_table(conn orm.Connection) ! {
-	sql conn {
-		create table Premium
-	}!
+pub struct PremiumRepo {
+	Repo[Premium]
 }
 
-// Drop the table
-pub fn (_ Premium) drop_table(conn orm.Connection) ! {
-	sql conn {
-		drop table Premium
-	}!
+pub fn new_premium_model(conn orm.Connection) PremiumRepo {
+	return PremiumRepo{
+		Repo: Repo[Premium]{conn}
+	}
 }
 
 // Insert or update a user's Premium
-pub fn (_ Premium) set(conn orm.Connection, data Premium) ! {
-	existing := sql conn {
+pub fn (this PremiumRepo) set(data Premium) ! {
+	existing := sql this.conn {
 		select from Premium where user_id == data.user_id limit 1
 	}!
 
 	if existing.len > 0 {
-		sql conn {
+		sql this.conn {
 			update Premium set
 				username = data.username,
 				redeemed_at = data.redeemed_at,
@@ -42,15 +38,15 @@ pub fn (_ Premium) set(conn orm.Connection, data Premium) ! {
 			where user_id == data.user_id
 		}!
 	} else {
-		sql conn {
+		sql this.conn {
 			insert data into Premium
 		}!
 	}
 }
 
 // Get a single Premium by user_id
-pub fn (_ Premium) get(conn orm.Connection, target_user_id string) !Premium {
-	rows := sql conn {
+pub fn (this PremiumRepo) get(target_user_id string) !Premium {
+	rows := sql this.conn {
 		select from Premium where user_id == target_user_id limit 1
 	}!
 	if rows.len == 0 {
@@ -59,23 +55,16 @@ pub fn (_ Premium) get(conn orm.Connection, target_user_id string) !Premium {
 	return rows[0]
 }
 
-// Get all Premiums
-pub fn (_ Premium) all(conn orm.Connection) ![]Premium {
-	return sql conn {
-		select from Premium
-	}!
-}
-
 // Delete a single user's Premium
-pub fn (_ Premium) delete(conn orm.Connection, target_user_id string) ! {
-	sql conn {
+pub fn (this PremiumRepo) delete(target_user_id string) ! {
+	sql this.conn {
 		delete from Premium where user_id == target_user_id
 	}!
 }
 
 // Delete all rows in the Premium table
-pub fn (_ Premium) delete_all(conn orm.Connection) ! {
-	sql conn {
+pub fn (this PremiumRepo) delete_all() ! {
+	sql this.conn {
 		delete from Premium where user_id != ''
 	}!
 }

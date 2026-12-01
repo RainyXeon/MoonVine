@@ -12,28 +12,24 @@ pub mut:
 	plan        string @[attribute]
 }
 
-// Create the table
-pub fn (_ GuildPremium) create_table(conn orm.Connection) ! {
-	sql conn {
-		create table GuildPremium
-	}!
+pub struct GuildPremiumRepo {
+	Repo[GuildPremium]
 }
 
-// Drop the table
-pub fn (_ GuildPremium) drop_table(conn orm.Connection) ! {
-	sql conn {
-		drop table GuildPremium
-	}!
+pub fn new_guild_premium_model(conn orm.Connection) GuildPremiumRepo {
+	return GuildPremiumRepo{
+		Repo: Repo[GuildPremium]{conn}
+	}
 }
 
 // Insert or update a guild's GuildPremium
-pub fn (_ GuildPremium) set(conn orm.Connection, data GuildPremium) ! {
-	existing := sql conn {
+pub fn (this GuildPremiumRepo) set(data GuildPremium) ! {
+	existing := sql this.conn {
 		select from GuildPremium where guild_id == data.guild_id limit 1
 	}!
 
 	if existing.len > 0 {
-		sql conn {
+		sql this.conn {
 			update GuildPremium set
 				name = data.name,
 				redeemed_at = data.redeemed_at,
@@ -42,42 +38,10 @@ pub fn (_ GuildPremium) set(conn orm.Connection, data GuildPremium) ! {
 			where guild_id == data.guild_id
 		}!
 	} else {
-		sql conn {
+		sql this.conn {
 			insert data into GuildPremium
 		}!
 	}
-}
-
-// Get a single GuildPremium by guild_id
-pub fn (_ GuildPremium) get(conn orm.Connection, target_guild_id string) !GuildPremium {
-	rows := sql conn {
-		select from GuildPremium where guild_id == target_guild_id limit 1
-	}!
-	if rows.len == 0 {
-		return error('GuildPremium not found for guild ${target_guild_id}')
-	}
-	return rows[0]
-}
-
-// Get all GuildPremiums
-pub fn (_ GuildPremium) all(conn orm.Connection) ![]GuildPremium {
-	return sql conn {
-		select from GuildPremium
-	}!
-}
-
-// Delete a single guild's GuildPremium
-pub fn (_ GuildPremium) delete(conn orm.Connection, target_guild_id string) ! {
-	sql conn {
-		delete from GuildPremium where guild_id == target_guild_id
-	}!
-}
-
-// Delete all rows in the GuildPremium table
-pub fn (_ GuildPremium) delete_all(conn orm.Connection) ! {
-	sql conn {
-		delete from GuildPremium where guild_id != ''
-	}!
 }
 
 // Helper to check if the guild premium never expires

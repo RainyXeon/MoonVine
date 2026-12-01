@@ -25,28 +25,24 @@ pub mut:
 	description string @[attribute]
 }
 
-// Create the table
-pub fn (_ Playlist) create_table(conn orm.Connection) ! {
-	sql conn {
-		create table Playlist
-	}!
+pub struct PlaylistRepo {
+	Repo[Playlist]
 }
 
-// Drop the table
-pub fn (_ Playlist) drop_table(conn orm.Connection) ! {
-	sql conn {
-		drop table Playlist
-	}!
+pub fn new_playlist_model(conn orm.Connection) PlaylistRepo {
+	return PlaylistRepo{
+		Repo: Repo[Playlist]{conn}
+	}
 }
 
 // Insert or update a Playlist
-pub fn (_ Playlist) set(conn orm.Connection, data Playlist) ! {
-	existing := sql conn {
+pub fn (this PlaylistRepo) set(data Playlist) ! {
+	existing := sql this.conn {
 		select from Playlist where id == data.id limit 1
 	}!
 
 	if existing.len > 0 {
-		sql conn {
+		sql this.conn {
 			update Playlist set
 				name = data.name,
 				owner = data.owner,
@@ -57,15 +53,15 @@ pub fn (_ Playlist) set(conn orm.Connection, data Playlist) ! {
 			where id == data.id
 		}!
 	} else {
-		sql conn {
+		sql this.conn {
 			insert data into Playlist
 		}!
 	}
 }
 
 // Get a single Playlist by id
-pub fn (_ Playlist) get(conn orm.Connection, target_id string) !Playlist {
-	rows := sql conn {
+pub fn (this PlaylistRepo) get(target_id string) !Playlist {
+	rows := sql this.conn {
 		select from Playlist where id == target_id limit 1
 	}!
 	if rows.len == 0 {
@@ -75,29 +71,22 @@ pub fn (_ Playlist) get(conn orm.Connection, target_id string) !Playlist {
 }
 
 // Get all Playlists owned by a specific user
-pub fn (_ Playlist) get_by_owner(conn orm.Connection, target_owner string) ![]Playlist {
-	return sql conn {
+pub fn (this PlaylistRepo) get_by_owner(target_owner string) ![]Playlist {
+	return sql this.conn {
 		select from Playlist where owner == target_owner
 	}!
 }
 
-// Get all Playlists
-pub fn (_ Playlist) all(conn orm.Connection) ![]Playlist {
-	return sql conn {
-		select from Playlist
-	}!
-}
-
 // Delete a single Playlist
-pub fn (_ Playlist) delete(conn orm.Connection, target_id string) ! {
-	sql conn {
+pub fn (this PlaylistRepo) delete(target_id string) ! {
+	sql this.conn {
 		delete from Playlist where id == target_id
 	}!
 }
 
 // Delete all rows in the Playlist table
-pub fn (_ Playlist) delete_all(conn orm.Connection) ! {
-	sql conn {
+pub fn (this PlaylistRepo) delete_all() ! {
+	sql this.conn {
 		delete from Playlist where id != ''
 	}!
 }

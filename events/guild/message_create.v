@@ -41,22 +41,18 @@ fn get_guild_prefix(mut app context.App, guild_id string) string {
 	if guild_id.len == 0 {
 		return app.configs.message_content.commands.prefix
 	}
-	app.cache.mutex.@rlock()
-	if cached := app.cache.guild_prefixes[guild_id] {
-		app.cache.mutex.runlock()
+
+	if cached := app.cache.prefix.get(guild_id) {
 		return cached
 	}
-	app.cache.mutex.runlock()
 
 	mut resolved := app.configs.message_content.commands.prefix
-	row := models.Prefix{}.get(app.db.conn, guild_id) or { models.Prefix{} }
+	row := models.new_prefix_model(app.db.conn).get(guild_id) or { models.Prefix{} }
 	if row.prefix.len != 0 {
 		resolved = row.prefix
 	}
 
-	app.cache.mutex.@lock()
-	app.cache.guild_prefixes[guild_id] = resolved
-	app.cache.mutex.unlock()
+	app.cache.prefix.set(guild_id, resolved)
 	return resolved
 }
 

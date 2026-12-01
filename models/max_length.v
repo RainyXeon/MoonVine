@@ -9,28 +9,24 @@ pub mut:
 	length   int    @[attribute]
 }
 
-// Create the table
-pub fn (_ MaxLength) create_table(conn orm.Connection) ! {
-	sql conn {
-		create table MaxLength
-	}!
+pub struct MaxLengthRepo {
+	Repo[MaxLength]
 }
 
-// Drop the table
-pub fn (_ MaxLength) drop_table(conn orm.Connection) ! {
-	sql conn {
-		drop table MaxLength
-	}!
+pub fn new_max_length_model(conn orm.Connection) MaxLengthRepo {
+	return MaxLengthRepo{
+		Repo: Repo[MaxLength]{conn}
+	}
 }
 
 // Insert or update a guild's max length
-pub fn (_ MaxLength) set(conn orm.Connection, target_guild_id string, new_length int) ! {
-	existing := sql conn {
+pub fn (this MaxLengthRepo) set(target_guild_id string, new_length int) ! {
+	existing := sql this.conn {
 		select from MaxLength where guild_id == target_guild_id limit 1
 	}!
 
 	if existing.len > 0 {
-		sql conn {
+		sql this.conn {
 			update MaxLength set length = new_length where guild_id == target_guild_id
 		}!
 	} else {
@@ -38,40 +34,8 @@ pub fn (_ MaxLength) set(conn orm.Connection, target_guild_id string, new_length
 			guild_id: target_guild_id
 			length:   new_length
 		}
-		sql conn {
+		sql this.conn {
 			insert data into MaxLength
 		}!
 	}
-}
-
-// Get a single MaxLength by guild_id
-pub fn (_ MaxLength) get(conn orm.Connection, target_guild_id string) !MaxLength {
-	rows := sql conn {
-		select from MaxLength where guild_id == target_guild_id limit 1
-	}!
-	if rows.len == 0 {
-		return error('MaxLength not found for guild ${target_guild_id}')
-	}
-	return rows[0]
-}
-
-// Get all MaxLengths
-pub fn (_ MaxLength) all(conn orm.Connection) ![]MaxLength {
-	return sql conn {
-		select from MaxLength
-	}!
-}
-
-// Delete a single guild's MaxLength
-pub fn (_ MaxLength) delete(conn orm.Connection, target_guild_id string) ! {
-	sql conn {
-		delete from MaxLength where guild_id == target_guild_id
-	}!
-}
-
-// Delete all rows in the MaxLength table
-pub fn (_ MaxLength) delete_all(conn orm.Connection) ! {
-	sql conn {
-		delete from MaxLength where guild_id != ''
-	}!
 }

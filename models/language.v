@@ -9,28 +9,24 @@ pub mut:
 	language string @[attribute]
 }
 
-// Create the table
-pub fn (_ Language) create_table(conn orm.Connection) ! {
-	sql conn {
-		create table Language
-	}!
+pub struct LanguageRepo {
+	Repo[Language]
 }
 
-// Drop the table
-pub fn (_ Language) drop_table(conn orm.Connection) ! {
-	sql conn {
-		drop table Language
-	}!
+pub fn new_language_model(conn orm.Connection) LanguageRepo {
+	return LanguageRepo{
+		Repo: Repo[Language]{conn}
+	}
 }
 
 // Insert or update a guild's language. Returns true when a new row was inserted.
-pub fn (_ Language) set(conn orm.Connection, target_guild_id string, new_language string) !bool {
-	existing := sql conn {
+pub fn (this LanguageRepo) set(target_guild_id string, new_language string) !bool {
+	existing := sql this.conn {
 		select from Language where guild_id == target_guild_id limit 1
 	}!
 
 	if existing.len > 0 {
-		sql conn {
+		sql this.conn {
 			update Language set language = new_language where guild_id == target_guild_id
 		}!
 		return false
@@ -39,40 +35,8 @@ pub fn (_ Language) set(conn orm.Connection, target_guild_id string, new_languag
 		guild_id: target_guild_id
 		language: new_language
 	}
-	sql conn {
+	sql this.conn {
 		insert data into Language
 	}!
 	return true
-}
-
-// Get a single Language by guild_id
-pub fn (_ Language) get(conn orm.Connection, target_guild_id string) !Language {
-	rows := sql conn {
-		select from Language where guild_id == target_guild_id limit 1
-	}!
-	if rows.len == 0 {
-		return error('Language not found for guild ${target_guild_id}')
-	}
-	return rows[0]
-}
-
-// Get all Languages
-pub fn (_ Language) all(conn orm.Connection) ![]Language {
-	return sql conn {
-		select from Language
-	}!
-}
-
-// Delete a single guild's Language
-pub fn (_ Language) delete(conn orm.Connection, target_guild_id string) ! {
-	sql conn {
-		delete from Language where guild_id == target_guild_id
-	}!
-}
-
-// Delete all rows in the Language table
-pub fn (_ Language) delete_all(conn orm.Connection) ! {
-	sql conn {
-		delete from Language where guild_id != ''
-	}!
 }

@@ -18,28 +18,24 @@ pub mut:
 	twentyfourseven bool   @[attribute]
 }
 
-// Create the table
-pub fn (_ AutoReconnect) create_table(conn orm.Connection) ! {
-	sql conn {
-		create table AutoReconnect
-	}!
+pub struct AutoReconnectRepo {
+	Repo[AutoReconnect]
 }
 
-// Drop the table
-pub fn (_ AutoReconnect) drop_table(conn orm.Connection) ! {
-	sql conn {
-		drop table AutoReconnect
-	}!
+pub fn new_autoreconnect_model(conn orm.Connection) AutoReconnectRepo {
+	return AutoReconnectRepo{
+		Repo: Repo[AutoReconnect]{conn}
+	}
 }
 
 // Insert or update a guild's AutoReconnect
-pub fn (_ AutoReconnect) set(conn orm.Connection, data AutoReconnect) ! {
-	existing := sql conn {
+pub fn (this AutoReconnectRepo) set(data AutoReconnect) ! {
+	existing := sql this.conn {
 		select from AutoReconnect where guild_id == data.guild_id limit 1
 	}!
 
 	if existing.len > 0 {
-		sql conn {
+		sql this.conn {
 			update AutoReconnect set
 				prefix = data.prefix,
 				text_id = data.text_id,
@@ -53,42 +49,10 @@ pub fn (_ AutoReconnect) set(conn orm.Connection, data AutoReconnect) ! {
 			where guild_id == data.guild_id
 		}!
 	} else {
-		sql conn {
+		sql this.conn {
 			insert data into AutoReconnect
 		}!
 	}
-}
-
-// Get a single AutoReconnect by guild_id
-pub fn (_ AutoReconnect) get(conn orm.Connection, target_guild_id string) !AutoReconnect {
-	rows := sql conn {
-		select from AutoReconnect where guild_id == target_guild_id limit 1
-	}!
-	if rows.len == 0 {
-		return error('AutoReconnect not found for guild ${target_guild_id}')
-	}
-	return rows[0]
-}
-
-// Get all AutoReconnects
-pub fn (_ AutoReconnect) all(conn orm.Connection) ![]AutoReconnect {
-	return sql conn {
-		select from AutoReconnect
-	}!
-}
-
-// Delete a single guild's AutoReconnect
-pub fn (_ AutoReconnect) delete(conn orm.Connection, target_guild_id string) ! {
-	sql conn {
-		delete from AutoReconnect where guild_id == target_guild_id
-	}!
-}
-
-// Delete all rows in the AutoReconnect table
-pub fn (_ AutoReconnect) delete_all(conn orm.Connection) ! {
-	sql conn {
-		delete from AutoReconnect where guild_id != ''
-	}!
 }
 
 pub fn (a AutoReconnect) get_queue() []string {

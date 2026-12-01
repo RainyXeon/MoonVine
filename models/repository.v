@@ -1,0 +1,57 @@
+module models
+
+import orm
+
+pub struct Repo[T] {
+	conn orm.Connection
+}
+
+pub fn new_repo[T](conn orm.Connection) {
+	return Repo[T]{ conn: conn }
+}
+
+pub fn (r Repo[T]) create_table() ! {
+	sql r.conn {
+		create table T
+	}!
+}
+
+pub fn (r Repo[T]) drop_table() ! {
+	sql r.conn {
+		drop table T
+	}!
+}
+
+pub fn (r Repo[T]) get(id string) !T {
+	rows := sql r.conn {
+		select from T where guild_id == id limit 1
+	}!
+	if rows.len == 0 {
+		return error('${typeof[T]().name} not found for guild ${id}')
+	}
+	return rows[0]
+}
+
+pub fn (r Repo[T]) all() ![]T {
+	return sql r.conn {
+		select from T
+	}!
+}
+
+pub fn (r Repo[T]) insert(data T) ! {
+	sql r.conn {
+		insert data into T
+	}!
+}
+
+pub fn (r Repo[T]) delete(id string) ! {
+	sql r.conn {
+		delete from T where guild_id == id
+	}!
+}
+
+pub fn (r Repo[T]) delete_all() ! {
+	sql r.conn {
+		delete from T where guild_id != ''
+	}!
+}
