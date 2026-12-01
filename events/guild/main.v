@@ -22,12 +22,12 @@ fn get_guild_language(mut app context.App, guild_id string) string {
 	if guild_id.len == 0 {
 		return app.configs.bot.language
 	}
-	app.cache_mu.@rlock()
-	if cached := app.guild_languages[guild_id] {
-		app.cache_mu.runlock()
+	app.cache.mutex.@rlock()
+	if cached := app.cache.guild_languages[guild_id] {
+		app.cache.mutex.runlock()
 		return cached
 	}
-	app.cache_mu.runlock()
+	app.cache.mutex.runlock()
 
 	mut resolved := app.configs.bot.language
 	row := models.Language{}.get(app.db.conn, guild_id) or { models.Language{} }
@@ -35,8 +35,8 @@ fn get_guild_language(mut app context.App, guild_id string) string {
 		resolved = row.language
 	}
 
-	app.cache_mu.@lock()
-	app.guild_languages[guild_id] = resolved
-	app.cache_mu.unlock()
+	app.cache.mutex.@lock()
+	app.cache.guild_languages[guild_id] = resolved
+	app.cache.mutex.unlock()
 	return resolved
 }

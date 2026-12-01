@@ -107,6 +107,7 @@ pub mut:
 
 // 3. Explicit constructors instead of constructor getters
 pub fn CommandInvocation.from_interaction(
+	app context.App,
 	client &discord.Client,
 	ix discord.InteractionCreateEvent,
 	lang string,
@@ -131,10 +132,12 @@ pub fn CommandInvocation.from_interaction(
 		channel_id:  ix.channel_id or { '' }
 		created_at:  snowflake_timestamp_ms(ix.id)
 		attachments: attachments
+		mode_lang:   resolve_mode_lang(app, lang)
 	}
 }
 
 pub fn CommandInvocation.from_message(
+	app context.App,
 	client &discord.Client,
 	msg discord.Message,
 	lang string,
@@ -170,12 +173,12 @@ pub fn (mut c CommandInvocation) get_member() ?discord.GuildMember {
 	return none
 }
 
-// fn resolve_mode_lang(client &discord.BotClient, lang string) ModeLang {
-//   return ModeLang{
-//     enable:  client.i18n.get(lang, 'global', 'enable')
-//     disable: client.i18n.get(lang, 'global', 'disable')
-//   }
-// }
+fn resolve_mode_lang(app context.App, lang string) ModeLang {
+	return ModeLang{
+		enable:  app.i18n.get(lang, 'global', 'enable')
+		disable: app.i18n.get(lang, 'global', 'disable')
+	}
+}
 
 // 4. Unified response methods using `match` on the sum type
 pub fn (mut c CommandInvocation) send(params discord.CreateMessageParams) ! {

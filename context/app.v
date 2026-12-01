@@ -6,8 +6,6 @@ import log
 import time
 import libs.i18n
 import database
-import models
-import sync
 
 @[heap]
 pub struct App {
@@ -19,11 +17,9 @@ pub:
 	i18n      i18n.Localization
 	uptime    time.StopWatch = time.new_stopwatch()
 pub mut:
-	db              database.Database
-	commands        AppCommand        = AppCommand{}
-	guild_prefixes  map[string]string = map[string]string{}
-	guild_languages map[string]string = map[string]string{}
-	cache_mu        sync.RwMutex
+	db       database.Database
+	commands AppCommand = AppCommand{}
+	cache    AppCache   = AppCache{}
 }
 
 pub struct AppCommand {

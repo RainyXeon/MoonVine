@@ -99,7 +99,7 @@ pub fn (mut h GuildEventHandler) on_interaction_create(interaction discord.Inter
 	bot_language := get_guild_language(mut h.app, interaction.guild_id or { '' })
 	parsed := parse_interaction_options(interaction.data, interaction.subcommand_name())
 
-	mut invocation := context.CommandInvocation.from_interaction(h.app.client, interaction,
+	mut invocation := context.CommandInvocation.from_interaction(h.app, h.app.client, interaction,
 		bot_language, '/', parsed.args, parsed.attachments) or {
 		h.app.log_error('${err}')
 		return

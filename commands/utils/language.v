@@ -36,7 +36,7 @@ fn language_execute(mut app context.App, mut invocation context.CommandInvocatio
 
 	if new_language.len == 0 || !app.i18n.has_locale(new_language) {
 		embed := discord.Embed{}
-			.set_description(app.i18n.get(invocation.language,  'command.utils', 'provide_lang', app.i18n.get_locales().join(', ')))
+			.set_description(app.i18n.get(invocation.language, 'command.utils', 'provide_lang', app.i18n.get_locales().join(', ')))
 			.set_color(app.configs.bot.embed_color)!
 
 		invocation.edit_reply(discord.EditMessageParams{ content: '', embeds: [embed] })!
@@ -65,8 +65,8 @@ fn language_execute(mut app context.App, mut invocation context.CommandInvocatio
 
 fn set_guild_language(mut app context.App, guild_id string, new_language string) !bool {
 	is_new := models.Language{}.set(app.db.conn, guild_id, new_language)!
-	app.cache_mu.@lock()
-	app.guild_languages[guild_id] = new_language
-	app.cache_mu.unlock()
+	app.cache.mutex.@lock()
+	app.cache.guild_languages[guild_id] = new_language
+	app.cache.mutex.unlock()
 	return is_new
 }

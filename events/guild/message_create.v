@@ -41,12 +41,12 @@ fn get_guild_prefix(mut app context.App, guild_id string) string {
 	if guild_id.len == 0 {
 		return app.configs.message_content.commands.prefix
 	}
-	app.cache_mu.@rlock()
-	if cached := app.guild_prefixes[guild_id] {
-		app.cache_mu.runlock()
+	app.cache.mutex.@rlock()
+	if cached := app.cache.guild_prefixes[guild_id] {
+		app.cache.mutex.runlock()
 		return cached
 	}
-	app.cache_mu.runlock()
+	app.cache.mutex.runlock()
 
 	mut resolved := app.configs.message_content.commands.prefix
 	row := models.Prefix{}.get(app.db.conn, guild_id) or { models.Prefix{} }
@@ -54,9 +54,9 @@ fn get_guild_prefix(mut app context.App, guild_id string) string {
 		resolved = row.prefix
 	}
 
-	app.cache_mu.@lock()
-	app.guild_prefixes[guild_id] = resolved
-	app.cache_mu.unlock()
+	app.cache.mutex.@lock()
+	app.cache.guild_prefixes[guild_id] = resolved
+	app.cache.mutex.unlock()
 	return resolved
 }
 
@@ -90,7 +90,7 @@ pub fn (mut h GuildEventHandler) on_message_create(msg discord.Message) {
 	}
 
 	bot_language := get_guild_language(mut h.app, guild_id)
-	mut invocation := context.CommandInvocation.from_message(h.app.client, msg, bot_language,
+	mut invocation := context.CommandInvocation.from_message(h.app, h.app.client, msg, bot_language,
 		command_prefix, parsed.args)
 
 	h.app.log_info('[Command | Message] [${parsed.cmd}] used by ${msg.author.username} from ${guild_id}')
