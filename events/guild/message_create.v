@@ -2,6 +2,7 @@ module guild
 
 import libs.discord
 import context
+import models
 
 struct ParsedCommand {
 	cmd  string
@@ -36,6 +37,29 @@ fn parse_prefix_command(content string, bot_id string, pfx string) ?ParsedComman
 	}
 }
 
+fn get_guild_prefix(mut app context.App, guild_id string) string {
+	if guild_id.len == 0 {
+		return app.configs.message_content.commands.prefix
+	}
+	app.cache_mu.@rlock()
+	if cached := app.guild_prefixes[guild_id] {
+		app.cache_mu.runlock()
+		return cached
+	}
+	app.cache_mu.runlock()
+
+	mut resolved := app.configs.message_content.commands.prefix
+	row := models.Prefix{}.get(app.db.conn, guild_id) or { models.Prefix{} }
+	if row.prefix.len != 0 {
+		resolved = row.prefix
+	}
+
+	app.cache_mu.@lock()
+	app.guild_prefixes[guild_id] = resolved
+	app.cache_mu.unlock()
+	return resolved
+}
+
 pub fn (mut h GuildEventHandler) on_message_create(msg discord.Message) {
 	if msg.author.bot or { false } {
 		return
@@ -48,7 +72,7 @@ pub fn (mut h GuildEventHandler) on_message_create(msg discord.Message) {
 	}
 	guild_id := msg.guild_id or { return }
 
-	command_prefix := h.app.get_guild_prefix(guild_id)
+	command_prefix := get_guild_prefix(mut h.app, guild_id)
 
 	user_id := if h.app.client.users.me.cached != none {
 		h.app.client.users.me.cached.id
@@ -65,7 +89,7 @@ pub fn (mut h GuildEventHandler) on_message_create(msg discord.Message) {
 		return
 	}
 
-	bot_language := h.app.get_guild_language(guild_id)
+	bot_language := get_guild_language(mut h.app, guild_id)
 	mut invocation := context.CommandInvocation.from_message(h.app.client, msg, bot_language,
 		command_prefix, parsed.args)
 

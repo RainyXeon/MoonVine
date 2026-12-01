@@ -96,7 +96,7 @@ pub fn (mut h GuildEventHandler) on_interaction_create(interaction discord.Inter
 		return
 	}
 
-	bot_language := h.app.get_guild_language(interaction.guild_id or { '' })
+	bot_language := get_guild_language(mut h.app, interaction.guild_id or { '' })
 	parsed := parse_interaction_options(interaction.data, interaction.subcommand_name())
 
 	mut invocation := context.CommandInvocation.from_interaction(h.app.client, interaction,
