@@ -6,8 +6,6 @@ THIS DISCORD MUSIC BOT IS UNDER VERY HEAVY DEVELOPMENT!!
 
 ## Requirements
 
-## Requirements
-
 - V Compiler, see <https://vlang.io/>
 - System dependencies
   - **Linux**
