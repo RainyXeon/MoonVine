@@ -2,7 +2,7 @@ module utils
 
 import context
 import libs.discord
-import models
+import database.models
 
 pub fn new_prefix_command() (string, context.Command) {
 	mut command := context.Command{

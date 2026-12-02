@@ -2,7 +2,7 @@ module services
 
 import context
 import database
-import models
+import database.models
 
 pub struct DatabaseService {
 pub mut:

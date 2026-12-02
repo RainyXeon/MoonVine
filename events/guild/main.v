@@ -1,7 +1,7 @@
 module guild
 
 import context
-import models
+import database.models
 
 pub struct GuildEventHandler {
 pub mut:

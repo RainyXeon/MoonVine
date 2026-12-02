@@ -2,7 +2,7 @@ module guild
 
 import libs.discord
 import context
-import models
+import database.models
 
 struct ParsedCommand {
 	cmd  string

@@ -2,7 +2,7 @@ module utils
 
 import context
 import libs.discord
-import models
+import database.models
 
 pub fn new_song_noti_command() (string, context.Command) {
 	mut command := context.Command{
