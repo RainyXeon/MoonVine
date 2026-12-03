@@ -407,5 +407,8 @@ pub fn (mut this Client) on_reconnect(handler fn (GatewayReconnectEvent)) &Clien
 
 pub fn (mut this Client) on_debug(handler fn (GatewayDebugEvent)) &Client {
 	this.events.on_debug = handler
+	if !isnil(this.gateway) && !isnil(this.gateway.listener) {
+		this.gateway.listener.events.on_debug = handler
+	}
 	return this
 }

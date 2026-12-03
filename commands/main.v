@@ -5,10 +5,10 @@ import commands.info
 import commands.utils
 import commands.owner
 
-pub fn register_commands(mut app context.App) {
-	app.log_debug('[Command Register] Starting to register commands...')
-	info.register_commands(mut app)
-	utils.register_commands(mut app)
-	owner.register_commands(mut app)
-	app.log_debug('[Command Register] Finished register commands! Total: ${app.commands.data.len}')
+pub fn initialize(mut app context.App) {
+	app.log_debug('[Initialize] [Bot Command] Starting to register commands...')
+	info.initialize(mut app)
+	utils.initialize(mut app)
+	owner.initialize(mut app)
+	app.log_debug('[Initialize] [Bot Command] Finished register commands! Total: ${app.commands.data.len}')
 }

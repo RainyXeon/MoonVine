@@ -1,23 +1,23 @@
-module services
+module init
 
 import context
 import libs.discord
 import net.http
 import json2
 
-pub struct DeployService {
+pub struct InteractionCommand {
 pub mut:
 	app &context.App
 }
 
-pub fn new_deploy_service(mut app context.App) &DeployService {
-	return &DeployService{
+pub fn new_interaction_command(mut app context.App) &InteractionCommand {
+	return &InteractionCommand{
 		app: app
 	}
 }
 
-pub fn (mut s DeployService) execute() ! {
-	s.app.log_debug('[Deploy Service] Reading interaction definitions...')
+pub fn (mut s InteractionCommand) initialize() ! {
+	s.app.log_debug('[Initialize] [Interaction Command] Reading interaction definitions...')
 
 	mut active := []context.Command{}
 
@@ -32,16 +32,16 @@ pub fn (mut s DeployService) execute() ! {
 	bot_user := s.http_fetch_users_me()!
 
 	if payload.len == 0 {
-		s.app.log_debug('[Deploy Service] No interactions loaded. Exiting auto deploy...')
+		s.app.log_debug('[Initialize] [Interaction Command] No interactions loaded. Exiting auto deploy...')
 		return
 	}
 
 	s.http_deploy(bot_user.id, payload)!
 
-	s.app.log_debug('[Deploy Service] Interactions deployed! Exiting auto deploy...')
+	s.app.log_debug('[Initialize] [Interaction Command] Interactions deployed! Exiting auto deploy...')
 }
 
-fn (s &DeployService) http_fetch_users_me() !discord.User {
+fn (s &InteractionCommand) http_fetch_users_me() !discord.User {
 	res := s.http_request(.get, '/users/@me', http.FetchConfig{}) or {
 		return err
 	}
@@ -51,7 +51,7 @@ fn (s &DeployService) http_fetch_users_me() !discord.User {
 	return json_data
 }
 
-fn (s &DeployService) http_deploy(application_id string, commands []discord.ApplicationCommandCreateParams) ! {
+fn (s &InteractionCommand) http_deploy(application_id string, commands []discord.ApplicationCommandCreateParams) ! {
 	res := s.http_request(.put, '/applications/${application_id}/commands', http.FetchConfig{
 		data: json2.encode(commands)
 	})!
@@ -60,7 +60,7 @@ fn (s &DeployService) http_deploy(application_id string, commands []discord.Appl
 	}
 }
 
-fn (s &DeployService) http_request(method http.Method, route string, override_config http.FetchConfig) !http.Response {
+fn (s &InteractionCommand) http_request(method http.Method, route string, override_config http.FetchConfig) !http.Response {
 	mut header := http.new_header()
 	header.add(.content_type, 'application/json')
 	header.add(.authorization, 'Bot ' + s.app.configs.bot.token)
@@ -83,7 +83,7 @@ fn (s &DeployService) http_request(method http.Method, route string, override_co
 	return res
 }
 
-fn (s &DeployService) parse_engine(store []context.Command) []discord.ApplicationCommandCreateParams {
+fn (s &InteractionCommand) parse_engine(store []context.Command) []discord.ApplicationCommandCreateParams {
 	mut all := []discord.ApplicationCommandCreateParams{}
 	for current in store {
 		s.command_reducer(mut all, current)
@@ -91,7 +91,7 @@ fn (s &DeployService) parse_engine(store []context.Command) []discord.Applicatio
 	return all
 }
 
-fn (s &DeployService) command_reducer(mut all []discord.ApplicationCommandCreateParams, current context.Command) {
+fn (s &InteractionCommand) command_reducer(mut all []discord.ApplicationCommandCreateParams, current context.Command) {
 	match current.name.len {
 		1 {
 			all << s.single_command_maker(current)
@@ -131,7 +131,7 @@ fn (s &DeployService) command_reducer(mut all []discord.ApplicationCommandCreate
 	}
 }
 
-fn (s &DeployService) find_top_command(all []discord.ApplicationCommandCreateParams, name string, cmd_type int) int {
+fn (s &InteractionCommand) find_top_command(all []discord.ApplicationCommandCreateParams, name string, cmd_type int) int {
 	for i, item in all {
 		if item.name == name && (item.command_type or { 1 }) == cmd_type {
 			return i
@@ -140,7 +140,7 @@ fn (s &DeployService) find_top_command(all []discord.ApplicationCommandCreatePar
 	return -1
 }
 
-fn (s &DeployService) find_subcommand_group(opts []discord.ApplicationCommandOption, name string) int {
+fn (s &InteractionCommand) find_subcommand_group(opts []discord.ApplicationCommandOption, name string) int {
 	for i, opt in opts {
 		if opt.name == name && opt.option_type == 2 {
 			return i
@@ -149,7 +149,7 @@ fn (s &DeployService) find_subcommand_group(opts []discord.ApplicationCommandOpt
 	return -1
 }
 
-fn (s &DeployService) single_command_maker(current context.Command) discord.ApplicationCommandCreateParams {
+fn (s &InteractionCommand) single_command_maker(current context.Command) discord.ApplicationCommandCreateParams {
 	return discord.ApplicationCommandCreateParams{
 		command_type: int(current.command_type)
 		name:         current.name[0]
@@ -158,7 +158,7 @@ fn (s &DeployService) single_command_maker(current context.Command) discord.Appl
 	}
 }
 
-fn (s &DeployService) double_command_maker(current context.Command) discord.ApplicationCommandCreateParams {
+fn (s &InteractionCommand) double_command_maker(current context.Command) discord.ApplicationCommandCreateParams {
 	return discord.ApplicationCommandCreateParams{
 		command_type: int(current.command_type)
 		name:         current.name[0]
@@ -167,7 +167,7 @@ fn (s &DeployService) double_command_maker(current context.Command) discord.Appl
 	}
 }
 
-fn (s &DeployService) single_item_maker(current context.Command, name_index int) discord.ApplicationCommandOption {
+fn (s &InteractionCommand) single_item_maker(current context.Command, name_index int) discord.ApplicationCommandOption {
 	return discord.ApplicationCommandOption{
 		option_type: 1
 		name:        current.name[name_index]
@@ -176,7 +176,7 @@ fn (s &DeployService) single_item_maker(current context.Command, name_index int)
 	}
 }
 
-fn (s &DeployService) triple_command_maker(current context.Command) discord.ApplicationCommandCreateParams {
+fn (s &InteractionCommand) triple_command_maker(current context.Command) discord.ApplicationCommandCreateParams {
 	return discord.ApplicationCommandCreateParams{
 		command_type: int(current.command_type)
 		name:         current.name[0]
@@ -185,7 +185,7 @@ fn (s &DeployService) triple_command_maker(current context.Command) discord.Appl
 	}
 }
 
-fn (s &DeployService) double_subcommand_maker(current context.Command) discord.ApplicationCommandOption {
+fn (s &InteractionCommand) double_subcommand_maker(current context.Command) discord.ApplicationCommandOption {
 	return discord.ApplicationCommandOption{
 		option_type: 2 // SubcommandGroup
 		name:        current.name[1]

@@ -8,8 +8,8 @@ pub mut:
 	app &context.App
 }
 
-pub fn register(mut app context.App) {
-	app.log_debug('[Event Register] Register [guild] events.')
+pub fn initialize(mut app context.App) {
+	app.log_debug('[Initialize] [Event] Register [guild] events.')
 	mut handler := &GuildEventHandler{
 		app: app
 	}

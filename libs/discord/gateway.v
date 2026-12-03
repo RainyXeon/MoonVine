@@ -223,7 +223,7 @@ fn (mut listener GatewayClientListener) emit_dispatch(dispatch GatewayDispatch) 
 			listener.gateway.state = .ready
 			listener.gateway.reconnect_attempt = 0
 			listener.gateway.client.users.me.cached = ready.user
-			listener.emit_debug('Session READY (session_id: ${ready.session_id})')
+			listener.emit_debug('Session READY (session_id: ${ready.session_id}, guilds: ${ready.guilds.len})')
 			if handler := listener.events.on_ready {
 				handler(ready)
 			}
@@ -640,6 +640,7 @@ fn gateway_listener_on_message(mut ws websocket.Client, msg &websocket.Message, 
 	raw := msg.payload.bytestr()
 	payload := json2.decode[GatewayPayload](raw) or {
 		msg_err := 'Invalid Gateway payload: ${err}'
+		listener.emit_debug('<- Failed to decode Gateway payload (${raw.len} bytes): ${err}')
 		listener.emit_error(GatewayError{
 			message: msg_err
 		})
@@ -651,6 +652,7 @@ fn gateway_listener_on_message(mut ws websocket.Client, msg &websocket.Message, 
 	match payload.op {
 		10 {
 			interval := gateway_heartbeat_interval(raw) or {
+				listener.emit_debug('<- Invalid OP 10 HELLO payload: ${err}')
 				listener.emit_error(GatewayError{
 					message: err.msg()
 				})
@@ -664,11 +666,13 @@ fn gateway_listener_on_message(mut ws websocket.Client, msg &websocket.Message, 
 			} else {
 				.identifying
 			}
-			listener.emit_debug('Received HELLO (interval: ${interval}ms); sending ${if is_resuming {
-				'OP 6 RESUME'
+			listener.emit_debug('<- Received OP 10 HELLO (heartbeat_interval: ${interval}ms)')
+			send_desc := if is_resuming {
+				'OP 6 RESUME (session_id: ${listener.gateway.session_id}, seq: ${listener.gateway.last_sequence})'
 			} else {
-				'OP 2 IDENTIFY'
-			}}')
+				'OP 2 IDENTIFY (intents: ${listener.gateway.intents})'
+			}
+			listener.emit_debug('-> Sending ${send_desc}')
 			identify_or_resume := if listener.gateway.session_id != '' {
 				gateway_resume_payload(listener.gateway.client.token, listener.gateway.session_id,
 					listener.gateway.last_sequence)
@@ -679,7 +683,7 @@ fn gateway_listener_on_message(mut ws websocket.Client, msg &websocket.Message, 
 			ws.write_string(identify_or_resume)!
 		}
 		1 {
-			listener.emit_debug('Received server-requested heartbeat (OP 1)')
+			listener.emit_debug('<- Received server-requested heartbeat (OP 1)')
 			if listener.gateway.heartbeat_tracker.awaiting_ack {
 				listener.gateway.state = .reconnecting
 				listener.emit_error(GatewayError{
@@ -687,12 +691,13 @@ fn gateway_listener_on_message(mut ws websocket.Client, msg &websocket.Message, 
 				})
 				return error('Gateway missed a heartbeat ACK')
 			}
+			listener.emit_debug('-> Sending OP 1 Heartbeat (seq: ${listener.gateway.last_sequence})')
 			ws.write_string(gateway_heartbeat_payload(listener.gateway.last_sequence))!
 			listener.gateway.heartbeat_tracker.mark_sent(time.now().unix_milli())
 		}
 		11 {
 			listener.gateway.heartbeat_tracker.acknowledge(time.now().unix_milli())
-			listener.emit_debug('Received Heartbeat ACK (OP 11) — latency: ${listener.gateway.heartbeat_tracker.latency_ms}ms')
+			listener.emit_debug('<- Received Heartbeat ACK (OP 11) — latency: ${listener.gateway.heartbeat_tracker.latency_ms}ms')
 			if handler := listener.events.on_heartbeat_ack {
 				handler(listener.gateway.heartbeat_tracker.latency_ms)
 			}
@@ -701,17 +706,18 @@ fn gateway_listener_on_message(mut ws websocket.Client, msg &websocket.Message, 
 			presence := json2.decode[PresenceUpdateParams](payload.d.json_str()) or {
 				println('a')
 				msg_err := 'Invalid Gateway presence update: ${err}'
+				listener.emit_debug('<- Failed to decode OP 3 Presence Update: ${err}')
 				listener.emit_error(GatewayError{
 					message: msg_err
 				})
 				return error(msg_err)
 			}
 			listener.gateway.last_presence = presence
-			listener.emit_debug('Presence updated (status: ${presence.status.str()}, activities: ${presence.activities.len})')
+			listener.emit_debug('<- Received OP 3 Presence updated (status: ${presence.status.str()}, activities: ${presence.activities.len})')
 		}
 		7 {
 			listener.gateway.state = .reconnecting
-			listener.emit_debug('Received OP 7 Reconnect from Discord')
+			listener.emit_debug('<- Received OP 7 Reconnect from Discord')
 			listener.emit_reconnect(listener.gateway.session_id != '')
 			listener.emit_error(GatewayError{
 				message: 'Gateway requested reconnect'
@@ -724,7 +730,7 @@ fn gateway_listener_on_message(mut ws websocket.Client, msg &websocket.Message, 
 			if !resumable {
 				listener.gateway.session_id = ''
 			}
-			listener.emit_debug('Received OP 9 Invalid Session (resumable: ${resumable})')
+			listener.emit_debug('<- Received OP 9 Invalid Session (resumable: ${resumable})')
 			listener.emit_reconnect(resumable)
 			msg_err := if resumable {
 				'Gateway invalidated session; reconnect may resume'
@@ -743,14 +749,19 @@ fn gateway_listener_on_message(mut ws websocket.Client, msg &websocket.Message, 
 				sequence: payload.s
 				data:     payload.d
 			}
+			seq_label := if seq := payload.s { '${seq}' } else { 'none' }
+			listener.emit_debug('<- Received OP 0 DISPATCH (${dispatch.event}, seq: ${seq_label}, ${raw.len} bytes)')
 			listener.emit_dispatch(dispatch) or {
+				listener.emit_debug('!! Failed to handle DISPATCH (${dispatch.event}): ${err}')
 				listener.emit_error(GatewayError{
 					message: err.msg()
 				})
 				return err
 			}
 		}
-		else {}
+		else {
+			listener.emit_debug('<- Received unhandled Gateway opcode (OP ${payload.op})')
+		}
 	}
 }
 
@@ -771,6 +782,7 @@ pub fn (mut listener GatewayClientListener) set_presence(presence PresenceUpdate
 	if isnil(listener.gateway.client.ws) || listener.gateway.client.ws.get_state() != .open {
 		return error('GATEWAY_WEBSOCKET_NOT_CONNECTED')
 	}
+	listener.emit_debug('-> Sending OP 3 Presence Update (status: ${presence.status.str()}, activities: ${presence.activities.len}, afk: ${presence.afk})')
 	listener.gateway.client.ws.write_string(gateway_presence_payload(presence))!
 	listener.gateway.last_presence = presence
 }
@@ -783,7 +795,14 @@ pub fn (mut this Client) set_presence(presence PresenceUpdateParams) ! {
 }
 
 pub fn (mut listener GatewayClientListener) heartbeat(mut ws websocket.Client, now_ms i64) ! {
-	listener.gateway.heartbeat_tracker.heartbeat(mut ws, listener.gateway.last_sequence, now_ms)!
+	before_sent := listener.gateway.heartbeat_tracker.last_heartbeat_at
+	listener.gateway.heartbeat_tracker.heartbeat(mut ws, listener.gateway.last_sequence, now_ms) or {
+		listener.emit_debug('!! Heartbeat failed: ${err}')
+		return err
+	}
+	if listener.gateway.heartbeat_tracker.last_heartbeat_at != before_sent {
+		listener.emit_debug('-> Sending OP 1 Heartbeat (seq: ${listener.gateway.last_sequence})')
+	}
 }
 
 pub fn (mut listener GatewayClientListener) connect(gateway_url string) !&websocket.Client {
@@ -803,6 +822,7 @@ pub fn (mut listener GatewayClientListener) connect(gateway_url string) !&websoc
 	ws.on_close_ref(gateway_listener_on_close, voidptr(listener))
 	ws.on_error_ref(fn (mut ws websocket.Client, err string, ref voidptr) ! {
 		mut listener := unsafe { &GatewayClientListener(ref) }
+		listener.emit_debug('!! WebSocket error: ${err}')
 		listener.emit_error(GatewayError{
 			message: err
 		})
@@ -814,10 +834,15 @@ pub fn (mut listener GatewayClientListener) connect(gateway_url string) !&websoc
 }
 
 fn (mut listener GatewayClientListener) emit_debug(msg string) {
+	formatted := if msg.starts_with('[Gateway]: ') { msg } else { '[Gateway]: ${msg}' }
 	if handler := listener.events.on_debug {
 		handler(GatewayDebugEvent{
-			message: msg
+			message: formatted
 		})
+		return
+	}
+	if !isnil(listener.gateway) && !isnil(listener.gateway.client) {
+		listener.gateway.client.emit_debug(formatted)
 	}
 }
 
@@ -918,6 +943,7 @@ fn gateway_listener_on_close(mut ws websocket.Client, code int, reason string, r
 }
 
 pub fn (mut listener GatewayClientListener) listen(mut ws websocket.Client) ! {
+	listener.emit_debug('Listening for Gateway events')
 	ws.listen()!
 }
 

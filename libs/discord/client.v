@@ -71,12 +71,6 @@ pub fn (this Client) api_url() string {
 	return '${this.api_base_url}/v${this.api_version}'
 }
 
-pub fn (mut this Client) login_user(token string) &Client {
-	this.token = token
-	this.user_token = true
-	return this
-}
-
 pub fn (mut this Client) api_base(url string) &Client {
 	this.base_url = url.trim_right('/')
 	return this
@@ -87,11 +81,31 @@ pub fn (mut this Client) intents(intents u32) &Client {
 	return this
 }
 
-pub fn (mut this Client) login(token string) !&Client {
-	this.user_token = false
+pub fn (mut this Client) login(token string) &Client {
+	return this.setup_auth(token, false)
+}
+
+pub fn (mut this Client) login_user(token string) &Client {
+	return this.setup_auth(token, true)
+}
+
+fn (mut this Client) setup_auth(token string, is_user bool) &Client {
 	this.token = token
+	this.user_token = is_user
+	return this
+}
+
+pub fn (mut this Client) connect() !&Client {
 	this.gateway = new_gateway(this, this.gateway_intents)
 	this.gateway.listener.events = this.events
+	
+	if this.user_token {
+		return error('Cannot connect: user tokens only support HTTP requests, not the Gateway.')
+	}
+
+	if this.token == '' {
+		return error('Cannot connect: missing token. Call login() first.')
+	}
 
 	for {
 		this.gateway.listener.last_error = none
@@ -103,11 +117,8 @@ pub fn (mut this Client) login(token string) !&Client {
 				this.gateway.listener.emit_error(GatewayError{
 					message: 'Failed to fetch gateway: ${err}'
 				})
-				backoff_sec := if this.gateway.reconnect_attempt > 5 {
-					30
-				} else {
-					1 << this.gateway.reconnect_attempt
-				}
+				backoff_sec := this.calculate_backoff()
+				this.gateway.listener.emit_debug('Failed to fetch gateway (${err}); retrying in ${backoff_sec}s')
 				this.gateway.reconnect_attempt++
 				time.sleep(backoff_sec * time.second)
 				continue
@@ -120,11 +131,8 @@ pub fn (mut this Client) login(token string) !&Client {
 			this.gateway.listener.emit_error(GatewayError{
 				message: 'Connect failed: ${err}'
 			})
-			backoff_sec := if this.gateway.reconnect_attempt > 5 {
-				30
-			} else {
-				1 << this.gateway.reconnect_attempt
-			}
+			backoff_sec := this.calculate_backoff()
+			this.gateway.listener.emit_debug('Connect failed (${err}); retrying in ${backoff_sec}s')
 			this.gateway.reconnect_attempt++
 			time.sleep(backoff_sec * time.second)
 			continue
@@ -142,16 +150,20 @@ pub fn (mut this Client) login(token string) !&Client {
 			break
 		}
 
-		backoff_sec := if this.gateway.reconnect_attempt > 5 {
-			30
-		} else {
-			1 << this.gateway.reconnect_attempt
-		}
+		backoff_sec := this.calculate_backoff()
 		this.gateway.listener.emit_debug('Reconnecting in ${backoff_sec}s...')
 		time.sleep(backoff_sec * time.second)
 	}
 
 	return this
+}
+
+fn (this &Client) calculate_backoff() int {
+	return if this.gateway.reconnect_attempt > 5 {
+		30
+	} else {
+		1 << this.gateway.reconnect_attempt
+	}
 }
 
 fn (mut this Client) start_heartbeat_loop() {
@@ -164,6 +176,7 @@ fn (mut this Client) start_heartbeat_loop() {
 	}
 
 	jitter_ms := int(f64(this.gateway.heartbeat_interval) * rand.f64())
+	this.gateway.listener.emit_debug('Heartbeat loop started (interval: ${this.gateway.heartbeat_interval}ms, jitter: ${jitter_ms}ms)')
 	time.sleep(jitter_ms * time.millisecond)
 
 	for this.gateway.state !in [.closed, .reconnecting] {
@@ -175,6 +188,7 @@ fn (mut this Client) start_heartbeat_loop() {
 		}
 		time.sleep(250 * time.millisecond)
 	}
+	this.gateway.listener.emit_debug('Heartbeat loop stopped (state: ${this.gateway.state})')
 }
 
 pub fn (this &Client) fetch_lobby(lobby_id string) !Lobby {
@@ -201,8 +215,21 @@ pub fn (this &Client) delete_lobby(lobby_id string) ! {
 	check_response(res)!
 }
 
+pub fn (this &Client) emit_debug(msg string) {
+	if handler := this.events.on_debug {
+		handler(GatewayDebugEvent{
+			message: msg
+		})
+	}
+}
+
+fn (this &Client) emit_http_debug(msg string) {
+	this.emit_debug('[HTTP]: ${msg}')
+}
+
 pub fn (mut this Client) raw_request(method http.Method, route string, override_config http.FetchConfig) !http.Response {
 	if this.token.len == 0 {
+		this.emit_http_debug('Request aborted (${method.str().to_upper()} ${route}): BOT_TOKEN_NOT_FOUND')
 		return error('BOT_TOKEN_NOT_FOUND')
 	}
 
@@ -211,7 +238,7 @@ pub fn (mut this Client) raw_request(method http.Method, route string, override_
 	header.add(.authorization, if auth := override_config.header.get(.authorization) {
 		auth
 	} else if this.user_token {
-		this.token
+		'Bearer ' + this.token
 	} else {
 		'Bot ' + this.token
 	})
@@ -223,11 +250,28 @@ pub fn (mut this Client) raw_request(method http.Method, route string, override_
 	}
 
 	final_cfg := merge_fetch_config(base_fetch_config, override_config) or {
+		this.emit_http_debug('Failed to merge fetch config (${method.str().to_upper()} ${route}): ${err}')
 		return err
 	}
 
+	method_str := final_cfg.method.str().to_upper()
+	body_info := if final_cfg.data.len > 0 { ' (${final_cfg.data.len} bytes)' } else { '' }
+	this.emit_http_debug('-> ${method_str} ${final_cfg.url}${body_info}')
+
+	sw := time.new_stopwatch()
 	res := http.fetch(final_cfg) or {
+		this.emit_http_debug('!! ${method_str} ${final_cfg.url} failed (${sw.elapsed().milliseconds()}ms): ${err}')
 		return err
+	}
+
+	elapsed_ms := sw.elapsed().milliseconds()
+	this.emit_http_debug('<- ${res.status_code} ${res.status_msg} ${method_str} ${final_cfg.url} (${elapsed_ms}ms, ${res.body.len} bytes)')
+	if res.status_code == 429 {
+		retry_after := res.header.get_custom('Retry-After') or { '' }
+		bucket := res.header.get_custom('X-RateLimit-Bucket') or { '' }
+		this.emit_http_debug('Rate limited on ${method_str} ${final_cfg.url} (retry_after: ${retry_after}, bucket: ${bucket})')
+	} else if res.status_code >= 400 {
+		this.emit_http_debug('Error response (${res.status_code}) on ${method_str} ${final_cfg.url}: ${res.body}')
 	}
 
 	return res

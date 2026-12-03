@@ -1,15 +1,13 @@
 module main
 
 import context
-import events
 import libs.discord
 import configs
 import log
 import time
-import commands
 import libs.i18n
-import services
 import translation
+import init
 
 pub fn main() {
 	// INFO: Setting up stop watch for speed measurement
@@ -44,30 +42,19 @@ pub fn main() {
 	} else {
 		discord.GatewayIntent.default_non_privileged()
 	})
-
-	// INFO: Register commands
-	commands.register_commands(mut app)
-
-	// INFO: Setting up events
-	events.register(mut app)
-
-	// INFO: Setup database
+	app.client.login(config_data.bot.token)
 
 	// INFO: Runing initial service
-	services.new_database_service(mut app).execute() or {
-		app.log_error('${err}')
-	}
-
-	services.new_deploy_service(mut app).execute() or {
-		app.log_error('[Deploy Service] Deploy failed!')
+	init.initialize(mut app) or {
 		app.log_error('${err}')
 	}
 
 	app.log_info('Finished initializing!')
 
 	// INFO: Login client
-	app.client.login(config_data.bot.token) or {
+	app.client.connect() or {
 		app.log_fatal('Bot stopped: ${err}')
 		return
 	}
 }
+
