@@ -8,7 +8,7 @@ pub fn new_invite_command() (string, context.Command) {
 		name:              ['invite']
 		description:       'Shows the invite information of the Bot'
 		category:          'Info'
-		accessableby:      context.AccessableBy.member
+		accessableby:      [context.AccessableBy.member]
 		usage:             ''
 		aliases:           []
 		audio:             false
@@ -53,6 +53,6 @@ fn invite_execute(mut app context.App, mut invocation context.CommandInvocation)
 		discord.link_button('Invite Me', 'https://discord.com/api/oauth2/authorize?client_id=${bot_id}&permissions=8&scope=bot%20applications.commands'),
 	])
 
-	invocation.edit_reply(discord.EditMessageParams{ content: '', embeds: [embed], components: [row] })!
+	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed], components: [row] })!
 	return true
 }

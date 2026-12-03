@@ -8,7 +8,7 @@ pub fn new_ping_command() (string, context.Command) {
 		name:              ['ping']
 		description:       'Shows the ping information of the Bot'
 		category:          'Info'
-		accessableby:      context.AccessableBy.member
+		accessableby:      [context.AccessableBy.member]
 		usage:             ''
 		aliases:           []
 		audio:             false
@@ -45,6 +45,6 @@ fn ping_execute(mut app context.App, mut invocation context.CommandInvocation) !
 		.set_current_timestamp()
 		.set_color(app.configs.bot.embed_color)!
 
-	invocation.edit_reply(discord.EditMessageParams{ content: '', embeds: [embed] })!
+	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 	return true
 }

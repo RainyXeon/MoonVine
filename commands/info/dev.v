@@ -8,7 +8,7 @@ pub fn new_dev_command() (string, context.Command) {
 		name:              ['developer']
 		description:       'Shows the developer information of the Bot (Credit)'
 		category:          'Info'
-		accessableby:      context.AccessableBy.member
+		accessableby:      [context.AccessableBy.member]
 		usage:             ''
 		aliases:           []
 		audio:             false
@@ -35,6 +35,6 @@ fn dev_execute(mut app context.App, mut invocation context.CommandInvocation) !b
 		discord.link_button('Support Server', 'https://discord.gg/xff4e2WvVy'),
 	])
 
-	invocation.edit_reply(discord.EditMessageParams{ content: '', embeds: [embed], components: [row] })!
+	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed], components: [row] })!
 	return true
 }

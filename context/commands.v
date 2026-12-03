@@ -12,19 +12,25 @@ pub enum AccessableBy {
 	guild_premium
 }
 
-pub fn get_string_accessableby(accessableby AccessableBy) string {
-	match accessableby {
-		.member { return 'Member' }
-		.owner { return 'Owner' }
-		.premium { return 'Premium' }
-		.manager { return 'Manager' }
-		.admin { return 'Admin' }
-		.voter { return 'Voter' }
-		.guild_premium { return 'GuildPremium' }
-		else {
-			return 'unknown'
+pub fn get_string_accessableby(accessableby []AccessableBy) string {
+	mut res := []string{}
+
+	for access in accessableby {
+		match access {
+			.member { res << 'Member' }
+			.owner { res << 'Owner' }
+			.premium { res << 'Premium' }
+			.manager { res << 'Manager' }
+			.admin { res << 'Admin' }
+			.voter { res << 'Voter' }
+			.guild_premium { res << 'GuildPremium' }
+			else {
+				res << 'unknown'
+			}
 		}
 	}
+
+	return res.join(', ')
 }
 
 pub struct CommandOptionChoiceInterface {
@@ -46,7 +52,7 @@ pub:
 	name              []string
 	description       string
 	category          string
-	accessableby      AccessableBy
+	accessableby      []AccessableBy
 	usage             string
 	aliases           []string
 	audio             bool

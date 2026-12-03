@@ -9,7 +9,7 @@ pub fn new_uptime_command() (string, context.Command) {
 		name:              ['uptime']
 		description:       'Shows the uptime information of the Bot'
 		category:          'Info'
-		accessableby:      context.AccessableBy.member
+		accessableby:      [context.AccessableBy.member]
 		usage:             ''
 		aliases:           []
 		audio:             false
@@ -39,6 +39,6 @@ fn uptime_execute(mut app context.App, mut invocation context.CommandInvocation)
 		.set_current_timestamp()
 		.set_color(app.configs.bot.embed_color)!
 
-	invocation.edit_reply(discord.EditMessageParams{ content: '', embeds: [embed] })!
+	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 	return true
 }

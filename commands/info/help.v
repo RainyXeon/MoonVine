@@ -9,7 +9,7 @@ pub fn new_help_command() (string, context.Command) {
 		name:              ['help']
 		description:       'Shows the uptime information of the Bot'
 		category:          'Info'
-		accessableby:      context.AccessableBy.member
+		accessableby:      [context.AccessableBy.member]
 		usage:             '<command_name>'
 		aliases:           ['h']
 		audio:             false
@@ -59,7 +59,7 @@ fn help_execute(mut app context.App, mut invocation context.CommandInvocation) !
 		})
 		.set_color(app.configs.bot.embed_color)!
 
-	invocation.edit_reply(discord.EditMessageParams{ content: '', embeds: [embed] })!
+	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 	return true
 }
 
@@ -77,7 +77,7 @@ fn command_help_infomation(app context.App, mut invocation context.CommandInvoca
 			.set_title(app.i18n.get(invocation.language, 'command.info', 'ce_finder_invalid'))
 			.set_description(app.i18n.get(invocation.language, 'command.info', 'ce_finder_example'))
 			.set_color(app.configs.bot.embed_color)!
-		invocation.edit_reply(discord.EditMessageParams{ content: '', embeds: [embed] })!
+		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 		return
 	}
 
@@ -125,7 +125,7 @@ fn command_help_infomation(app context.App, mut invocation context.CommandInvoca
 			".strip_margin())
 		.set_color(app.configs.bot.embed_color)!
 
-	invocation.edit_reply(discord.EditMessageParams{ content: '', embeds: [embed] })!
+	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 	return
 }
 

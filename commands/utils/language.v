@@ -9,7 +9,7 @@ pub fn new_language_command() (string, context.Command) {
 		name:              ['language']
 		description:       'Change the language for the bot'
 		category:          'Utils'
-		accessableby:      context.AccessableBy.manager
+		accessableby:      [context.AccessableBy.manager]
 		usage:             '<language>'
 		aliases:           ['lang']
 		audio:             false
@@ -39,7 +39,7 @@ fn language_execute(mut app context.App, mut invocation context.CommandInvocatio
 			.set_description(app.i18n.get(invocation.language, 'command.utils', 'provide_lang', app.i18n.get_locales().join(', ')))
 			.set_color(app.configs.bot.embed_color)!
 
-		invocation.edit_reply(discord.EditMessageParams{ content: '', embeds: [embed] })!
+		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 		return true
 	}
 
@@ -59,7 +59,7 @@ fn language_execute(mut app context.App, mut invocation context.CommandInvocatio
 		})
 		.set_color(app.configs.bot.embed_color)!
 
-	invocation.edit_reply(discord.EditMessageParams{ content: '', embeds: [embed] })!
+	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 	return true
 }
 

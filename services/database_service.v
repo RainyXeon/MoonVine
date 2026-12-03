@@ -44,6 +44,11 @@ fn (this DatabaseService) setup_tables() ! {
 		return error('Database cannot create table: ${err}')
 	}
 
+	this.app.log_debug('[Database Service] Setting up [user_blacklist] table.')
+	models.new_user_blacklist_model(this.app.db.conn).create_table() or {
+		return error('Database cannot create table: ${err}')
+	}
+
 	this.app.log_debug('[Database Service] Setting up [code] table.')
 	models.new_code_model(this.app.db.conn).create_table() or {
 		return error('Database cannot create table: ${err}')

@@ -9,7 +9,7 @@ pub fn new_song_noti_command() (string, context.Command) {
 		name:              ['songnoti']
 		description:       'Enable or disable the player control notifications'
 		category:          'Utils'
-		accessableby:      context.AccessableBy.manager
+		accessableby:      [context.AccessableBy.manager]
 		usage:             '<input>'
 		aliases:           ['setprefix']
 		audio:             false
@@ -49,7 +49,7 @@ fn song_noti_execute(mut app context.App, mut invocation context.CommandInvocati
 			.set_description(app.i18n.get(invocation.language, 'error', 'arg_error', '**enable** / **disable**!'))
 			.set_color(app.configs.bot.embed_color)!
 
-		invocation.edit_reply(discord.EditMessageParams{ content: '', embeds: [embed] })!
+		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 		return true
 	}
 
@@ -65,7 +65,7 @@ fn song_noti_execute(mut app context.App, mut invocation context.CommandInvocati
 		.set_description(app.i18n.get(invocation.language, 'command.utils', 'songnoti_set', new_song_noti))
 		.set_color(app.configs.bot.embed_color)!
 
-	invocation.edit_reply(discord.EditMessageParams{ content: '', embeds: [embed] })!
+	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 	return true
 }
 

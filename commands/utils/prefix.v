@@ -9,7 +9,7 @@ pub fn new_prefix_command() (string, context.Command) {
 		name:              ['prefix']
 		description:       'Change the prefix for the bot'
 		category:          'Utils'
-		accessableby:      context.AccessableBy.manager
+		accessableby:      [context.AccessableBy.manager]
 		usage:             '<input>'
 		aliases:           ['setprefix']
 		audio:             false
@@ -32,7 +32,7 @@ fn prefix_execute(mut app context.App, mut invocation context.CommandInvocation)
 			.set_description(app.i18n.get(invocation.language, 'command.utils', 'prefix_arg'))
 			.set_color(app.configs.bot.embed_color)!
 
-		invocation.edit_reply(discord.EditMessageParams{ content: '', embeds: [embed] })!
+		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 		return true
 	}
 
@@ -41,7 +41,7 @@ fn prefix_execute(mut app context.App, mut invocation context.CommandInvocation)
 			.set_description(app.i18n.get(invocation.language, 'command.utils', 'prefix_length'))
 			.set_color(app.configs.bot.embed_color)!
 
-		invocation.edit_reply(discord.EditMessageParams{ content: '', embeds: [embed] })!
+		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 		return true
 	}
 
@@ -61,7 +61,7 @@ fn prefix_execute(mut app context.App, mut invocation context.CommandInvocation)
 		})
 		.set_color(app.configs.bot.embed_color)!
 
-	invocation.edit_reply(discord.EditMessageParams{ content: '', embeds: [embed] })!
+	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 	return true
 }
 
