@@ -17,7 +17,7 @@ pub fn new_interaction_command(mut app context.App) &InteractionCommand {
 }
 
 pub fn (mut s InteractionCommand) initialize() ! {
-	s.app.log_debug('[Initialize] [Interaction Command] Reading interaction definitions...')
+	s.app.log_debug('[Initialize]: [Interaction Command]: Reading interaction definitions...')
 
 	mut active := []context.Command{}
 
@@ -32,13 +32,13 @@ pub fn (mut s InteractionCommand) initialize() ! {
 	bot_user := s.http_fetch_users_me()!
 
 	if payload.len == 0 {
-		s.app.log_debug('[Initialize] [Interaction Command] No interactions loaded. Exiting auto deploy...')
+		s.app.log_debug('[Initialize]: [Interaction Command]: No interactions loaded. Exiting auto deploy...')
 		return
 	}
 
 	s.http_deploy(bot_user.id, payload)!
 
-	s.app.log_debug('[Initialize] [Interaction Command] Interactions deployed! Exiting auto deploy...')
+	s.app.log_debug('[Initialize]: [Interaction Command]: Interactions deployed! Exiting auto deploy...')
 }
 
 fn (s &InteractionCommand) http_fetch_users_me() !discord.User {

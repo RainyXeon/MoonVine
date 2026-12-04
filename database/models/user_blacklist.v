@@ -5,7 +5,7 @@ import orm
 @[table: 'user_blacklist']
 pub struct UserBlacklist {
 pub mut:
-	id string @[primary]
+	id string @[primary; sql_type: 'VARCHAR(191)']
 }
 
 pub struct UserBlacklistRepo {

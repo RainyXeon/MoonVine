@@ -32,10 +32,11 @@ pub struct Client {
 	api_base_url string = 'https://discord.com/api'
 	api_version  string = '10'
 mut:
-	token           string
-	gateway_intents u32 = GatewayIntent.default_non_privileged()
-	user_token      bool
-	base_url        string
+	token            string
+	gateway_intents  u32 = GatewayIntent.default_bot()
+	user_token       bool
+	base_url         string
+	gateway_endpoint string
 pub mut:
 	events          GatewayEvents
 	application     &ApplicationClient    = unsafe { nil }
@@ -98,7 +99,7 @@ fn (mut this Client) setup_auth(token string, is_user bool) &Client {
 pub fn (mut this Client) connect() !&Client {
 	this.gateway = new_gateway(this, this.gateway_intents)
 	this.gateway.listener.events = this.events
-	
+
 	if this.user_token {
 		return error('Cannot connect: user tokens only support HTTP requests, not the Gateway.')
 	}
@@ -138,6 +139,8 @@ pub fn (mut this Client) connect() !&Client {
 			continue
 		}
 
+		// Begin reading immediately: HELLO is required before identify/resume.
+		// Heartbeat worker starts independently and waits for that HELLO interval.
 		spawn this.start_heartbeat_loop()
 		this.gateway.listener.listen(mut this.ws) or {}
 
@@ -156,6 +159,40 @@ pub fn (mut this Client) connect() !&Client {
 	}
 
 	return this
+}
+
+pub fn (mut this Client) connect_once() ! {
+	this.connect_gateway_once()!
+	spawn this.start_heartbeat_loop()
+	this.gateway.listener.listen(mut this.ws) or {
+		if this.gateway.state !in [.reconnecting, .closed] {
+			return err
+		}
+	}
+}
+
+fn (mut this Client) connect_gateway_once() ! {
+	if this.user_token {
+		return error('Cannot connect: user tokens only support HTTP requests, not the Gateway.')
+	}
+	if this.token == '' {
+		return error('Cannot connect: missing token. Call login() first.')
+	}
+	this.gateway = new_gateway(this, this.gateway_intents)
+	this.gateway.listener.events = this.events
+	this.gateway.listener.last_error = none
+
+	target_url := if this.gateway.session_id != '' && this.gateway.resume_gateway_url != '' {
+		this.gateway.resume_gateway_url
+	} else {
+		info := this.fetch_gateway() or {
+			this.gateway.state = .reconnecting
+			return error('Failed to fetch Gateway URL: ${err}')
+		}
+		info.url
+	}
+
+	this.ws = this.gateway.listener.connect(target_url)!
 }
 
 fn (this &Client) calculate_backoff() int {

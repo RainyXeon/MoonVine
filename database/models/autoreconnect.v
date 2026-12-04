@@ -6,10 +6,10 @@ import json2
 @[table: 'autoreconnect']
 pub struct AutoReconnect {
 pub mut:
-	guild_id        string @[primary]
+	guild_id        string @[primary; sql_type: 'VARCHAR(191)']
 	prefix          string @[attribute]
-	text_id         string @[attribute]
-	voice_id        string @[attribute]
+	text_id         string @[attribute; sql_type: 'VARCHAR(191)']
+	voice_id        string @[attribute; sql_type: 'VARCHAR(191)']
 	current         string @[attribute]
 	config_loop     string @[attribute]
 	config_volume   int    @[attribute]
@@ -26,6 +26,31 @@ pub fn new_autoreconnect_model(conn orm.Connection) AutoReconnectRepo {
 	return AutoReconnectRepo{
 		Repo: Repo[AutoReconnect]{conn}
 	}
+}
+
+pub fn (this AutoReconnectRepo) create_table() ! {
+	this.Repo.create_table()!
+	this.create_indexes()!
+}
+
+pub fn (this AutoReconnectRepo) create_indexes() ! {
+	this.ensure_indexes([
+		IndexDefinition{
+			name:    'idx_autoreconnect_twentyfourseven'
+			table:   'autoreconnect'
+			columns: ['twentyfourseven']
+		},
+		IndexDefinition{
+			name:    'idx_autoreconnect_voice_id'
+			table:   'autoreconnect'
+			columns: ['voice_id']
+		},
+		IndexDefinition{
+			name:    'idx_autoreconnect_text_id'
+			table:   'autoreconnect'
+			columns: ['text_id']
+		},
+	])!
 }
 
 // Insert or update a guild's AutoReconnect

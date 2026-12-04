@@ -10,6 +10,36 @@ pub fn new_repo[T](conn orm.Connection) {
 	return Repo[T]{ conn: conn }
 }
 
+pub struct IndexDefinition {
+pub:
+	name    string
+	table   string
+	columns []string
+}
+
+// ensure_indexes creates standard non-unique SQL indexes idempotently across SQLite, PostgreSQL, and MySQL.
+pub fn ensure_indexes(conn orm.Connection, indexes []IndexDefinition) ! {
+	mut db_conn := conn
+	for idx in indexes {
+		if idx.name == '' || idx.table == '' || idx.columns.len == 0 {
+			continue
+		}
+		cols := idx.columns.join(', ')
+		query := 'CREATE INDEX ${idx.name} ON ${idx.table} (${cols})'
+		db_conn.execute(query) or {
+			msg := err.msg().to_lower()
+			if msg.contains('already exists') || msg.contains('duplicate key name') {
+				continue
+			}
+			return err
+		}
+	}
+}
+
+pub fn (r Repo[T]) ensure_indexes(indexes []IndexDefinition) ! {
+	ensure_indexes(r.conn, indexes)!
+}
+
 pub fn (r Repo[T]) create_table() ! {
 	sql r.conn {
 		create table T

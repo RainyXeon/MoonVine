@@ -5,8 +5,8 @@ import orm
 @[table: 'code']
 pub struct Code {
 pub mut:
-	code       string @[primary]
-	plan       string @[attribute]
+	code       string @[primary; sql_type: 'VARCHAR(191)']
+	plan       string @[attribute; sql_type: 'VARCHAR(191)']
 	expires_at i64    @[attribute] // Store Unix timestamp in ms/s, or -1 (or 0) for 'lifetime'
 }
 
@@ -18,6 +18,26 @@ pub fn new_code_model(conn orm.Connection) CodeRepo {
 	return CodeRepo{
 		Repo: Repo[Code]{conn}
 	}
+}
+
+pub fn (this CodeRepo) create_table() ! {
+	this.Repo.create_table()!
+	this.create_indexes()!
+}
+
+pub fn (this CodeRepo) create_indexes() ! {
+	this.ensure_indexes([
+		IndexDefinition{
+			name:    'idx_code_expires_at'
+			table:   'code'
+			columns: ['expires_at']
+		},
+		IndexDefinition{
+			name:    'idx_code_plan'
+			table:   'code'
+			columns: ['plan']
+		},
+	])!
 }
 
 // Insert or update a Code

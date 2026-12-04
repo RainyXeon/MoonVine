@@ -117,7 +117,14 @@ pub fn new_gateway(client &Client, intents u32) &GatewayClient {
 }
 
 pub fn (this &Client) fetch_gateway() !GatewayInfo {
-	res := this.raw_request(.get, '/gateway/bot', http.FetchConfig{})!
+	// Gateway discovery is on the startup critical path. Retry at the outer
+	// reconnect loop instead of allowing HTTP's default five attempts here.
+	request := http.FetchConfig{
+		read_timeout:  10 * time.second
+		write_timeout: 10 * time.second
+		max_retries:   1
+	}
+	res := this.raw_request(.get, '/gateway/bot', request)!
 	return decode_response[GatewayInfo](res)
 }
 

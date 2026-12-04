@@ -9,7 +9,7 @@ pub mut:
 }
 
 pub fn initialize(mut app context.App) {
-	app.log_debug('[Initialize] [Event] Register [guild] events.')
+	app.log_debug('[Initialize]: [Event]: Register \'guild\' events.')
 	mut handler := &GuildEventHandler{
 		app: app
 	}

@@ -5,11 +5,11 @@ import orm
 @[table: 'premium']
 pub struct Premium {
 pub mut:
-	user_id     string @[primary]
+	user_id     string @[primary; sql_type: 'VARCHAR(191)']
 	username    string @[attribute]
 	redeemed_at i64    @[attribute]
 	expires_at  i64    @[attribute] // Store Unix timestamp in ms/s, or -1 for 'lifetime'
-	plan        string @[attribute]
+	plan        string @[attribute; sql_type: 'VARCHAR(191)']
 }
 
 pub struct PremiumRepo {
@@ -20,6 +20,26 @@ pub fn new_premium_model(conn orm.Connection) PremiumRepo {
 	return PremiumRepo{
 		Repo: Repo[Premium]{conn}
 	}
+}
+
+pub fn (this PremiumRepo) create_table() ! {
+	this.Repo.create_table()!
+	this.create_indexes()!
+}
+
+pub fn (this PremiumRepo) create_indexes() ! {
+	this.ensure_indexes([
+		IndexDefinition{
+			name:    'idx_premium_expires_at'
+			table:   'premium'
+			columns: ['expires_at']
+		},
+		IndexDefinition{
+			name:    'idx_premium_plan'
+			table:   'premium'
+			columns: ['plan']
+		},
+	])!
 }
 
 // Insert or update a user's Premium

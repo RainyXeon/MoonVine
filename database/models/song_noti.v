@@ -5,7 +5,7 @@ import orm
 @[table: 'song_noti']
 pub struct SongNoti {
 pub mut:
-	guild_id string @[primary]
+	guild_id string @[primary; sql_type: 'VARCHAR(191)']
 }
 
 pub struct SongNotiRepo {

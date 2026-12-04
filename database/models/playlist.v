@@ -16,9 +16,9 @@ pub mut:
 @[table: 'playlist']
 pub struct Playlist {
 pub mut:
-	id          string @[primary]
-	name        string @[attribute]
-	owner       string @[attribute]
+	id          string @[primary; sql_type: 'VARCHAR(191)']
+	name        string @[attribute; sql_type: 'VARCHAR(191)']
+	owner       string @[attribute; sql_type: 'VARCHAR(191)']
 	tracks      string @[attribute] // JSON encoded []PlaylistTrack
 	is_private  bool   @[attribute] // Renamed from `private` (reserved keyword in V)
 	created     i64    @[attribute]
@@ -33,6 +33,31 @@ pub fn new_playlist_model(conn orm.Connection) PlaylistRepo {
 	return PlaylistRepo{
 		Repo: Repo[Playlist]{conn}
 	}
+}
+
+pub fn (this PlaylistRepo) create_table() ! {
+	this.Repo.create_table()!
+	this.create_indexes()!
+}
+
+pub fn (this PlaylistRepo) create_indexes() ! {
+	this.ensure_indexes([
+		IndexDefinition{
+			name:    'idx_playlist_owner'
+			table:   'playlist'
+			columns: ['owner']
+		},
+		IndexDefinition{
+			name:    'idx_playlist_name'
+			table:   'playlist'
+			columns: ['name']
+		},
+		IndexDefinition{
+			name:    'idx_playlist_is_private_created'
+			table:   'playlist'
+			columns: ['is_private', 'created']
+		},
+	])!
 }
 
 // Insert or update a Playlist

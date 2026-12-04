@@ -5,11 +5,11 @@ import orm
 @[table: 'guild_premium']
 pub struct GuildPremium {
 pub mut:
-	guild_id    string @[primary]
+	guild_id    string @[primary; sql_type: 'VARCHAR(191)']
 	name        string @[attribute]
 	redeemed_at i64    @[attribute]
 	expires_at  i64    @[attribute] // Store Unix timestamp in ms/s, or -1 for 'lifetime'
-	plan        string @[attribute]
+	plan        string @[attribute; sql_type: 'VARCHAR(191)']
 }
 
 pub struct GuildPremiumRepo {
@@ -20,6 +20,26 @@ pub fn new_guild_premium_model(conn orm.Connection) GuildPremiumRepo {
 	return GuildPremiumRepo{
 		Repo: Repo[GuildPremium]{conn}
 	}
+}
+
+pub fn (this GuildPremiumRepo) create_table() ! {
+	this.Repo.create_table()!
+	this.create_indexes()!
+}
+
+pub fn (this GuildPremiumRepo) create_indexes() ! {
+	this.ensure_indexes([
+		IndexDefinition{
+			name:    'idx_guild_premium_expires_at'
+			table:   'guild_premium'
+			columns: ['expires_at']
+		},
+		IndexDefinition{
+			name:    'idx_guild_premium_plan'
+			table:   'guild_premium'
+			columns: ['plan']
+		},
+	])!
 }
 
 // Insert or update a guild's GuildPremium

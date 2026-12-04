@@ -5,8 +5,8 @@ import orm
 @[table: 'language']
 pub struct Language {
 pub mut:
-	guild_id string @[primary]
-	language string @[attribute]
+	guild_id string @[primary; sql_type: 'VARCHAR(191)']
+	language string @[attribute; sql_type: 'VARCHAR(191)']
 }
 
 pub struct LanguageRepo {
@@ -17,6 +17,21 @@ pub fn new_language_model(conn orm.Connection) LanguageRepo {
 	return LanguageRepo{
 		Repo: Repo[Language]{conn}
 	}
+}
+
+pub fn (this LanguageRepo) create_table() ! {
+	this.Repo.create_table()!
+	this.create_indexes()!
+}
+
+pub fn (this LanguageRepo) create_indexes() ! {
+	this.ensure_indexes([
+		IndexDefinition{
+			name:    'idx_language_language'
+			table:   'language'
+			columns: ['language']
+		},
+	])!
 }
 
 // Insert or update a guild's language. Returns true when a new row was inserted.

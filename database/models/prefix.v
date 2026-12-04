@@ -5,7 +5,7 @@ import orm
 @[table: 'prefix']
 pub struct Prefix {
 pub mut:
-	guild_id string @[primary]
+	guild_id string @[primary; sql_type: 'VARCHAR(191)']
 	prefix   string @[attribute]
 }
 
