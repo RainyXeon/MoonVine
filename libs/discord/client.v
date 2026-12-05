@@ -33,7 +33,7 @@ pub struct Client {
 	api_version  string = '10'
 mut:
 	token            string
-	gateway_intents  u32 = GatewayIntent.default_bot()
+	gateway_intents  u32 = GatewayIntent.default_non_privileged()
 	user_token       bool
 	base_url         string
 	gateway_endpoint string

@@ -29,16 +29,6 @@ pub fn GatewayIntent.all() u32 {
 	return u32(GatewayIntent.guilds) | u32(GatewayIntent.guild_members) | u32(GatewayIntent.guild_moderation) | u32(GatewayIntent.guild_expressions) | u32(GatewayIntent.guild_integrations) | u32(GatewayIntent.guild_webhooks) | u32(GatewayIntent.guild_invites) | u32(GatewayIntent.guild_voice_states) | u32(GatewayIntent.guild_presences) | u32(GatewayIntent.guild_messages) | u32(GatewayIntent.guild_message_reactions) | u32(GatewayIntent.guild_message_typing) | u32(GatewayIntent.direct_messages) | u32(GatewayIntent.direct_message_reactions) | u32(GatewayIntent.direct_message_typing) | u32(GatewayIntent.message_content) | u32(GatewayIntent.guild_scheduled_events) | u32(GatewayIntent.auto_moderation_configuration) | u32(GatewayIntent.auto_moderation_execution) | u32(GatewayIntent.guild_message_polls) | u32(GatewayIntent.direct_message_polls)
 }
 
-// default_bot requests only the intents needed for basic guild and message events.
-// Add privileged or feature-specific intents at the call site.
-pub fn GatewayIntent.default_bot() u32 {
-	return u32(GatewayIntent.guilds) | u32(GatewayIntent.guild_messages)
-}
-
-pub fn GatewayIntent.default_bot_with(extra ...GatewayIntent) u32 {
-	return GatewayIntent.default_bot() | intents_from(...extra)
-}
-
 // default_non_privileged enables every non-privileged intent. This can produce
 // much larger initial gateway syncs; prefer default_bot() unless those events are needed.
 pub fn GatewayIntent.default_non_privileged() u32 {

@@ -15,7 +15,7 @@ pub enum PermissionFlagsBits as u64 {
 	stream                              = u64(1) << 9
 	view_channel                        = u64(1) << 10
 	send_messages                       = u64(1) << 11
-	send_tts_messages                 = u64(1) << 12
+	send_tts_messages                   = u64(1) << 12
 	manage_messages                     = u64(1) << 13
 	embed_links                         = u64(1) << 14
 	attach_files                        = u64(1) << 15

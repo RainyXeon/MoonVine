@@ -1,26 +1,17 @@
-module context
+module cache
 
 import sync
 
 pub const default_max_cache_entries = 10_000
 
-pub struct AppCache {
-pub mut:
-	prefix        LruCache[string, string] = LruCache[string, string]{}
-	language      LruCache[string, string] = LruCache[string, string]{}
-	songnoti      LruCache[string, bool]   = LruCache[string, bool]{}
-	guild_premium LruCache[string, bool]   = LruCache[string, bool]{}
-	premium       LruCache[string, bool]   = LruCache[string, bool]{}
-}
-
-pub struct LruCache[K, V] {
+pub struct Cache[K, V] {
 pub mut:
 	data        map[K]V = map[K]V{}
 	max_entries int     = default_max_cache_entries
 	mutex       sync.RwMutex
 }
 
-pub fn (mut c LruCache[K, V]) get(key K) ?V {
+pub fn (mut c Cache[K, V]) get(key K) ?V {
 	c.mutex.@lock()
 	defer {
 		c.mutex.unlock()
@@ -34,7 +25,7 @@ pub fn (mut c LruCache[K, V]) get(key K) ?V {
 	return none
 }
 
-pub fn (mut c LruCache[K, V]) set(key K, val V) {
+pub fn (mut c Cache[K, V]) set(key K, val V) {
 	c.mutex.@lock()
 	defer {
 		c.mutex.unlock()
@@ -52,7 +43,7 @@ pub fn (mut c LruCache[K, V]) set(key K, val V) {
 	c.data[key] = val
 }
 
-pub fn (mut c LruCache[K, V]) delete(key K) {
+pub fn (mut c Cache[K, V]) delete(key K) {
 	c.mutex.@lock()
 	defer {
 		c.mutex.unlock()
@@ -60,7 +51,7 @@ pub fn (mut c LruCache[K, V]) delete(key K) {
 	c.data.delete(key)
 }
 
-pub fn (mut c LruCache[K, V]) clear() {
+pub fn (mut c Cache[K, V]) clear() {
 	c.mutex.@lock()
 	defer {
 		c.mutex.unlock()

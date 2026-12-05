@@ -8,7 +8,7 @@ pub mut:
 }
 
 pub fn initialize(mut app context.App) {
-	app.log_debug('[Initialize]: [Event]: Register \'client\' events.')
+	app.log_debug("[Initialize]: [Event]: Register 'client' events.")
 
 	mut handler := &ClientEventHandler{
 		app: app

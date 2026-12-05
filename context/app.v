@@ -1,5 +1,6 @@
 module context
 
+import utils.cache
 import libs.discord
 import configs
 import log
@@ -20,6 +21,17 @@ pub mut:
 	db       database.Database
 	commands AppCommand = AppCommand{}
 	cache    AppCache   = AppCache{}
+}
+
+pub struct AppCache {
+pub mut:
+	prefix         cache.Cache[string, string] = cache.Cache[string, string]{}
+	language       cache.Cache[string, string] = cache.Cache[string, string]{}
+	songnoti       cache.Cache[string, bool]   = cache.Cache[string, bool]{}
+	guild_premium  cache.Cache[string, bool]   = cache.Cache[string, bool]{}
+	premium        cache.Cache[string, bool]   = cache.Cache[string, bool]{}
+	blacklist      cache.Cache[string, bool]   = cache.Cache[string, bool]{}
+	user_blacklist cache.Cache[string, bool]   = cache.Cache[string, bool]{}
 }
 
 pub struct AppCommand {

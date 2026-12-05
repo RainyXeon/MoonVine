@@ -38,9 +38,9 @@ pub fn main() {
 	// INFO: Setting up client
 	app.log_info('Booting application...')
 	app.client.intents(if app.configs.message_content.enable {
-		discord.GatewayIntent.default_bot_with(.message_content)
+		discord.GatewayIntent.default_with(.message_content)
 	} else {
-		discord.GatewayIntent.default_bot()
+		discord.GatewayIntent.default_non_privileged()
 	})
 	app.client.login(config_data.bot.token)
 

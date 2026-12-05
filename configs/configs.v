@@ -1,5 +1,6 @@
 module configs
 
+import yaml
 import database as db
 
 pub struct BotConfig {
@@ -29,4 +30,8 @@ pub:
 	bot             BotConfig
 	database        db.DbConfig
 	message_content MessageContent
+}
+
+pub fn reader() !Config {
+	return yaml.decode_file[Config]('app.yml')
 }

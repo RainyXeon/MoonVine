@@ -350,12 +350,16 @@ fn (mut listener GatewayClientListener) emit_dispatch(dispatch GatewayDispatch) 
 		}
 		'GUILD_CREATE' {
 			if handler := listener.events.on_guild_create {
-				handler(dispatch.decode[GuildCreateEvent]()!)
+				mut guild := dispatch.decode[GuildCreateEvent]()!
+				guild.bind(listener.gateway.client)
+				handler(guild)
 			}
 		}
 		'GUILD_UPDATE' {
 			if handler := listener.events.on_guild_update {
-				handler(dispatch.decode[GuildCreateEvent]()!)
+				mut guild := dispatch.decode[GuildCreateEvent]()!
+				guild.bind(listener.gateway.client)
+				handler(guild)
 			}
 		}
 		'GUILD_DELETE' {
@@ -395,12 +399,16 @@ fn (mut listener GatewayClientListener) emit_dispatch(dispatch GatewayDispatch) 
 		}
 		'GUILD_MEMBER_ADD' {
 			if handler := listener.events.on_guild_member_add {
-				handler(dispatch.decode[GuildMemberAddEvent]()!)
+				mut gm := dispatch.decode[GuildMemberAddEvent]()!
+				gm.bind(listener.gateway.client)
+				handler(gm)
 			}
 		}
 		'GUILD_MEMBER_UPDATE' {
 			if handler := listener.events.on_guild_member_update {
-				handler(dispatch.decode[GuildMemberUpdateEvent]()!)
+				mut gm := dispatch.decode[GuildMemberUpdateEvent]()!
+				gm.bind(listener.gateway.client)
+				handler(gm)
 			}
 		}
 		'GUILD_MEMBER_REMOVE' {

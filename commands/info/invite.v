@@ -24,16 +24,10 @@ pub fn new_invite_command() (string, context.Command) {
 fn invite_execute(mut app context.App, mut invocation context.CommandInvocation) !bool {
 	invocation.defer_reply()!
 
-	bot_username := if app.client.users.me.cached != none {
-		app.client.users.me.cached.username
+	bot_id, bot_username := if bot := app.client.users.me.cached {
+		bot.id, bot.username
 	} else {
-		'unknown'
-	}
-
-	bot_id := if app.client.users.me.cached != none {
-		app.client.users.me.cached.id
-	} else {
-		'unknown'
+		'unknown', 'unknown'
 	}
 
 	embed := discord.Embed{}
