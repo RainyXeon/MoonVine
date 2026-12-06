@@ -2,6 +2,7 @@ module configs
 
 import yaml
 import database as db
+import os
 
 pub struct BotConfig {
 pub:
@@ -32,6 +33,32 @@ pub:
 	message_content MessageContent
 }
 
+const default_config_yaml = "bot:
+  token: ''
+  embed_color: '#2B2D31'
+  owner_id: ''
+  admin: []
+  language: 'en'
+  debug_mode: false
+
+database:
+  driver: 'sqlite'
+	dbname: 'app.db'
+
+message_content:
+  enable: false
+  commands:
+    enable: false
+    prefix: 'd!'
+"
+
 pub fn reader() !Config {
-	return yaml.decode_file[Config]('app.yml')
+	path := 'app.yml'
+
+	if !os.exists(path) {
+		os.write_file(path, default_config_yaml)!
+		return Config{}
+	}
+
+	return yaml.decode_file[Config](path)
 }
