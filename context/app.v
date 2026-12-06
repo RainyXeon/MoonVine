@@ -1,6 +1,6 @@
 module context
 
-import utils.cache
+import libs.lru_cache
 import libs.discord
 import configs
 import log
@@ -25,13 +25,13 @@ pub mut:
 
 pub struct AppCache {
 pub mut:
-	prefix         cache.Cache[string, string] = cache.Cache[string, string]{}
-	language       cache.Cache[string, string] = cache.Cache[string, string]{}
-	songnoti       cache.Cache[string, bool]   = cache.Cache[string, bool]{}
-	guild_premium  cache.Cache[string, bool]   = cache.Cache[string, bool]{}
-	premium        cache.Cache[string, bool]   = cache.Cache[string, bool]{}
-	blacklist      cache.Cache[string, bool]   = cache.Cache[string, bool]{}
-	user_blacklist cache.Cache[string, bool]   = cache.Cache[string, bool]{}
+	prefix         lru_cache.Cache[string, string] = lru_cache.Cache[string, string]{}
+	language       lru_cache.Cache[string, string] = lru_cache.Cache[string, string]{}
+	songnoti       lru_cache.Cache[string, bool]   = lru_cache.Cache[string, bool]{}
+	guild_premium  lru_cache.Cache[string, bool]   = lru_cache.Cache[string, bool]{}
+	premium        lru_cache.Cache[string, bool]   = lru_cache.Cache[string, bool]{}
+	blacklist      lru_cache.Cache[string, bool]   = lru_cache.Cache[string, bool]{}
+	user_blacklist lru_cache.Cache[string, bool]   = lru_cache.Cache[string, bool]{}
 }
 
 pub struct AppCommand {

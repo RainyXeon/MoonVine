@@ -32,7 +32,7 @@ pub fn new_help_command() (string, context.Command) {
 fn help_execute(mut app context.App, mut invocation context.CommandInvocation) !bool {
 	invocation.defer_reply()!
 
-	bot_id, bot_avatar := if bot := app.client.users.me.cached {
+	bot_id, bot_avatar := if bot := app.client.users.me.cache {
 		bot.id, bot.avatar or { '' }
 	} else {
 		'unknown', ''

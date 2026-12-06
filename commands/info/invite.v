@@ -24,7 +24,7 @@ pub fn new_invite_command() (string, context.Command) {
 fn invite_execute(mut app context.App, mut invocation context.CommandInvocation) !bool {
 	invocation.defer_reply()!
 
-	bot_id, bot_username := if bot := app.client.users.me.cached {
+	bot_id, bot_username := if bot := app.client.users.me.cache {
 		bot.id, bot.username
 	} else {
 		'unknown', 'unknown'

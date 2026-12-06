@@ -3,14 +3,15 @@ module discord
 import x.json2
 import net.urllib
 import net.http
+import libs.lru_cache
 
 pub struct Channel {
 pub mut:
-	client ?&Client @[skip]
+	client   ?&Client @[skip]
+	guild_id ?string
 pub:
 	id                                 string
 	channel_type                       int @[json: 'type']
-	guild_id                           ?string
 	position                           ?int
 	permission_overwrites              ?[]PermissionOverwrite
 	name                               ?string
@@ -420,7 +421,24 @@ pub struct ChannelClient {
 pub:
 	endpoint string = '/channels'
 pub mut:
-	bc &Client
+	bc    &Client
+	cache lru_cache.Cache[string, Channel] = lru_cache.Cache[string, Channel]{ max_entries: lru_cache.unlimited_cache_entries }
+}
+
+pub fn (mut c ChannelClient) delete_by_guild(guild_id string) {
+	c.cache.mutex.@lock()
+	defer {
+		c.cache.mutex.unlock()
+	}
+	mut to_delete := []string{}
+	for id, ch in c.cache.data {
+		if (ch.guild_id or { '' }) == guild_id {
+			to_delete << id
+		}
+	}
+	for id in to_delete {
+		c.cache.data.delete(id)
+	}
 }
 
 pub fn new_channel_client(bc &Client) &ChannelClient {
@@ -429,10 +447,27 @@ pub fn new_channel_client(bc &Client) &ChannelClient {
 	}
 }
 
-pub fn (this &ChannelClient) fetch(channel_id string) !Channel {
+pub fn (mut this ChannelClient) get(channel_id string) ?Channel {
+	if mut ch := this.cache.get(channel_id) {
+		ch.client = this.bc
+		return ch
+	}
+	return none
+}
+
+pub fn (mut this ChannelClient) fetch(channel_id string) !Channel {
+	if mut cached := this.cache.get(channel_id) {
+		cached.client = this.bc
+		return cached
+	}
+	return this.fetch_force(channel_id)
+}
+
+pub fn (mut this ChannelClient) fetch_force(channel_id string) !Channel {
 	res := this.bc.raw_request(.get, '${this.endpoint}/${channel_id}', http.FetchConfig{})!
 	mut ch := decode_response[Channel](res)!
 	ch.client = this.bc
+	this.cache.set(ch.id, ch)
 	return ch
 }
 
@@ -520,7 +555,11 @@ pub fn (this &ChannelClient) fetch_poll_answer_voters(channel_id string, message
 	}
 	query := if pairs.len > 0 { '?${pairs.join('&')}' } else { '' }
 	res := this.bc.raw_request(.get, '${this.endpoint}/${channel_id}/polls/${message_id}/answers/${answer_id}${query}', http.FetchConfig{})!
-	return decode_response[PollAnswerVotersResult](res)
+	result := decode_response[PollAnswerVotersResult](res)!
+	for user in result.users {
+		this.bc.users.upsert(user)
+	}
+	return result
 }
 
 pub fn (this &ChannelClient) crosspost_message(channel_id string, message_id string) !Message {
@@ -574,7 +613,7 @@ pub fn (this &ChannelClient) delete_overwrite(channel_id string, target_id strin
 	check_response(res)!
 }
 
-pub fn (this &ChannelClient) edit(channel_id string, params ChannelEditParams, reason ?string) !Channel {
+pub fn (mut this ChannelClient) edit(channel_id string, params ChannelEditParams, reason ?string) !Channel {
 	mut header := http.new_header()
 	if value := reason {
 		header.add_custom('X-Audit-Log-Reason', urllib.query_escape(value))!
@@ -585,10 +624,11 @@ pub fn (this &ChannelClient) edit(channel_id string, params ChannelEditParams, r
 	})!
 	mut ch := decode_response[Channel](res)!
 	ch.client = this.bc
+	this.cache.set(ch.id, ch)
 	return ch
 }
 
-pub fn (this &ChannelClient) delete(channel_id string, reason ?string) !Channel {
+pub fn (mut this ChannelClient) delete(channel_id string, reason ?string) !Channel {
 	mut header := http.new_header()
 	if value := reason {
 		header.add_custom('X-Audit-Log-Reason', urllib.query_escape(value))!
@@ -598,6 +638,7 @@ pub fn (this &ChannelClient) delete(channel_id string, reason ?string) !Channel 
 	})!
 	mut ch := decode_response[Channel](res)!
 	ch.client = this.bc
+	this.cache.delete(ch.id)
 	return ch
 }
 
@@ -685,5 +726,9 @@ pub fn (this &ChannelClient) fetch_reaction_users(channel_id string, message_id 
 	}
 	query := if pairs.len > 0 { '?${pairs.join('&')}' } else { '' }
 	res := this.bc.raw_request(.get, '${this.endpoint}/${channel_id}/messages/${message_id}/reactions/${urllib.path_escape(emoji)}${query}', http.FetchConfig{})!
-	return decode_response_list[User](res)
+	users := decode_response_list[User](res)!
+	for user in users {
+		this.bc.users.upsert(user)
+	}
+	return users
 }

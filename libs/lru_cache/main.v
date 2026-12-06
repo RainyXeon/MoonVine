@@ -1,8 +1,9 @@
-module cache
+module lru_cache
 
 import sync
 
 pub const default_max_cache_entries = 10_000
+pub const unlimited_cache_entries = -1
 
 pub struct Cache[K, V] {
 pub mut:
@@ -17,9 +18,11 @@ pub fn (mut c Cache[K, V]) get(key K) ?V {
 		c.mutex.unlock()
 	}
 	if val := c.data[key] {
-		// Move key to the end (most recently used)
-		c.data.delete(key)
-		c.data[key] = val
+		// Only reorder LRU insertion order when eviction is enabled
+		if c.max_entries >= 0 {
+			c.data.delete(key)
+			c.data[key] = val
+		}
 		return val
 	}
 	return none
@@ -30,6 +33,12 @@ pub fn (mut c Cache[K, V]) set(key K, val V) {
 	defer {
 		c.mutex.unlock()
 	}
+
+	if c.max_entries < 0 {
+		c.data[key] = val
+		return
+	}
+
 	limit := if c.max_entries > 0 { c.max_entries } else { default_max_cache_entries }
 
 	if key in c.data {

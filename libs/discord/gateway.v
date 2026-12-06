@@ -229,7 +229,8 @@ fn (mut listener GatewayClientListener) emit_dispatch(dispatch GatewayDispatch) 
 			listener.gateway.resume_gateway_url = ready.resume_gateway_url
 			listener.gateway.state = .ready
 			listener.gateway.reconnect_attempt = 0
-			listener.gateway.client.users.me.cached = ready.user
+			listener.gateway.client.users.me.cache = ready.user
+			listener.gateway.client.users.upsert(ready.user)
 			listener.emit_debug('Session READY (session_id: ${ready.session_id}, guilds: ${ready.guilds.len})')
 			if handler := listener.events.on_ready {
 				handler(ready)
@@ -274,23 +275,28 @@ fn (mut listener GatewayClientListener) emit_dispatch(dispatch GatewayDispatch) 
 				handler(dispatch.decode[AutoModerationActionExecutionEvent]()!)
 			}
 		}
-		'CHANNEL_CREATE' {
-			if handler := listener.events.on_channel_create {
-				mut ch := dispatch.decode[Channel]()!
-				ch.client = listener.gateway.client
-				handler(ch)
-			}
-		}
-		'CHANNEL_UPDATE' {
-			if handler := listener.events.on_channel_update {
-				mut ch := dispatch.decode[Channel]()!
-				ch.client = listener.gateway.client
-				handler(ch)
+		'CHANNEL_CREATE', 'CHANNEL_UPDATE' {
+			mut ch := dispatch.decode[Channel]()!
+			ch.client = listener.gateway.client
+			listener.gateway.client.channels.cache.set(ch.id, ch)
+
+			if dispatch.event == 'CHANNEL_CREATE' {
+				if handler := listener.events.on_channel_create {
+					handler(ch)
+				}
+			} else {
+				if handler := listener.events.on_channel_update {
+					handler(ch)
+				}
 			}
 		}
 		'CHANNEL_DELETE' {
+			mut ch := dispatch.decode[Channel]()!
+			ch.client = listener.gateway.client
+			listener.gateway.client.channels.cache.delete(ch.id)
+
 			if handler := listener.events.on_channel_delete {
-				handler(dispatch.decode[Channel]()!)
+				handler(ch)
 			}
 		}
 		'CHANNEL_INFO' {
@@ -349,22 +355,65 @@ fn (mut listener GatewayClientListener) emit_dispatch(dispatch GatewayDispatch) 
 			}
 		}
 		'GUILD_CREATE' {
+			mut guild := dispatch.decode[Guild]()!
+			guild.bind(listener.gateway.client)
+
+			if members := guild.members {
+				for member in members {
+					listener.gateway.client.guilds.upsert_member(guild.id, member)
+				}
+			}
+
+			guild.members = none
+
+			if mut channels := guild.channels {
+				for mut ch in channels {
+					ch.guild_id = guild.id
+					ch.client = listener.gateway.client
+					listener.gateway.client.channels.cache.set(ch.id, ch)
+				}
+			}
+			if mut threads := guild.threads {
+				for mut th in threads {
+					th.guild_id = guild.id
+					th.client = listener.gateway.client
+					listener.gateway.client.channels.cache.set(th.id, th)
+				}
+			}
+
+			listener.gateway.client.guilds.cache.set(guild.id, guild)
+
 			if handler := listener.events.on_guild_create {
-				mut guild := dispatch.decode[GuildCreateEvent]()!
-				guild.bind(listener.gateway.client)
 				handler(guild)
 			}
 		}
 		'GUILD_UPDATE' {
+			mut guild := dispatch.decode[Guild]()!
+			if existing := listener.gateway.client.guilds.cache.get(guild.id) {
+				guild.merge_cached_state(existing)
+			}
+			guild.bind(listener.gateway.client)
+			listener.gateway.client.guilds.cache.set(guild.id, guild)
+
 			if handler := listener.events.on_guild_update {
-				mut guild := dispatch.decode[GuildCreateEvent]()!
-				guild.bind(listener.gateway.client)
 				handler(guild)
 			}
 		}
 		'GUILD_DELETE' {
+			deleted := dispatch.decode[GuildDeleteEvent]()!
+			if deleted.unavailable or { false } {
+				if mut existing := listener.gateway.client.guilds.cache.get(deleted.id) {
+					existing.unavailable = true
+					listener.gateway.client.guilds.cache.set(deleted.id, existing)
+				}
+			} else {
+				listener.gateway.client.guilds.cache.delete(deleted.id)
+				listener.gateway.client.channels.delete_by_guild(deleted.id)
+				listener.gateway.client.guilds.delete_members_by_guild(deleted.id)
+			}
+
 			if handler := listener.events.on_guild_delete {
-				handler(dispatch.decode[GuildDeleteEvent]()!)
+				handler(deleted)
 			}
 		}
 		'GUILD_AUDIT_LOG_ENTRY_CREATE' {
@@ -383,13 +432,25 @@ fn (mut listener GatewayClientListener) emit_dispatch(dispatch GatewayDispatch) 
 			}
 		}
 		'GUILD_EMOJIS_UPDATE' {
+			ev := dispatch.decode[GuildEmojisUpdateEvent]()!
+			if mut guild := listener.gateway.client.guilds.cache.get(ev.guild_id) {
+				guild.emojis = ev.emojis
+				listener.gateway.client.guilds.cache.set(ev.guild_id, guild)
+			}
+
 			if handler := listener.events.on_guild_emojis_update {
-				handler(dispatch.decode[GuildEmojisUpdateEvent]()!)
+				handler(ev)
 			}
 		}
 		'GUILD_STICKERS_UPDATE' {
+			ev := dispatch.decode[GuildStickersUpdateEvent]()!
+			if mut guild := listener.gateway.client.guilds.cache.get(ev.guild_id) {
+				guild.stickers = ev.stickers
+				listener.gateway.client.guilds.cache.set(ev.guild_id, guild)
+			}
+
 			if handler := listener.events.on_guild_stickers_update {
-				handler(dispatch.decode[GuildStickersUpdateEvent]()!)
+				handler(ev)
 			}
 		}
 		'GUILD_INTEGRATIONS_UPDATE' {
@@ -397,43 +458,102 @@ fn (mut listener GatewayClientListener) emit_dispatch(dispatch GatewayDispatch) 
 				handler(dispatch.decode[GuildIntegrationsUpdateEvent]()!)
 			}
 		}
+		// 'GUILD_MEMBER_ADD' {
+		// 	mut gm := dispatch.decode[GuildMember]()!
+		// 	if gm.guild_id != none {
+		// 		listener.gateway.client.guilds.upsert_member(gm.guild_id, gm)
+		// 	}
+
+		// 	if handler := listener.events.on_guild_member_add {
+		// 		handler(gm)
+		// 	}
+		// }
+
 		'GUILD_MEMBER_ADD' {
+			gm := dispatch.decode[GuildMember]()!
+			if guild_id := gm.guild_id {
+				listener.gateway.client.guilds.upsert_member(guild_id, gm)
+			}
+
 			if handler := listener.events.on_guild_member_add {
-				mut gm := dispatch.decode[GuildMemberAddEvent]()!
-				gm.bind(listener.gateway.client)
 				handler(gm)
 			}
 		}
 		'GUILD_MEMBER_UPDATE' {
+			mut gm := dispatch.decode[GuildMemberUpdateEvent]()!
+			gm.bind(listener.gateway.client)
+			listener.gateway.client.users.upsert(gm.user)
+			// Merge partial update onto existing cached GuildMember (preserving deaf/mute if omitted)
+			mut member := listener.gateway.client.guilds.member_cache.get('${gm.guild_id}:${gm.user.id}') or {
+				GuildMember{}
+			}
+			member.user = gm.user
+			member.nick = gm.nick
+			member.avatar = gm.avatar
+			member.roles = gm.roles
+			if joined_at := gm.joined_at {
+				member.joined_at = joined_at
+			}
+			member.premium_since = gm.premium_since
+			if deaf := gm.deaf {
+				member.deaf = deaf
+			}
+			if mute := gm.mute {
+				member.mute = mute
+			}
+			member.pending = gm.pending
+			member.communication_disabled_until = gm.communication_disabled_until
+			listener.gateway.client.guilds.upsert_member(gm.guild_id, member)
+
 			if handler := listener.events.on_guild_member_update {
-				mut gm := dispatch.decode[GuildMemberUpdateEvent]()!
-				gm.bind(listener.gateway.client)
 				handler(gm)
 			}
 		}
 		'GUILD_MEMBER_REMOVE' {
+			ev := dispatch.decode[GuildMemberRemoveEvent]()!
+			listener.gateway.client.users.upsert(ev.user)
+			listener.gateway.client.guilds.delete_member(ev.guild_id, ev.user.id)
+
 			if handler := listener.events.on_guild_member_remove {
-				handler(dispatch.decode[GuildMemberRemoveEvent]()!)
+				handler(ev)
 			}
 		}
 		'GUILD_MEMBERS_CHUNK' {
+			ev := dispatch.decode[GuildMembersChunkEvent]()!
+			for member in ev.members {
+				listener.gateway.client.guilds.upsert_member(ev.guild_id, member)
+			}
+
 			if handler := listener.events.on_guild_members_chunk {
-				handler(dispatch.decode[GuildMembersChunkEvent]()!)
+				handler(ev)
 			}
 		}
-		'GUILD_ROLE_CREATE' {
-			if handler := listener.events.on_guild_role_create {
-				handler(dispatch.decode[GuildRoleEvent]()!)
+		'GUILD_ROLE_CREATE', 'GUILD_ROLE_UPDATE' {
+			role_event := dispatch.decode[GuildRoleEvent]()!
+			if mut guild := listener.gateway.client.guilds.cache.get(role_event.guild_id) {
+				guild.upsert_role(role_event.role)
+				listener.gateway.client.guilds.cache.set(role_event.guild_id, guild)
 			}
-		}
-		'GUILD_ROLE_UPDATE' {
-			if handler := listener.events.on_guild_role_update {
-				handler(dispatch.decode[GuildRoleEvent]()!)
+
+			if dispatch.event == 'GUILD_ROLE_CREATE' {
+				if handler := listener.events.on_guild_role_create {
+					handler(role_event)
+				}
+			} else {
+				if handler := listener.events.on_guild_role_update {
+					handler(role_event)
+				}
 			}
 		}
 		'GUILD_ROLE_DELETE' {
+			role_event := dispatch.decode[GuildRoleDeleteEvent]()!
+			if mut guild := listener.gateway.client.guilds.cache.get(role_event.guild_id) {
+				guild.remove_role(role_event.role_id)
+				listener.gateway.client.guilds.cache.set(role_event.guild_id, guild)
+			}
+
 			if handler := listener.events.on_guild_role_delete {
-				handler(dispatch.decode[GuildRoleDeleteEvent]()!)
+				handler(role_event)
 			}
 		}
 		'GUILD_SCHEDULED_EVENT_CREATE' {
@@ -497,13 +617,21 @@ fn (mut listener GatewayClientListener) emit_dispatch(dispatch GatewayDispatch) 
 			}
 		}
 		'INTERACTION_CREATE' {
-			if handler := listener.events.on_interaction_create {
-				mut interaction := dispatch.decode[InteractionCreateEvent]()!
-				interaction.client = listener.gateway.client
-				if mut msg := interaction.message {
-					msg.client = listener.gateway.client
-					interaction.message = msg
+			mut interaction := dispatch.decode[InteractionCreateEvent]()!
+			interaction.client = listener.gateway.client
+			if mut msg := interaction.message {
+				msg.client = listener.gateway.client
+				interaction.message = msg
+			}
+			if guild_id := interaction.guild_id {
+				if member := interaction.member {
+					listener.gateway.client.guilds.upsert_member(guild_id, member)
 				}
+			} else if user := interaction.user {
+				listener.gateway.client.users.upsert(user)
+			}
+
+			if handler := listener.events.on_interaction_create {
 				handler(interaction)
 			}
 		}
@@ -518,9 +646,11 @@ fn (mut listener GatewayClientListener) emit_dispatch(dispatch GatewayDispatch) 
 			}
 		}
 		'MESSAGE_CREATE' {
+			mut msg := dispatch.decode[Message]()!
+			msg.client = listener.gateway.client
+			listener.gateway.client.users.upsert(msg.author)
+
 			if handler := listener.events.on_message_create {
-				mut msg := dispatch.decode[Message]()!
-				msg.client = listener.gateway.client
 				handler(msg)
 			}
 		}
@@ -612,8 +742,11 @@ fn (mut listener GatewayClientListener) emit_dispatch(dispatch GatewayDispatch) 
 			}
 		}
 		'USER_UPDATE' {
+			user := dispatch.decode[User]()!
+			listener.gateway.client.users.upsert(user)
+
 			if handler := listener.events.on_user_update {
-				handler(dispatch.decode[User]()!)
+				handler(user)
 			}
 		}
 		'VOICE_CHANNEL_EFFECT_SEND' {
@@ -622,8 +755,19 @@ fn (mut listener GatewayClientListener) emit_dispatch(dispatch GatewayDispatch) 
 			}
 		}
 		'VOICE_STATE_UPDATE' {
+			vs := dispatch.decode[VoiceStateEvent]()!
+			if guild_id := vs.guild_id {
+				if mut guild := listener.gateway.client.guilds.cache.get(guild_id) {
+					guild.update_voice_state(vs)
+					listener.gateway.client.guilds.cache.set(guild_id, guild)
+				}
+				if member := vs.member {
+					listener.gateway.client.guilds.upsert_member(guild_id, member)
+				}
+			}
+
 			if handler := listener.events.on_voice_state_update {
-				handler(dispatch.decode[VoiceStateEvent]()!)
+				handler(vs)
 			}
 		}
 		'VOICE_SERVER_UPDATE' {

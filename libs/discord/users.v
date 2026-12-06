@@ -2,6 +2,7 @@ module discord
 
 import net.http
 import json2
+import libs.lru_cache
 
 pub struct User {
 pub:
@@ -79,9 +80,19 @@ pub struct UserClient {
 pub:
 	endpoint string = '/users'
 pub mut:
+	cache            lru_cache.Cache[string, User] = lru_cache.Cache[string, User]{}
 	me               UserClientCurrent
 	identity_profile &ApplicationClientIdentityProfile = unsafe { nil }
 	bc               &Client
+}
+
+pub fn (mut u UserClient) upsert(user User) {
+	u.cache.set(user.id, user)
+	if me := u.me.cache {
+		if me.id == user.id {
+			u.me.cache = user
+		}
+	}
 }
 
 pub fn new_user_client(bc &Client) &UserClient {
@@ -94,17 +105,41 @@ pub fn new_user_client(bc &Client) &UserClient {
 	return users
 }
 
-pub fn (mut this UserClient) fetch(user_id string) !User {
-	res := this.bc.raw_request(.get, '${this.endpoint}/${user_id}', http.FetchConfig{}) or {
-		return err
-	}
-
-	json_data := decode_response[User](res)!
-
-	return json_data
+pub fn (mut this UserClient) get(user_id string) ?User {
+	return this.cache.get(user_id)
 }
 
-pub fn (this &UserClient) create_dm(recipient_id string) !Channel {
+pub fn (mut this UserClient) fetch(user_id string) !User {
+	if cached := this.cache.get(user_id) {
+		return cached
+	}
+	return this.fetch_force(user_id)
+}
+
+pub fn (mut this UserClient) fetch_force(user_id string) !User {
+	res := this.bc.raw_request(.get, '${this.endpoint}/${user_id}', http.FetchConfig{})!
+	user := decode_response[User](res)!
+	this.upsert(user)
+	return user
+}
+
+pub fn (mut this UserClient) create_dm(recipient_id string) !Channel {
+	// Return an existing cached 1-on-1 DM channel if already open
+	this.bc.channels.cache.mutex.rlock()
+	for _, ch in this.bc.channels.cache.data {
+		if ch.channel_type == 1 {
+			if recipients := ch.recipients {
+				if recipients.len == 1 && recipients[0].id == recipient_id {
+					this.bc.channels.cache.mutex.runlock()
+					mut existing := ch
+					existing.client = this.bc
+					return existing
+				}
+			}
+		}
+	}
+	this.bc.channels.cache.mutex.runlock()
+
 	res := this.bc.raw_request(.post, '${this.endpoint}/@me/channels', http.FetchConfig{
 		data: json2.encode({
 			'recipient_id': recipient_id
@@ -112,31 +147,43 @@ pub fn (this &UserClient) create_dm(recipient_id string) !Channel {
 	})!
 	mut ch := decode_response[Channel](res)!
 	ch.client = this.bc
+	if recipients := ch.recipients {
+		for user in recipients {
+			this.upsert(user)
+		}
+	}
+	this.bc.channels.cache.set(ch.id, ch)
 	return ch
 }
 
-pub fn (this &UserClient) leave_guild(guild_id string) ! {
+pub fn (mut this UserClient) leave_guild(guild_id string) ! {
 	res := this.bc.raw_request(.delete, '${this.endpoint}/@me/guilds/${guild_id}', http.FetchConfig{})!
 	check_response(res)!
+	this.bc.guilds.cache.delete(guild_id)
+	this.bc.channels.delete_by_guild(guild_id)
+	this.bc.guilds.delete_members_by_guild(guild_id)
 }
 
 pub struct UserClientCurrent {
 pub mut:
-	cached ?User
-	users  &UserClient = unsafe { nil }
-	data   User
+	cache ?User
+	users &UserClient = unsafe { nil }
+	data  User
 }
 
 pub fn (mut this UserClientCurrent) fetch() !User {
-	res := this.users.bc.raw_request(.get, '${this.users.endpoint}/@me', http.FetchConfig{}) or {
-		return err
+	if cached := this.cache {
+		return cached
 	}
+	return this.fetch_force()
+}
 
-	json_data := decode_response[User](res)!
-
-	this.cached = json_data
-
-	return json_data
+pub fn (mut this UserClientCurrent) fetch_force() !User {
+	res := this.users.bc.raw_request(.get, '${this.users.endpoint}/@me', http.FetchConfig{})!
+	user := decode_response[User](res)!
+	this.cache = user
+	this.users.upsert(user)
+	return user
 }
 
 pub fn (mut this UserClientCurrent) fetch_connections() ![]Connection {
@@ -145,13 +192,8 @@ pub fn (mut this UserClientCurrent) fetch_connections() ![]Connection {
 	}
 	mut header := http.new_header()
 	header.add(.authorization, this.users.bc.token)
-	res := this.users.bc.raw_request(.get, '${this.users.endpoint}/@me/connections', http.FetchConfig{ header: header }) or {
-		return err
-	}
-
-	json_data := decode_response_list[Connection](res)!
-
-	return json_data
+	res := this.users.bc.raw_request(.get, '${this.users.endpoint}/@me/connections', http.FetchConfig{ header: header })!
+	return decode_response_list[Connection](res)
 }
 
 pub fn (mut this UserClientCurrent) edit(data EditUserMeParams) !User {
@@ -160,15 +202,14 @@ pub fn (mut this UserClientCurrent) edit(data EditUserMeParams) !User {
 	}
 	mut header := http.new_header()
 	header.add(.authorization, this.users.bc.token)
-	res := this.users.bc.raw_request(.patch, '${this.users.endpoint}/@me', http.FetchConfig{ header: header, data: json2.encode(data) }) or {
-		return err
-	}
-
-	json_data := decode_response[User](res)!
-
-	this.cached = json_data
-
-	return json_data
+	res := this.users.bc.raw_request(.patch, '${this.users.endpoint}/@me', http.FetchConfig{
+		header: header
+		data:   json2.encode(data)
+	})!
+	user := decode_response[User](res)!
+	this.cache = user
+	this.users.upsert(user)
+	return user
 }
 
 // fetch_application_role_connection retrieves the current user's role connection

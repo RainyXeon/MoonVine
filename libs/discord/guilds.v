@@ -3,53 +3,209 @@ module discord
 import net.http
 import json2
 import net.urllib
+import libs.lru_cache
 
+@[heap]
 pub struct Guild {
+pub mut:
+	client       ?&Client @[skip]
+	channels     ?[]Channel
+	threads      ?[]Channel
+	unavailable  ?bool
+	joined_at    ?string
+	large        ?bool
+	member_count int
+	voice_states ?[]VoiceStateEvent
+	members      ?[]GuildMember
+	presences    ?[]PresenceUpdateEvent
+	roles        []Role
+	stickers     ?[]Sticker
+	emojis       []Emoji
 pub:
 	id                            string
 	name                          string
 	icon                          ?string
-	icon_hash                     ?string
-	splash                        ?string
-	discovery_splash              ?string
 	owner                         ?bool
 	owner_id                      string
 	permissions                   ?string
 	region                        ?string
 	afk_channel_id                ?string
 	afk_timeout                   int
-	widget_enabled                ?bool
-	widget_channel_id             ?string
+	features                      []string
+	application_id                ?string
 	verification_level            int
 	default_message_notifications int
 	explicit_content_filter       int
-	roles                         []Role
-	emojis                        []Emoji
-	features                      []string
 	mfa_level                     int
-	application_id                ?string
 	system_channel_id             ?string
 	system_channel_flags          int
 	rules_channel_id              ?string
-	max_presences                 ?int
-	max_members                   ?int
-	vanity_url_code               ?string
-	description                   ?string
-	banner                        ?string
 	premium_tier                  int
 	premium_subscription_count    ?int
 	preferred_locale              string
-	public_updates_channel_id     ?string
-	max_video_channel_users       ?int
-	max_stage_video_channel_users ?int
-	approximate_member_count      ?int
-	approximate_presence_count    ?int
-	welcome_screen                ?WelcomeScreen
+	description                   ?string
+	max_members                   ?int
+	max_presences                 ?int
 	nsfw_level                    int
-	stickers                      ?[]Sticker
 	premium_progress_bar_enabled  bool
-	safety_alerts_channel_id      ?string
 	incidents_data                ?IncidentsData
+}
+
+pub fn (mut g Guild) upsert_role(role Role) {
+	for i, existing in g.roles {
+		if existing.id == role.id {
+			g.roles[i] = role
+			return
+		}
+	}
+	g.roles << role
+}
+
+pub fn (mut g Guild) remove_role(role_id string) {
+	g.roles = g.roles.filter(it.id != role_id)
+}
+
+pub fn (mut g Guild) merge_cached_state(prev Guild) {
+	if g.joined_at == none {
+		g.joined_at = prev.joined_at
+	}
+	if g.large == none {
+		g.large = prev.large
+	}
+	if g.member_count == 0 {
+		g.member_count = prev.member_count
+	}
+	if g.voice_states == none {
+		g.voice_states = prev.voice_states
+	}
+	if g.members == none {
+		g.members = prev.members
+	}
+	if g.channels == none {
+		g.channels = prev.channels
+	}
+	if g.threads == none {
+		g.threads = prev.threads
+	}
+	if g.presences == none {
+		g.presences = prev.presences
+	}
+}
+
+pub fn (mut g Guild) update_voice_state(vs VoiceStateEvent) {
+	mut states := g.voice_states or { []VoiceStateEvent{} }
+
+	// If channel_id is none, the user left voice -> remove them
+	if vs.channel_id == none {
+		g.voice_states = states.filter(it.user_id != vs.user_id)
+		return
+	}
+
+	// Otherwise upsert by user_id (joined, moved channel, or mute/deaf changed)
+	for i, existing in states {
+		if existing.user_id == vs.user_id {
+			states[i] = vs
+			g.voice_states = states
+			return
+		}
+	}
+	states << vs
+	g.voice_states = states
+}
+
+pub fn (g &Guild) user_voice_channel_id(user_id string) ?string {
+	states := g.voice_states or { return none }
+	for vs in states {
+		if vs.user_id == user_id {
+			return vs.channel_id
+		}
+	}
+	return none
+}
+
+pub fn (g &Guild) channels() []Channel {
+	mut list := []Channel{}
+	mut client := g.client or { return list }
+
+	client.channels.cache.mutex.rlock()
+	defer {
+		client.channels.cache.mutex.runlock()
+	}
+
+	for _, ch in client.channels.cache.data {
+		if (ch.guild_id or { '' }) == g.id {
+			list << ch
+		}
+	}
+	return list
+}
+
+pub fn (mut g Guild) bind(client &Client) {
+	g.client = client
+	if mut chs := g.channels {
+		for mut ch in chs {
+			ch.client = client
+		}
+		g.channels = chs
+	}
+	if mut ths := g.threads {
+		for mut th in ths {
+			th.client = client
+		}
+		g.threads = ths
+	}
+}
+
+pub fn (g &Guild) leave() ! {
+	c := g.client or { return error('Guild is not bound to a Client') }
+	c.users.leave_guild(g.id)!
+}
+
+pub fn (g &Guild) fetch_channels() ![]Channel {
+	c := g.client or { return error('Guild is not bound to a Client') }
+	return c.guilds.fetch_channels(g.id)
+}
+
+pub fn (g &Guild) create_channel(params ChannelCreateParams, reason ?string) !Channel {
+	c := g.client or { return error('Guild is not bound to a Client') }
+	return c.guilds.create_channel(g.id, params, reason)
+}
+
+pub fn (g &Guild) fetch_roles() ![]Role {
+	c := g.client or { return error('Guild is not bound to a Client') }
+	return c.guilds.fetch_roles(g.id)
+}
+
+pub fn (g &Guild) fetch_member(user_id string) !GuildMember {
+	c := g.client or { return error('Guild is not bound to a Client') }
+	return c.guilds.fetch_member(g.id, user_id)
+}
+
+pub fn (g &Guild) kick(user_id string, reason ?string) ! {
+	c := g.client or { return error('Guild is not bound to a Client') }
+	c.guilds.remove_member(g.id, user_id, reason)!
+}
+
+pub fn (g &Guild) ban(user_id string, delete_message_seconds ?int, reason ?string) ! {
+	c := g.client or { return error('Guild is not bound to a Client') }
+	c.guilds.create_ban(g.id, user_id, delete_message_seconds, reason)!
+}
+
+pub fn (g &Guild) unban(user_id string, reason ?string) ! {
+	c := g.client or { return error('Guild is not bound to a Client') }
+	c.guilds.remove_ban(g.id, user_id, reason)!
+}
+
+pub fn (g &Guild) member(user_id string) ?GuildMember {
+	mut client := g.client or { return none }
+	if me_member := client.guilds.me_members.get(g.id) {
+		if u := me_member.user {
+			if u.id == user_id {
+				return me_member
+			}
+		}
+	}
+	return client.guilds.member_cache.get('${g.id}:${user_id}')
 }
 
 pub struct WelcomeScreen {
@@ -230,11 +386,12 @@ pub:
 }
 
 pub struct GuildMember {
-pub:
+pub mut:
 	user                         ?User
 	nick                         ?string
 	avatar                       ?string
 	banner                       ?string
+	guild_id                     ?string
 	roles                        []string
 	joined_at                    string
 	premium_since                ?string
@@ -413,7 +570,10 @@ pub struct GuildClient {
 pub:
 	endpoint string = '/guilds'
 pub mut:
-	bc &Client
+	bc           &Client
+	cache        lru_cache.Cache[string, Guild]       = lru_cache.Cache[string, Guild]{ max_entries: lru_cache.unlimited_cache_entries }
+	member_cache lru_cache.Cache[string, GuildMember] = lru_cache.Cache[string, GuildMember]{ max_entries: 5_000 }
+	me_members   lru_cache.Cache[string, GuildMember] = lru_cache.Cache[string, GuildMember]{ max_entries: 5_000 }
 }
 
 pub fn new_guild_client(bc &Client) &GuildClient {
@@ -422,9 +582,67 @@ pub fn new_guild_client(bc &Client) &GuildClient {
 	}
 }
 
-pub fn (this &GuildClient) fetch(guild_id string) !Guild {
+pub fn (mut gc GuildClient) upsert_member(guild_id string, member GuildMember) {
+	user := member.user or { return }
+	gc.bc.users.upsert(user)
+
+	if me := gc.bc.users.me.cache {
+		if user.id == me.id {
+			gc.me_members.set(guild_id, member)
+			return
+		}
+	}
+	gc.member_cache.set('${guild_id}:${user.id}', member)
+}
+
+pub fn (mut gc GuildClient) delete_member(guild_id string, user_id string) {
+	gc.member_cache.delete('${guild_id}:${user_id}')
+	gc.me_members.delete(guild_id)
+}
+
+pub fn (mut gc GuildClient) delete_members_by_guild(guild_id string) {
+	gc.me_members.delete(guild_id)
+	prefix := '${guild_id}:'
+	gc.member_cache.mutex.@lock()
+	defer {
+		gc.member_cache.mutex.unlock()
+	}
+	mut to_delete := []string{}
+	for key, _ in gc.member_cache.data {
+		if key.starts_with(prefix) {
+			to_delete << key
+		}
+	}
+	for key in to_delete {
+		gc.member_cache.data.delete(key)
+	}
+}
+
+pub fn (mut this GuildClient) get(guild_id string) ?Guild {
+	if mut guild := this.cache.get(guild_id) {
+		guild.bind(this.bc)
+		return guild
+	}
+	return none
+}
+
+pub fn (mut this GuildClient) fetch(guild_id string) !Guild {
+	if mut cached := this.cache.get(guild_id) {
+		cached.bind(this.bc)
+		return cached
+	}
+	return this.fetch_force(guild_id)
+}
+
+pub fn (mut this GuildClient) fetch_force(guild_id string) !Guild {
 	res := this.bc.raw_request(.get, '${this.endpoint}/${guild_id}', http.FetchConfig{})!
-	return decode_response[Guild](res)
+	mut guild := decode_response[Guild](res)!
+	if existing := this.cache.get(guild.id) {
+		guild.merge_cached_state(existing)
+	}
+	guild.bind(this.bc)
+	this.cache.set(guild.id, guild)
+	return guild
 }
 
 pub fn (this &GuildClient) fetch_preview(guild_id string) !GuildPreview {
@@ -432,19 +650,53 @@ pub fn (this &GuildClient) fetch_preview(guild_id string) !GuildPreview {
 	return decode_response[GuildPreview](res)
 }
 
-pub fn (this &GuildClient) fetch_channels(guild_id string) ![]Channel {
+pub fn (mut this GuildClient) fetch_channels(guild_id string) ![]Channel {
+	if cached := this.get(guild_id) {
+		chs := cached.channels()
+		if chs.len > 0 {
+			return chs
+		}
+	}
 	res := this.bc.raw_request(.get, '${this.endpoint}/${guild_id}/channels', http.FetchConfig{})!
-	return decode_response_list[Channel](res)
+	mut chs := decode_response_list[Channel](res)!
+	for mut ch in chs {
+		ch.guild_id = guild_id
+		ch.client = this.bc
+		this.bc.channels.cache.set(ch.id, ch)
+	}
+	return chs
 }
 
-pub fn (this &GuildClient) fetch_roles(guild_id string) ![]Role {
+pub fn (mut this GuildClient) fetch_roles(guild_id string) ![]Role {
+	if cached := this.get(guild_id) {
+		if cached.roles.len > 0 {
+			return cached.roles
+		}
+	}
 	res := this.bc.raw_request(.get, '${this.endpoint}/${guild_id}/roles', http.FetchConfig{})!
-	return decode_response_list[Role](res)
+	roles := decode_response_list[Role](res)!
+	if mut guild := this.cache.get(guild_id) {
+		guild.roles = roles
+		this.cache.set(guild_id, guild)
+	}
+	return roles
 }
 
-pub fn (this &GuildClient) fetch_role(guild_id string, role_id string) !Role {
-	res := this.bc.raw_request(.get, '${this.endpoint}/${guild_id}/role/${role_id}', http.FetchConfig{})!
-	return decode_response[Role](res)
+pub fn (mut this GuildClient) fetch_role(guild_id string, role_id string) !Role {
+	if cached := this.get(guild_id) {
+		for role in cached.roles {
+			if role.id == role_id {
+				return role
+			}
+		}
+	}
+	res := this.bc.raw_request(.get, '${this.endpoint}/${guild_id}/roles/${role_id}', http.FetchConfig{})!
+	role := decode_response[Role](res)!
+	if mut guild := this.cache.get(guild_id) {
+		guild.upsert_role(role)
+		this.cache.set(guild_id, guild)
+	}
+	return role
 }
 
 pub fn (this &GuildClient) fetch_audit_log(guild_id string, params AuditLogQueryParams) !AuditLog {
@@ -507,9 +759,22 @@ pub fn (this &GuildClient) delete_stage_instance(channel_id string) ! {
 	check_response(res)!
 }
 
-pub fn (this &GuildClient) fetch_member(guild_id string, user_id string) !GuildMember {
+pub fn (mut this GuildClient) fetch_member(guild_id string, user_id string) !GuildMember {
+	if me_member := this.me_members.get(guild_id) {
+		if u := me_member.user {
+			if u.id == user_id {
+				return me_member
+			}
+		}
+	}
+	if cached := this.member_cache.get('${guild_id}:${user_id}') {
+		return cached
+	}
 	res := this.bc.raw_request(.get, '${this.endpoint}/${guild_id}/members/${user_id}', http.FetchConfig{})!
-	return decode_response[GuildMember](res)
+	mut member := decode_response[GuildMember](res)!
+	member.guild_id = guild_id
+	this.upsert_member(guild_id, member)
+	return member
 }
 
 pub fn (this &GuildClient) fetch_bans(guild_id string, before ?string, after ?string, limit ?int) ![]GuildBan {
@@ -547,7 +812,13 @@ pub fn (this &GuildClient) create_role(guild_id string, params RoleCreateParams,
 		header: header
 		data:   json2.encode(params)
 	})!
-	return decode_response[Role](res)
+	role := decode_response[Role](res)!
+	if mut existing := this.cache.get(guild_id) {
+		existing.bind(this.bc)
+		existing.upsert_role(role)
+		this.cache.set(guild_id, existing)
+	}
+	return role
 }
 
 pub fn (this &GuildClient) delete_role(guild_id string, role_id string, reason ?string) ! {
@@ -559,6 +830,11 @@ pub fn (this &GuildClient) delete_role(guild_id string, role_id string, reason ?
 		header: header
 	})!
 	check_response(res)!
+	if mut existing := this.cache.get(guild_id) {
+		existing.bind(this.bc)
+		existing.remove_role(role_id)
+		this.cache.set(guild_id, existing)
+	}
 }
 
 pub fn (this &GuildClient) fetch_templates(guild_id string) ![]GuildTemplate {
@@ -583,14 +859,18 @@ pub fn (this &GuildClient) edit_member(guild_id string, user_id string, params G
 	res := this.bc.raw_request(.patch, '${this.endpoint}/${guild_id}/members/${user_id}', http.FetchConfig{
 		data: json2.encode(params)
 	})!
-	return decode_response[GuildMember](res)
+	member := decode_response[GuildMember](res)!
+	this.upsert_member(guild_id, member)
+	return member
 }
 
 pub fn (this &GuildClient) edit_current_member(guild_id string, params GuildMemberEditParams) !GuildMember {
 	res := this.bc.raw_request(.patch, '${this.endpoint}/${guild_id}/members/@me', http.FetchConfig{
 		data: json2.encode(params)
 	})!
-	return decode_response[GuildMember](res)
+	member := decode_response[GuildMember](res)!
+	this.upsert_member(guild_id, member)
+	return member
 }
 
 pub fn (this &GuildClient) modify_member(guild_id string, user_id string, params GuildMemberModifyParams, reason ?string) !GuildMember {
@@ -602,7 +882,9 @@ pub fn (this &GuildClient) modify_member(guild_id string, user_id string, params
 		header: header
 		data:   json2.encode(params)
 	})!
-	return decode_response[GuildMember](res)
+	member := decode_response[GuildMember](res)!
+	this.upsert_member(guild_id, member)
+	return member
 }
 
 pub fn (this &GuildClient) remove_member(guild_id string, user_id string, reason ?string) ! {
@@ -614,6 +896,7 @@ pub fn (this &GuildClient) remove_member(guild_id string, user_id string, reason
 		header: header
 	})!
 	check_response(res)!
+	this.delete_member(guild_id, user_id)
 }
 
 pub fn (this &GuildClient) fetch_ban(guild_id string, user_id string) !GuildBan {
@@ -707,7 +990,7 @@ pub fn (this &GuildClient) create_template_from_guild(guild_id string, name stri
 	return decode_response[GuildTemplate](res)
 }
 
-pub fn (this &GuildClient) edit(guild_id string, params GuildEditParams, reason ?string) !Guild {
+pub fn (mut this GuildClient) edit(guild_id string, params GuildEditParams, reason ?string) !Guild {
 	mut header := http.new_header()
 	if value := reason {
 		header.add_custom('X-Audit-Log-Reason', urllib.query_escape(value))!
@@ -716,12 +999,21 @@ pub fn (this &GuildClient) edit(guild_id string, params GuildEditParams, reason 
 		header: header
 		data:   json2.encode(params)
 	})!
-	return decode_response[Guild](res)
+	mut guild := decode_response[Guild](res)!
+	if existing := this.cache.get(guild.id) {
+		guild.merge_cached_state(existing)
+	}
+	guild.bind(this.bc)
+	this.cache.set(guild.id, guild)
+	return guild
 }
 
-pub fn (this &GuildClient) delete(guild_id string) ! {
+pub fn (mut this GuildClient) delete(guild_id string) ! {
 	res := this.bc.raw_request(.delete, '${this.endpoint}/${guild_id}', http.FetchConfig{})!
 	check_response(res)!
+	this.cache.delete(guild_id)
+	this.bc.channels.delete_by_guild(guild_id)
+	this.delete_members_by_guild(guild_id)
 }
 
 pub fn (this &GuildClient) edit_role(guild_id string, role_id string, params RoleEditParams, reason ?string) !Role {
@@ -733,10 +1025,16 @@ pub fn (this &GuildClient) edit_role(guild_id string, role_id string, params Rol
 		header: header
 		data:   json2.encode(params)
 	})!
-	return decode_response[Role](res)
+	role := decode_response[Role](res)!
+	if mut existing := this.cache.get(guild_id) {
+		existing.bind(this.bc)
+		existing.upsert_role(role)
+		this.cache.set(guild_id, existing)
+	}
+	return role
 }
 
-pub fn (this &GuildClient) create_channel(guild_id string, params ChannelCreateParams, reason ?string) !Channel {
+pub fn (mut this GuildClient) create_channel(guild_id string, params ChannelCreateParams, reason ?string) !Channel {
 	mut header := http.new_header()
 	if value := reason {
 		header.add_custom('X-Audit-Log-Reason', urllib.query_escape(value))!
@@ -745,7 +1043,11 @@ pub fn (this &GuildClient) create_channel(guild_id string, params ChannelCreateP
 		header: header
 		data:   json2.encode(params)
 	})!
-	return decode_response[Channel](res)
+	mut ch := decode_response[Channel](res)!
+	ch.guild_id = guild_id
+	ch.client = this.bc
+	this.bc.channels.cache.set(ch.id, ch)
+	return ch
 }
 
 pub fn (this &GuildClient) reorder_channels(guild_id string, positions []ModifyChannelPositionParams) ! {
@@ -779,9 +1081,15 @@ pub fn (this &GuildClient) sync_template(guild_id string, template_code string) 
 	return decode_response[GuildTemplate](res)
 }
 
-pub fn (this &GuildClient) fetch_current_member(guild_id string) !GuildMember {
+pub fn (mut this GuildClient) fetch_current_member(guild_id string) !GuildMember {
+	if cached := this.me_members.get(guild_id) {
+		return cached
+	}
 	res := this.bc.raw_request(.get, '${this.endpoint}/${guild_id}/members/@me', http.FetchConfig{})!
-	return decode_response[GuildMember](res)
+	mut member := decode_response[GuildMember](res)!
+	member.guild_id = guild_id
+	this.upsert_member(guild_id, member)
+	return member
 }
 
 pub fn (this &GuildClient) add_member_role(guild_id string, user_id string, role_id string, reason ?string) ! {
@@ -868,7 +1176,9 @@ pub fn (this &GuildClient) edit_current_nick(guild_id string, nick string, reaso
 			'nick': nick
 		})
 	})!
-	return decode_response[GuildMember](res)
+	member := decode_response[GuildMember](res)!
+	this.upsert_member(guild_id, member)
+	return member
 }
 
 pub fn (this &GuildClient) remove_ban(guild_id string, user_id string, reason ?string) ! {

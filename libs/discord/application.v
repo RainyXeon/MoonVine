@@ -190,7 +190,7 @@ pub mut:
 @[heap]
 pub struct ApplicationClient {
 mut:
-	cached ?Application
+	cache ?Application
 pub:
 	endpoint string = '/applications'
 pub mut:
@@ -209,7 +209,7 @@ pub fn (mut this ApplicationClient) fetch() !Application {
 
 	json_data := decode_response[Application](res)!
 
-	this.cached = json_data
+	this.cache = json_data
 
 	return json_data
 }
@@ -221,13 +221,13 @@ pub fn (mut this ApplicationClient) edit(data EditCurrentApplicationParams) !App
 
 	json_data := decode_response[Application](res)!
 
-	this.cached = json_data
+	this.cache = json_data
 
 	return json_data
 }
 
 pub fn (mut this ApplicationClient) fetch_activity_instance(instance_id string) !ActivityInstance {
-	mut application_data := this.cached
+	mut application_data := this.cache
 
 	if application_data == none {
 		application_data = this.fetch() or {

@@ -70,3 +70,6 @@ This project is licensed under the **GNU Affero General Public License v3.0 (AGP
 The `libs/` directory contains standalone libraries, each governed by its own respective license located within its directory:
 
 - `libs/discord/` — See [libs/discord/LICENSE](./libs/discord/LICENSE)
+- `libs/i18n/` — See [libs/i18n/LICENSE](./libs/i18n/LICENSE)
+- `libs/pretty_ms/` — See [libs/pretty_ms/LICENSE](./libs/pretty_ms/LICENSE)
+- `libs/lru_cache/` — See [libs/lru_cache/LICENSE](./libs/lru_cache/LICENSE)

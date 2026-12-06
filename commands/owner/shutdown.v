@@ -24,22 +24,10 @@ pub fn new_shutdown_command() (string, context.Command) {
 fn shutdown_execute(mut app context.App, mut invocation context.CommandInvocation) !bool {
 	invocation.defer_reply()!
 
-	bot_avatar := if app.client.users.me.cached != none {
-		app.client.users.me.cached.avatar or { '' }
+	bot_id, bot_username, bot_avatar := if bot := app.client.users.me.cache {
+		bot.id, bot.username, bot.avatar or { 'unknown' }
 	} else {
-		'unknown'
-	}
-
-	bot_id := if app.client.users.me.cached != none {
-		app.client.users.me.cached.id
-	} else {
-		'unknown'
-	}
-
-	bot_username := if app.client.users.me.cached != none {
-		app.client.users.me.cached.username
-	} else {
-		'unknown'
+		'unknown', 'unknown', 'unknown'
 	}
 
 	embed := discord.Embed{}

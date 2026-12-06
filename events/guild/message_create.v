@@ -2,7 +2,7 @@ module guild
 
 import libs.discord
 import context
-import utils.database
+import database.quick
 
 pub fn (mut h GuildEventHandler) on_message_create(msg discord.Message) {
 	// INFO: Preparing data with null handling
@@ -18,13 +18,13 @@ pub fn (mut h GuildEventHandler) on_message_create(msg discord.Message) {
 
 	guild_id := msg.guild_id or { return }
 
-	bot_id, bot_username, bot_avatar := if bot := h.app.client.users.me.cached {
+	bot_id, bot_username, bot_avatar := if bot := h.app.client.users.me.cache {
 		bot.id, bot.username, bot.avatar or { 'unknown' }
 	} else {
 		'unknown', 'unknown', 'unknown'
 	}
 
-	bot_language := database.get_guild_language(mut h.app, guild_id)
+	bot_language := quick.get_guild_language(mut h.app, guild_id)
 
 	user_permission := if user_member := h.app.client.guilds.fetch_member(guild_id, msg.author.id) {
 		user_member.permissions
@@ -32,10 +32,10 @@ pub fn (mut h GuildEventHandler) on_message_create(msg discord.Message) {
 		none
 	}
 
-	command_prefix := database.get_guild_prefix(mut h.app, guild_id)
+	command_prefix := quick.get_guild_prefix(mut h.app, guild_id)
 
 	// INFO: Check blacklist
-	is_guild_blacklisted := database.check_guild_blacklist(mut h.app, guild_id) or {
+	is_guild_blacklisted := quick.check_guild_blacklist(mut h.app, guild_id) or {
 		database_not_running(mut h.app)
 		return
 	}
@@ -57,7 +57,7 @@ pub fn (mut h GuildEventHandler) on_message_create(msg discord.Message) {
 		return
 	}
 
-	is_user_blacklisted := database.check_user_blacklist(mut h.app, msg.author.id) or {
+	is_user_blacklisted := quick.check_user_blacklist(mut h.app, msg.author.id) or {
 		database_not_running(mut h.app)
 		return
 	}
@@ -111,8 +111,8 @@ pub fn (mut h GuildEventHandler) on_message_create(msg discord.Message) {
 	// INFO: Check accessibility
 	is_owner := msg.author.id == h.app.configs.bot.owner_id
 	is_admin := is_owner || msg.author.id in h.app.configs.bot.admin
-	is_premium := is_admin || database.check_user_premium(mut h.app, msg.author.id)
-	is_guild_premium := is_premium || database.check_guild_premium(mut h.app, guild_id)
+	is_premium := is_admin || quick.check_user_premium(mut h.app, msg.author.id)
+	is_guild_premium := is_premium || quick.check_guild_premium(mut h.app, guild_id)
 	is_both_user_and_guild :=
 		(context.AccessableBy.guild_premium in command.accessableby)
 			&& (context.AccessableBy.premium in command.accessableby)

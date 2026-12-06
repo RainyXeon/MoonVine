@@ -1,4 +1,4 @@
-module database
+module quick
 
 import context
 import database.models
@@ -8,8 +8,8 @@ pub fn get_guild_prefix(mut app context.App, guild_id string) string {
 		return app.configs.message_content.commands.prefix
 	}
 
-	if cached := app.cache.prefix.get(guild_id) {
-		return cached
+	if cache := app.cache.prefix.get(guild_id) {
+		return cache
 	}
 
 	mut resolved := app.configs.message_content.commands.prefix
@@ -69,8 +69,8 @@ pub fn get_guild_language(mut app context.App, guild_id string) string {
 		return app.configs.bot.language
 	}
 
-	if cached := app.cache.language.get(guild_id) {
-		return cached
+	if cache := app.cache.language.get(guild_id) {
+		return cache
 	}
 
 	mut resolved := app.configs.bot.language

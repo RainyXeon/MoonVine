@@ -50,12 +50,12 @@ pub fn (mut this Client) on_message_reaction_remove(handler fn (MessageReactionR
 	return this
 }
 
-pub fn (mut this Client) on_guild_create(handler fn (GuildCreateEvent)) &Client {
+pub fn (mut this Client) on_guild_create(handler fn (Guild)) &Client {
 	this.events.on_guild_create = handler
 	return this
 }
 
-pub fn (mut this Client) on_guild_update(handler fn (GuildCreateEvent)) &Client {
+pub fn (mut this Client) on_guild_update(handler fn (Guild)) &Client {
 	this.events.on_guild_update = handler
 	return this
 }
@@ -65,7 +65,7 @@ pub fn (mut this Client) on_guild_delete(handler fn (GuildDeleteEvent)) &Client 
 	return this
 }
 
-pub fn (mut this Client) on_guild_member_add(handler fn (GuildMemberAddEvent)) &Client {
+pub fn (mut this Client) on_guild_member_add(handler fn (GuildMember)) &Client {
 	this.events.on_guild_member_add = handler
 	return this
 }
