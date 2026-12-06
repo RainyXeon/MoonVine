@@ -586,7 +586,7 @@ pub fn (mut gc GuildClient) upsert_member(guild_id string, member GuildMember) {
 	user := member.user or { return }
 	gc.bc.users.upsert(user)
 
-	if me := gc.bc.users.me.cache {
+	if me := gc.bc.users.me.get_cached() {
 		if user.id == me.id {
 			gc.me_members.set(guild_id, member)
 			return

@@ -11,13 +11,13 @@ import database
 @[heap]
 pub struct App {
 pub:
-	client    &discord.Client = unsafe { nil }
 	configs   configs.Config
 	log       &log.ThreadSafeLog = log.new_thread_safe_log()
 	stopwatch time.StopWatch
 	i18n      i18n.Localization
 	uptime    time.StopWatch = time.new_stopwatch()
 pub mut:
+	client   &discord.Client = unsafe { nil }
 	db       database.Database
 	commands AppCommand = AppCommand{}
 	cache    AppCache   = AppCache{}
@@ -50,28 +50,28 @@ pub fn (mut app App) add_command(command_name string, command Command) {
 	}
 }
 
-pub fn (mut app App) log_debug(msg string) {
+pub fn (app &App) log_debug(msg string) {
 	if !app.configs.bot.debug_mode {
 		return
 	}
 	app.log.debug(msg)
 }
 
-pub fn (mut app App) log_info(msg string) {
+pub fn (app &App) log_info(msg string) {
 	app.log.info(msg)
 	app.log.flush()
 }
 
-pub fn (mut app App) log_warn(msg string) {
+pub fn (app &App) log_warn(msg string) {
 	app.log.warn(msg)
 	app.log.flush()
 }
 
-pub fn (mut app App) log_error(msg string) {
+pub fn (app &App) log_error(msg string) {
 	app.log.error(msg)
 	app.log.flush()
 }
 
-pub fn (mut app App) log_fatal(msg string) {
+pub fn (app &App) log_fatal(msg string) {
 	app.log.fatal(msg)
 }

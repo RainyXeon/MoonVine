@@ -64,7 +64,9 @@ fn language_execute(mut app context.App, mut invocation context.CommandInvocatio
 }
 
 fn set_guild_language(mut app context.App, guild_id string, new_language string) !bool {
+	app.db.mutex.@lock()
 	is_new := models.new_language_model(app.db.conn).set(guild_id, new_language)!
+	app.db.mutex.unlock()
 	app.cache.language.set(guild_id, new_language)
 	return is_new
 }

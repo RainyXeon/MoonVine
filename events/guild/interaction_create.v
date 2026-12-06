@@ -12,7 +12,7 @@ pub fn (mut h GuildEventHandler) on_interaction_create(interaction discord.Inter
 
 	bot_language := quick.get_guild_language(mut h.app, interaction.guild_id or { '' })
 
-	bot_id, bot_username, bot_avatar := if bot := h.app.client.users.me.cache {
+	bot_id, bot_username, bot_avatar := if bot := h.app.client.users.me.get_cached() {
 		bot.id, bot.username, bot.avatar or { 'unknown' }
 	} else {
 		'unknown', 'unknown', 'unknown'

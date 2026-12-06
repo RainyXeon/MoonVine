@@ -160,12 +160,12 @@ pub fn (mut this Client) on_channel_pins_update(handler fn (ChannelPinsUpdateEve
 	return this
 }
 
-pub fn (mut this Client) on_thread_create(handler fn (ThreadCreateEvent)) &Client {
+pub fn (mut this Client) on_thread_create(handler fn (Channel)) &Client {
 	this.events.on_thread_create = handler
 	return this
 }
 
-pub fn (mut this Client) on_thread_update(handler fn (ThreadUpdateEvent)) &Client {
+pub fn (mut this Client) on_thread_update(handler fn (Channel)) &Client {
 	this.events.on_thread_update = handler
 	return this
 }

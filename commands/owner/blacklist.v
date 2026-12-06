@@ -98,7 +98,9 @@ fn blacklist_execute(mut app context.App, mut invocation context.CommandInvocati
 
 fn add_data(mut app context.App, mut invocation context.CommandInvocation, target_id string, target_mode string) !bool {
 	if target_mode == 'user' {
+		app.db.mutex.@lock()
 		models.new_user_blacklist_model(app.db.conn).add(target_id)!
+		app.db.mutex.unlock()
 		embed := discord.Embed{}
 			.set_description(app.i18n.get(invocation.language, 'command.utils', 'bl_add', target_id))
 			.set_color(app.configs.bot.embed_color)!
@@ -106,7 +108,9 @@ fn add_data(mut app context.App, mut invocation context.CommandInvocation, targe
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 		return true
 	} else {
+		app.db.mutex.@lock()
 		models.new_guild_blacklist_model(app.db.conn).add(target_id)!
+		app.db.mutex.unlock()
 		embed := discord.Embed{}
 			.set_description(app.i18n.get(invocation.language, 'command.utils', 'bl_add', target_id))
 			.set_color(app.configs.bot.embed_color)!
@@ -118,7 +122,9 @@ fn add_data(mut app context.App, mut invocation context.CommandInvocation, targe
 
 fn remove_data(mut app context.App, mut invocation context.CommandInvocation, target_id string, target_mode string) !bool {
 	if target_mode == 'user' {
+		app.db.mutex.@lock()
 		models.new_user_blacklist_model(app.db.conn).remove(target_id)!
+		app.db.mutex.unlock()
 		embed := discord.Embed{}
 			.set_description(app.i18n.get(invocation.language, 'command.utils', 'bl_remove', target_id))
 			.set_color(app.configs.bot.embed_color)!
@@ -126,7 +132,9 @@ fn remove_data(mut app context.App, mut invocation context.CommandInvocation, ta
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 		return true
 	} else {
+		app.db.mutex.@lock()
 		models.new_guild_blacklist_model(app.db.conn).remove(target_id)!
+		app.db.mutex.unlock()
 		embed := discord.Embed{}
 			.set_description(app.i18n.get(invocation.language, 'command.utils', 'bl_remove', target_id))
 			.set_color(app.configs.bot.embed_color)!

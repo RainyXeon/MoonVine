@@ -2,9 +2,10 @@ module discord
 
 import net.http
 import net.websocket
-import rand
 import time
 import x.json2
+import rand.seed
+import rand.wyrand
 
 pub struct LobbyMemberInput {
 pub mut:
@@ -114,7 +115,7 @@ pub fn (mut this Client) connect() !&Client {
 			this.gateway.resume_gateway_url
 		} else {
 			info := this.fetch_gateway() or {
-				this.gateway.state = .reconnecting
+				this.gateway.set_state(.reconnecting)
 				this.gateway.listener.emit_error(GatewayError{
 					message: 'Failed to fetch gateway: ${err}'
 				})
@@ -128,7 +129,7 @@ pub fn (mut this Client) connect() !&Client {
 		}
 
 		this.ws = this.gateway.listener.connect(target_url) or {
-			this.gateway.state = .reconnecting
+			this.gateway.set_state(.reconnecting)
 			this.gateway.listener.emit_error(GatewayError{
 				message: 'Connect failed: ${err}'
 			})
@@ -139,12 +140,10 @@ pub fn (mut this Client) connect() !&Client {
 			continue
 		}
 
-		// Begin reading immediately: HELLO is required before identify/resume.
-		// Heartbeat worker starts independently and waits for that HELLO interval.
 		spawn this.start_heartbeat_loop()
 		this.gateway.listener.listen(mut this.ws) or {}
 
-		if this.gateway.state == .closed {
+		if this.gateway.get_state() == .closed {
 			if err := this.gateway.listener.last_error {
 				if err.code != 1000 {
 					return error('${err}')
@@ -186,7 +185,7 @@ fn (mut this Client) connect_gateway_once() ! {
 		this.gateway.resume_gateway_url
 	} else {
 		info := this.fetch_gateway() or {
-			this.gateway.state = .reconnecting
+			this.gateway.set_state(.reconnecting)
 			return error('Failed to fetch Gateway URL: ${err}')
 		}
 		info.url
@@ -204,19 +203,23 @@ fn (this &Client) calculate_backoff() int {
 }
 
 fn (mut this Client) start_heartbeat_loop() {
-	for this.gateway.heartbeat_interval <= 0
-		&& this.gateway.state !in [.closed, .reconnecting] {
+	for this.gateway.get_heartbeat_interval() <= 0
+		&& this.gateway.get_state() !in [.closed, .reconnecting] {
 		time.sleep(50 * time.millisecond)
 	}
-	if this.gateway.state in [.closed, .reconnecting] {
+	if this.gateway.get_state() in [.closed, .reconnecting] {
 		return
 	}
 
-	jitter_ms := int(f64(this.gateway.heartbeat_interval) * rand.f64())
-	this.gateway.listener.emit_debug('Heartbeat loop started (interval: ${this.gateway.heartbeat_interval}ms, jitter: ${jitter_ms}ms)')
+	interval := this.gateway.get_heartbeat_interval()
+	mut rng := wyrand.WyRandRNG{}
+	rng.seed(seed.time_seed_array(2))
+	jitter_ms := int(rng.u64() % u64(interval))
+
+	this.gateway.listener.emit_debug('Heartbeat loop started (interval: ${interval}ms, jitter: ${jitter_ms}ms)')
 	time.sleep(jitter_ms * time.millisecond)
 
-	for this.gateway.state !in [.closed, .reconnecting] {
+	for this.gateway.get_state() !in [.closed, .reconnecting] {
 		this.gateway.listener.heartbeat(mut this.ws, time.now().unix_milli()) or {
 			this.gateway.listener.emit_error(GatewayError{
 				message: 'Heartbeat error: ${err}'
@@ -225,7 +228,7 @@ fn (mut this Client) start_heartbeat_loop() {
 		}
 		time.sleep(250 * time.millisecond)
 	}
-	this.gateway.listener.emit_debug('Heartbeat loop stopped (state: ${this.gateway.state})')
+	this.gateway.listener.emit_debug('Heartbeat loop stopped (state: ${this.gateway.get_state()})')
 }
 
 pub fn (this &Client) fetch_lobby(lobby_id string) !Lobby {

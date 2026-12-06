@@ -70,7 +70,9 @@ fn song_noti_execute(mut app context.App, mut invocation context.CommandInvocati
 }
 
 fn set_guild_song_noti(mut app context.App, guild_id string, new_song_noti bool) ! {
+	app.db.mutex.@lock()
 	models.new_song_noti_model(app.db.conn).set(guild_id, new_song_noti)!
+	app.db.mutex.unlock()
 	if new_song_noti {
 		app.cache.songnoti.set(guild_id, true)
 	} else {

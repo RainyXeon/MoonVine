@@ -219,8 +219,8 @@ pub fn (mut c CommandInvocation) defer_reply() ! {
 			c.source.defer_reply(true)!
 		}
 		discord.Message {
-			bot_username := if c.client.users.me.cache != none {
-				c.client.users.me.cache.username
+			bot_username := if bot := c.client.users.me.get_cached() {
+				bot.username
 			} else {
 				'Application'
 			}

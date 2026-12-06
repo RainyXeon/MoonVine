@@ -18,7 +18,7 @@ pub fn (mut h GuildEventHandler) on_message_create(msg discord.Message) {
 
 	guild_id := msg.guild_id or { return }
 
-	bot_id, bot_username, bot_avatar := if bot := h.app.client.users.me.cache {
+	bot_id, bot_username, bot_avatar := if bot := h.app.client.users.me.get_cached() {
 		bot.id, bot.username, bot.avatar or { 'unknown' }
 	} else {
 		'unknown', 'unknown', 'unknown'

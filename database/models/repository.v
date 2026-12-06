@@ -6,8 +6,10 @@ pub struct Repo[T] {
 	conn orm.Connection
 }
 
-pub fn new_repo[T](conn orm.Connection) {
-	return Repo[T]{ conn: conn }
+pub fn new_repo[T](conn orm.Connection) Repo[T] {
+	return Repo[T]{
+		conn: conn
+	}
 }
 
 pub struct IndexDefinition {

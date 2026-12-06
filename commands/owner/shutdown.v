@@ -24,7 +24,7 @@ pub fn new_shutdown_command() (string, context.Command) {
 fn shutdown_execute(mut app context.App, mut invocation context.CommandInvocation) !bool {
 	invocation.defer_reply()!
 
-	bot_id, bot_username, bot_avatar := if bot := app.client.users.me.cache {
+	bot_id, bot_username, bot_avatar := if bot := app.client.users.me.get_cached() {
 		bot.id, bot.username, bot.avatar or { 'unknown' }
 	} else {
 		'unknown', 'unknown', 'unknown'

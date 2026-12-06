@@ -66,7 +66,9 @@ fn prefix_execute(mut app context.App, mut invocation context.CommandInvocation)
 }
 
 fn set_guild_prefix(mut app context.App, guild_id string, new_prefix string) !bool {
+	app.db.mutex.@lock()
 	is_new := models.new_prefix_model(app.db.conn).set(guild_id, new_prefix)!
+	app.db.mutex.unlock()
 	app.cache.prefix.set(guild_id, new_prefix)
 	return is_new
 }

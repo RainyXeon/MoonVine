@@ -2,6 +2,7 @@ module discord
 
 import net.http
 import json2
+import sync
 
 pub struct Application {
 pub:
@@ -189,12 +190,28 @@ pub mut:
 
 @[heap]
 pub struct ApplicationClient {
-mut:
-	cache ?Application
 pub:
 	endpoint string = '/applications'
 pub mut:
-	bc &Client
+	cache ?Application
+	mutex sync.RwMutex
+	bc    &Client
+}
+
+pub fn (mut c ApplicationClient) get_cached() ?Application {
+	c.mutex.rlock()
+	defer {
+		c.mutex.runlock()
+	}
+	return c.cache
+}
+
+pub fn (mut c ApplicationClient) set_cached(app ?Application) {
+	c.mutex.@lock()
+	defer {
+		c.mutex.unlock()
+	}
+	c.cache = app
 }
 
 pub fn new_application_client(bc &Client) &ApplicationClient {
@@ -209,7 +226,7 @@ pub fn (mut this ApplicationClient) fetch() !Application {
 
 	json_data := decode_response[Application](res)!
 
-	this.cache = json_data
+	this.set_cached(json_data)
 
 	return json_data
 }
@@ -221,13 +238,13 @@ pub fn (mut this ApplicationClient) edit(data EditCurrentApplicationParams) !App
 
 	json_data := decode_response[Application](res)!
 
-	this.cache = json_data
+	this.set_cached(json_data)
 
 	return json_data
 }
 
 pub fn (mut this ApplicationClient) fetch_activity_instance(instance_id string) !ActivityInstance {
-	mut application_data := this.cache
+	mut application_data := this.get_cached()
 
 	if application_data == none {
 		application_data = this.fetch() or {

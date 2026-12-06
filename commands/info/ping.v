@@ -31,8 +31,8 @@ fn ping_execute(mut app context.App, mut invocation context.CommandInvocation) !
 		'(awaiting first heartbeat ACK)'
 	}
 
-	bot_username := if app.client.users.me.cache != none {
-		app.client.users.me.cache.username
+	bot_username := if bot := app.client.users.me.get_cached() {
+		bot.username
 	} else {
 		'unknown'
 	}

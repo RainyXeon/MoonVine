@@ -34,6 +34,7 @@ pub:
 	member_count                       ?int
 	thread_metadata                    ?ThreadMetadata
 	member                             ?ThreadMember
+	newly_created                      ?bool
 	default_auto_archive_duration      ?int
 	permissions                        ?string
 	flags                              ?int

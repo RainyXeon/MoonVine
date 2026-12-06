@@ -4,10 +4,12 @@ import orm
 import db.sqlite
 import db.pg
 import db.mysql
+import sync
 
 pub struct Database {
 pub mut:
 	conn  orm.Connection
+	mutex sync.Mutex
 	close fn () ! = unsafe { nil }
 }
 
@@ -81,6 +83,10 @@ pub fn connect(cfg DbConfig) !Database {
 }
 
 pub fn (mut db Database) ping() ! {
+	db.mutex.@lock()
+	defer {
+		db.mutex.unlock()
+	}
 	db.conn.execute('SELECT 1')!
 }
 

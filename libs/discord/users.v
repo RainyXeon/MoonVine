@@ -3,6 +3,7 @@ module discord
 import net.http
 import json2
 import libs.lru_cache
+import sync
 
 pub struct User {
 pub:
@@ -88,9 +89,9 @@ pub mut:
 
 pub fn (mut u UserClient) upsert(user User) {
 	u.cache.set(user.id, user)
-	if me := u.me.cache {
+	if me := u.me.get_cached() {
 		if me.id == user.id {
-			u.me.cache = user
+			u.me.set_cached(user)
 		}
 	}
 }
@@ -169,10 +170,27 @@ pub mut:
 	cache ?User
 	users &UserClient = unsafe { nil }
 	data  User
+	mutex sync.RwMutex
+}
+
+pub fn (mut c UserClientCurrent) get_cached() ?User {
+	c.mutex.rlock()
+	defer {
+		c.mutex.runlock()
+	}
+	return c.cache
+}
+
+pub fn (mut c UserClientCurrent) set_cached(user ?User) {
+	c.mutex.@lock()
+	defer {
+		c.mutex.unlock()
+	}
+	c.cache = user
 }
 
 pub fn (mut this UserClientCurrent) fetch() !User {
-	if cached := this.cache {
+	if cached := this.get_cached() {
 		return cached
 	}
 	return this.fetch_force()
@@ -181,7 +199,7 @@ pub fn (mut this UserClientCurrent) fetch() !User {
 pub fn (mut this UserClientCurrent) fetch_force() !User {
 	res := this.users.bc.raw_request(.get, '${this.users.endpoint}/@me', http.FetchConfig{})!
 	user := decode_response[User](res)!
-	this.cache = user
+	this.set_cached(user)
 	this.users.upsert(user)
 	return user
 }
@@ -207,7 +225,7 @@ pub fn (mut this UserClientCurrent) edit(data EditUserMeParams) !User {
 		data:   json2.encode(data)
 	})!
 	user := decode_response[User](res)!
-	this.cache = user
+	this.set_cached(user)
 	this.users.upsert(user)
 	return user
 }

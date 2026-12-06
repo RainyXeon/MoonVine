@@ -13,7 +13,9 @@ pub fn get_guild_prefix(mut app context.App, guild_id string) string {
 	}
 
 	mut resolved := app.configs.message_content.commands.prefix
+	app.db.mutex.@lock()
 	row := models.new_prefix_model(app.db.conn).get(guild_id) or { models.Prefix{} }
+	app.db.mutex.unlock()
 	if row.prefix.len != 0 {
 		resolved = row.prefix
 	}
@@ -23,11 +25,13 @@ pub fn get_guild_prefix(mut app context.App, guild_id string) string {
 }
 
 pub fn check_user_premium(mut app context.App, user_id string) bool {
-	if app.cache.guild_premium.get(user_id) != none {
+	if app.cache.premium.get(user_id) != none {
 		return true
 	}
 
+	app.db.mutex.@lock()
 	row := models.new_user_premium_model(app.db.conn).get(user_id) or { models.UserPremium{} }
+	app.db.mutex.unlock()
 	if row.user_id.len != 0 {
 		return true
 	}
@@ -40,7 +44,10 @@ pub fn check_guild_premium(mut app context.App, guild_id string) bool {
 		return true
 	}
 
+	app.db.mutex.@lock()
 	row := models.new_guild_premium_model(app.db.conn).get(guild_id) or { models.GuildPremium{} }
+	app.db.mutex.unlock()
+
 	if row.guild_id.len != 0 {
 		return true
 	}
@@ -52,8 +59,11 @@ pub fn check_user_blacklist(mut app context.App, user_id string) !bool {
 	if app.cache.user_blacklist.get(user_id) != none {
 		return true
 	}
+	app.db.mutex.@lock()
+	res := models.new_user_blacklist_model(app.db.conn).is_blacklisted(user_id)!
+	app.db.mutex.unlock()
 
-	return models.new_user_blacklist_model(app.db.conn).is_blacklisted(user_id)
+	return res
 }
 
 pub fn check_guild_blacklist(mut app context.App, guild_id string) !bool {
@@ -61,7 +71,11 @@ pub fn check_guild_blacklist(mut app context.App, guild_id string) !bool {
 		return true
 	}
 
-	return models.new_guild_blacklist_model(app.db.conn).is_blacklisted(guild_id)
+	app.db.mutex.@lock()
+	res := models.new_guild_blacklist_model(app.db.conn).is_blacklisted(guild_id)!
+	app.db.mutex.unlock()
+
+	return res
 }
 
 pub fn get_guild_language(mut app context.App, guild_id string) string {
@@ -74,7 +88,9 @@ pub fn get_guild_language(mut app context.App, guild_id string) string {
 	}
 
 	mut resolved := app.configs.bot.language
+	app.db.mutex.@lock()
 	row := models.new_language_model(app.db.conn).get(guild_id) or { models.Language{} }
+	app.db.mutex.unlock()
 	if row.language.len != 0 {
 		resolved = row.language
 	}
