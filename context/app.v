@@ -7,6 +7,7 @@ import log
 import time
 import libs.i18n
 import database
+import libs.ratelimits
 
 @[heap]
 pub struct App {
@@ -36,9 +37,14 @@ pub mut:
 
 pub struct AppCommand {
 pub mut:
-	data       map[string]Command = map[string]Command{}
-	categories []string           = []string{}
-	aliases    map[string]string  = map[string]string{}
+	data       map[string]Command           = map[string]Command{}
+	categories []string                     = []string{}
+	aliases    map[string]string            = map[string]string{}
+	ratelimit  &ratelimits.RateLimitManager = ratelimits.new_manager(
+		limit:     5
+		window_ms: 5000
+		sweep_ms:  30000
+	)
 }
 
 pub fn (mut app App) add_command(command_name string, command Command) {

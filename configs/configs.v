@@ -26,11 +26,17 @@ pub:
 	commands MessageContentCommand
 }
 
+pub struct Utils {
+pub:
+	delete_msg_timeout int = 3000
+}
+
 pub struct Config {
 pub:
 	bot             BotConfig
 	database        db.DbConfig
 	message_content MessageContent
+	utils           Utils
 }
 
 const default_config_yaml = "bot:
@@ -50,6 +56,9 @@ message_content:
   commands:
     enable: false
     prefix: 'd!'
+
+utils:
+	delete_msg_timeout: 3000
 "
 
 pub fn reader() !Config {

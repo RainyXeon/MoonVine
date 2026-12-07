@@ -10,7 +10,11 @@ pub fn (mut h GuildEventHandler) on_interaction_create(interaction discord.Inter
 		return
 	}
 
-	bot_language := quick.get_guild_language(mut h.app, interaction.guild_id or { '' })
+	if interaction.guild_id == none {
+		return
+	}
+
+	bot_language := quick.get_guild_language(mut h.app, interaction.guild_id)
 
 	bot_id, bot_username, bot_avatar := if bot := h.app.client.users.me.get_cached() {
 		bot.id, bot.username, bot.avatar or { 'unknown' }
@@ -43,7 +47,7 @@ pub fn (mut h GuildEventHandler) on_interaction_create(interaction discord.Inter
 	}
 
 	// INFO: Check blacklist
-	is_guild_blacklisted := quick.check_guild_blacklist(mut h.app, interaction.guild_id or { '' }) or {
+	is_guild_blacklisted := quick.check_guild_blacklist(mut h.app, interaction.guild_id) or {
 		database_not_running(mut h.app)
 		return
 	}
@@ -95,7 +99,39 @@ pub fn (mut h GuildEventHandler) on_interaction_create(interaction discord.Inter
 		return
 	}
 
+	// INFO: Check ratelimit
+	ratelimit := h.app.commands.ratelimit.acquire('${user_id}:${command_name}')
+	if ratelimit.limited {
+		ratelimit_reply(mut h.app, interaction, interaction.guild_id, ratelimit, bot_language)
+		return
+	}
+
 	// INFO: Check avalibility
+	if command.same_voice_check {
+		user_in_voice, user_same_voice := check_user_voice(mut h.app.client, interaction.guild_id, user_id)
+		if !(user_in_voice && user_same_voice) {
+			interaction.reply(discord.CreateMessageParams{
+				content: ' '
+				embeds:  [
+					discord.Embed{}
+						.set_description(h.app.i18n.get(bot_language, 'error', if !user_in_voice {
+							'no_in_voice'
+						} else {
+							'no_same_voice'
+						}))
+						.set_color(h.app.configs.bot.embed_color) or {
+						h.app.log_error('${err}')
+						return
+					},
+				]
+			}) or {
+				h.app.log_error('${err}')
+				return
+			}
+			return
+		}
+	}
+
 	if context.AccessableBy.manager in command.accessableby && discord.has_permission(user_permission, discord.PermissionFlagsBits.manage_guild, true) {
 		interaction.reply(discord.CreateMessageParams{
 			content: ' '
@@ -118,7 +154,7 @@ pub fn (mut h GuildEventHandler) on_interaction_create(interaction discord.Inter
 	is_owner := user_id == h.app.configs.bot.owner_id
 	is_admin := is_owner || user_id in h.app.configs.bot.admin
 	is_premium := is_admin || quick.check_user_premium(mut h.app, user_id)
-	is_guild_premium := is_premium || quick.check_guild_premium(mut h.app, interaction.guild_id or { '' })
+	is_guild_premium := is_premium || quick.check_guild_premium(mut h.app, interaction.guild_id)
 	is_both_user_and_guild :=
 		(context.AccessableBy.guild_premium in command.accessableby)
 			&& (context.AccessableBy.premium in command.accessableby)
@@ -215,7 +251,7 @@ pub fn (mut h GuildEventHandler) on_interaction_create(interaction discord.Inter
 		return
 	}
 
-	h.app.log_info('[Command | Interaction] [${command_name}] used by ${username} from ${interaction.guild_id or { 'unknown' }}')
+	h.app.log_info('[Command | Interaction] [${command_name}] used by ${username} from ${interaction.guild_id}')
 
 	command.execute(mut h.app, mut invocation) or {
 		h.app.log_error('Failed to execute command: ${command.name.join('-')}')

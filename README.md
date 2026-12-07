@@ -73,3 +73,4 @@ The `libs/` directory contains standalone libraries, each governed by its own re
 - `libs/i18n/` — See [libs/i18n/LICENSE](./libs/i18n/LICENSE)
 - `libs/pretty_ms/` — See [libs/pretty_ms/LICENSE](./libs/pretty_ms/LICENSE)
 - `libs/lru_cache/` — See [libs/lru_cache/LICENSE](./libs/lru_cache/LICENSE)
+- `libs/ratelimits/` — See [libs/ratelimits/LICENSE.md](./libs/ratelimits/LICENSE.md)

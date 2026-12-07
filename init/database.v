@@ -56,6 +56,6 @@ fn (mut this Database) setup_tables() ! {
 	this.setup_table[models.Playlist]('playlist')!
 	this.setup_table[models.Prefix]('prefix')!
 	this.setup_table[models.UserPremium]('user_premium')!
-	this.setup_table[models.Setup]('setup')!
+	this.setup_table[models.InteractiveMusic]('interactive_music')!
 	this.setup_table[models.SongNoti]('song_noti')!
 }

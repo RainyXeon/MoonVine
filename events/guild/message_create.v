@@ -89,7 +89,39 @@ pub fn (mut h GuildEventHandler) on_message_create(msg discord.Message) {
 		return
 	}
 
+	// INFO: Check ratelimit
+	ratelimit := h.app.commands.ratelimit.acquire('${msg.author.id}:${command.name.join('-')}')
+	if ratelimit.limited {
+		ratelimit_reply(mut h.app, msg, guild_id, ratelimit, bot_language)
+		return
+	}
+
 	// INFO: Check avalibility
+	if command.same_voice_check {
+		user_in_voice, user_same_voice := check_user_voice(mut h.app.client, guild_id, msg.author.id)
+		if !(user_in_voice && user_same_voice) {
+			msg.reply(discord.CreateMessageParams{
+				content: ' '
+				embeds:  [
+					discord.Embed{}
+						.set_description(h.app.i18n.get(bot_language, 'error', if !user_in_voice {
+							'no_in_voice'
+						} else {
+							'no_same_voice'
+						}))
+						.set_color(h.app.configs.bot.embed_color) or {
+						h.app.log_error('${err}')
+						return
+					},
+				]
+			}) or {
+				h.app.log_error('${err}')
+				return
+			}
+			return
+		}
+	}
+
 	if context.AccessableBy.manager in command.accessableby && discord.has_permission(user_permission, discord.PermissionFlagsBits.manage_guild, true) {
 		msg.reply(discord.CreateMessageParams{
 			content: ' '
@@ -211,41 +243,4 @@ pub fn (mut h GuildEventHandler) on_message_create(msg discord.Message) {
 		h.app.log_error('${err}')
 		return
 	}
-}
-
-struct ParsedCommand {
-	cmd  string
-	args []string
-}
-
-fn parse_prefix_command(content string, bot_id string, pfx string) ?ParsedCommand {
-	mention_plain := '<@${bot_id}>'
-	mention_nick := '<@!${bot_id}>'
-
-	mut rest := ''
-	if content.starts_with(mention_plain) {
-		rest = content[mention_plain.len..]
-	} else if content.starts_with(mention_nick) {
-		rest = content[mention_nick.len..]
-	} else if content.len >= pfx.len && content[..pfx.len].to_lower() == pfx.to_lower() {
-		rest = content[pfx.len..]
-	} else {
-		return none
-	}
-
-	mut parts := rest.trim_space().fields()
-	if parts.len == 0 {
-		return none
-	}
-
-	cmd := parts[0].to_lower()
-	args := if parts.len > 1 { parts[1..] } else { []string{} }
-	return ParsedCommand{
-		cmd:  cmd
-		args: args
-	}
-}
-
-fn database_not_running(mut app context.App) {
-	app.log_warn('The database is not yet connected so this event will temporarily not execute. Please try again later!')
 }
