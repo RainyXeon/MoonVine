@@ -32,7 +32,7 @@ fn dev_execute(mut app context.App, mut invocation context.CommandInvocation) !b
 
 	row := discord.action_row([
 		discord.link_button('Github (RainyXeon)', 'https://github.com/RainyXeon')
-		discord.link_button('Support Server', 'https://discord.gg/xff4e2WvVy'),
+		discord.link_button('Support Server', 'https://discord.gg/xff4e2WvVy')
 	])
 
 	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed], components: [row] })!

@@ -12,6 +12,26 @@ pub mut:
 	mutex       sync.RwMutex
 }
 
+pub fn (mut c Cache[K, V]) len() int {
+	c.mutex.rlock()
+	defer {
+		c.mutex.runlock()
+	}
+	return c.data.len
+}
+
+pub fn (mut c Cache[K, V]) reduce[U](initial U, callback fn (acc U, key K, val V) U) U {
+	c.mutex.rlock()
+	defer {
+		c.mutex.runlock()
+	}
+	mut acc := initial
+	for k, v in c.data {
+		acc = callback(acc, k, v)
+	}
+	return acc
+}
+
 pub fn (mut c Cache[K, V]) get(key K) ?V {
 	c.mutex.@lock()
 	defer {

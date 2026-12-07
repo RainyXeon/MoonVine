@@ -1,7 +1,8 @@
 Module {
 	name: 'MoonVine'
 	description: 'A rewrite from scratch challenge for my iconic discord music bot ByteBlaze'
-	version: '0.0.0'
+	version: '0.0.1-experimental'
 	license: 'Apache-2.0'
+	codename: 'Lychee'
 	dependencies: []
 }

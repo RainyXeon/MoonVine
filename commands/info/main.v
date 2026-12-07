@@ -9,5 +9,6 @@ pub fn initialize(mut app context.App) {
 	app.add_command(new_invite_command())
 	app.add_command(new_uptime_command())
 	app.add_command(new_help_command())
+	app.add_command(new_info_command())
 	app.commands.categories << 'Info'
 }
