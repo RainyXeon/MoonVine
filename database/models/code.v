@@ -70,3 +70,10 @@ pub fn (this CodeRepo) get(target_code string) !Code {
 	}
 	return rows[0]
 }
+
+// Delete a single Code by code
+pub fn (this CodeRepo) delete(target_code string) ! {
+	sql this.conn {
+		delete from Code where code == target_code
+	}!
+}

@@ -31,12 +31,20 @@ pub:
 	delete_msg_timeout int = 3000
 }
 
+pub struct LogChannel {
+pub:
+	premium_log string
+	guild_log   string
+	global_log  string
+}
+
 pub struct Config {
 pub:
 	bot             BotConfig
 	database        db.DbConfig
 	message_content MessageContent
 	utils           Utils
+	log_channel     LogChannel
 }
 
 const default_config_yaml = "bot:
@@ -59,6 +67,11 @@ message_content:
 
 utils:
 	delete_msg_timeout: 3000
+
+log_channel:
+	premium_log: ''
+	guild_log: ''
+	global_log: ''
 "
 
 pub fn reader() !Config {

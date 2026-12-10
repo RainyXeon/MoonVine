@@ -30,7 +30,7 @@ pub mut:
 	language       lru_cache.Cache[string, string] = lru_cache.Cache[string, string]{}
 	songnoti       lru_cache.Cache[string, bool]   = lru_cache.Cache[string, bool]{}
 	guild_premium  lru_cache.Cache[string, bool]   = lru_cache.Cache[string, bool]{}
-	premium        lru_cache.Cache[string, bool]   = lru_cache.Cache[string, bool]{}
+	user_premium   lru_cache.Cache[string, bool]   = lru_cache.Cache[string, bool]{}
 	blacklist      lru_cache.Cache[string, bool]   = lru_cache.Cache[string, bool]{}
 	user_blacklist lru_cache.Cache[string, bool]   = lru_cache.Cache[string, bool]{}
 }

@@ -15,7 +15,7 @@ pub fn main() {
 
 	// INFO: Setting up config data
 	config_data := configs.reader() or {
-		eprintln('app.yml is missing')
+		eprintln('${err}')
 		return
 	}
 

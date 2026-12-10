@@ -6,7 +6,7 @@ fn get_command_premium_translation() (string, i18n.TranslationData) {
 	return 'command.premium', {
 		// INFO: คำสั่งสร้าง!
 		'gen_author':               'สร้างโค้ดพรีเมี่ยม'
-		'gen_desc':                 '`🔑` | **สร้างโค้ดสำเร็จ** `[{0}]`\n```{1}```\n`💰` | **แผน:** `{2}`\n`📅` | **หมดอายุวันที่:** {3}'
+		'gen_desc':                 '`🔑` | **สร้างโค้ดสำเร็จ** `[{0}]`\n```\n{1}\n```\n`💰` | **แผน:** `{2}`\n`📅` | **หมดอายุวันที่:** {3}'
 		'gen_footer':               'ใช้ • {0}redeem <code> เพื่อเปิดใช้พรีเมี่ยม'
 		// INFO: คำสั่งโปรไฟล์!
 		'profile_author':           'โปรไฟล์พรีเมี่ยม'

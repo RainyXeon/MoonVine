@@ -116,6 +116,10 @@ pub fn (ch &Channel) is_dm() bool {
 	return ch.channel_type in [1, 3]
 }
 
+pub fn (ch &Channel) is_text_based() bool {
+	return ch.channel_type in [0, 1, 2, 3, 5, 10, 11, 12, 13]
+}
+
 pub struct ThreadMetadata {
 pub:
 	archived              bool

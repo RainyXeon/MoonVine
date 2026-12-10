@@ -6,7 +6,7 @@ fn get_command_premium_translation() (string, i18n.TranslationData) {
 	return 'command.premium', {
 		// INFO: Comando Generate!
 		'gen_author':               'Generate Premium Code'
-		'gen_desc':                 '`🔑` | **Code Created Successfully** `[{0}]`\n```{1}```\n`💰` | **Plan:** ***{2}***\n`📅` | **Expires At:** {3}'
+		'gen_desc':                 '`🔑` | **Code Created Successfully** `[{0}]`\n```\n{1}\n```\n`💰` | **Plan:** ***{2}***\n`📅` | **Expires At:** {3}'
 		'gen_footer':               'Use • {0}redeem <code> to activate premium'
 		'gen_success':              '`🔑` | Successfully generate redeem code, please check your DM'
 		'gen_failed':               '`❌` | Generate redeem code failed, please check if your DM opened'

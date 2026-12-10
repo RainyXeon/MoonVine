@@ -25,7 +25,7 @@ pub fn get_guild_prefix(mut app context.App, guild_id string) string {
 }
 
 pub fn check_user_premium(mut app context.App, user_id string) bool {
-	if app.cache.premium.get(user_id) != none {
+	if app.cache.user_premium.get(user_id) != none {
 		return true
 	}
 

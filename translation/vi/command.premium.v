@@ -6,7 +6,7 @@ fn get_command_premium_translation() (string, i18n.TranslationData) {
 	return 'command.premium', {
 		// INFO: Lệnh Tạo!
 		'gen_author':               'Tạo Mã Premium'
-		'gen_desc':                 '`🔑` | **Tạo mã thành công** `[{0}]`\n```{1}```\n`💰` | **Gói:** `{2}`\n`📅` | **Hết hạn vào ngày:** {3}'
+		'gen_desc':                 '`🔑` | **Tạo mã thành công** `[{0}]`\n```\n{1}\n```\n`💰` | **Gói:** `{2}`\n`📅` | **Hết hạn vào ngày:** {3}'
 		'gen_footer':               'Sử dụng • {0}redeem <code> để kích hoạt Premium'
 		// INFO: Lệnh Hồ sơ!
 		'profile_author':           'Hồ sơ Premium'

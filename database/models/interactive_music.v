@@ -31,18 +31,18 @@ pub fn (this InteractiveMusicRepo) create_table() ! {
 pub fn (this InteractiveMusicRepo) create_indexes() ! {
 	this.ensure_indexes([
 		IndexDefinition{
-			name:    'idx_setup_channel_id'
-			table:   'setup'
+			name:    'idx_interactive_music_channel_id'
+			table:   'interactive_music'
 			columns: ['channel_id']
 		},
 		IndexDefinition{
-			name:    'idx_setup_voice_id'
-			table:   'setup'
+			name:    'idx_interactive_music_voice_id'
+			table:   'interactive_music'
 			columns: ['voice_id']
 		},
 		IndexDefinition{
-			name:    'idx_setup_enable'
-			table:   'setup'
+			name:    'idx_interactive_music_enable'
+			table:   'interactive_music'
 			columns: ['enable']
 		},
 	])!

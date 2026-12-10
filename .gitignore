@@ -21,6 +21,8 @@ bin/
 
 # Web assets and local databases
 *.db
+*.db-shm
+*.db-wal
 *.js
 
 # Modules installed with `v install --local` land beside this file, one

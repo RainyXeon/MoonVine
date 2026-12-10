@@ -33,6 +33,7 @@ pub fn connect(cfg DbConfig) !Database {
 	match cfg.driver {
 		'sqlite' {
 			mut db := sqlite.connect(cfg.dbname)!
+			configure_sqlite(mut db)!
 			return Database{
 				conn:  db
 				close: fn [mut db] () ! {
@@ -80,6 +81,15 @@ pub fn connect(cfg DbConfig) !Database {
 			}
 		}
 	}
+}
+
+fn configure_sqlite(mut db sqlite.DB) ! {
+	// Enable Write-Ahead Logging for concurrent reads + writes
+	db.exec('PRAGMA journal_mode = WAL;')!
+	// Wait up to 5 seconds instead of immediately failing if the DB is briefly busy
+	db.exec('PRAGMA busy_timeout = 5000;')!
+	// Recommended performance/safety balance when using WAL mode
+	db.exec('PRAGMA synchronous = NORMAL;')!
 }
 
 pub fn (mut db Database) ping() ! {

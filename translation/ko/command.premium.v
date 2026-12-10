@@ -6,7 +6,7 @@ fn get_command_premium_translation() (string, i18n.TranslationData) {
 	return 'command.premium', {
 		// INFO: Generate command!
 		'gen_author':               '프리미엄 키 생성!'
-		'gen_desc':                 '`🔑` | **생성됨!** `[{0}]`\n```{1}```\n`💰` | **플랜:** `{2}`\n`📅` | **사용기한:** {3}'
+		'gen_desc':                 '`🔑` | **생성됨!** `[{0}]`\n```\n{1}\n```\n`💰` | **플랜:** `{2}`\n`📅` | **사용기한:** {3}'
 		'gen_footer':               '프리미엄 코드 사용법 • {0}redeem <code>'
 		// INFO: Profile command!
 		'profile_author':           '프리미엄 프로필'

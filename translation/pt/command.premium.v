@@ -6,7 +6,7 @@ fn get_command_premium_translation() (string, i18n.TranslationData) {
 	return 'command.premium', {
 		// INFO: Comando de gerar!
 		'gen_author':               'Gerar código premium'
-		'gen_desc':                 '`🔑` | **Código gerado com sucesso** `[{0}]`\n```{1}```\n`💰` | **Plano:** `{2}`\n`📅` | **Expira em:** {3}'
+		'gen_desc':                 '`🔑` | **Código gerado com sucesso** `[{0}]`\n```\n{1}\n```\n`💰` | **Plano:** `{2}`\n`📅` | **Expira em:** {3}'
 		'gen_footer':               'Use • {0}redeem <code> para ativar o premium'
 		// INFO: Comando de perfil!
 		'profile_author':           'Perfil premium'

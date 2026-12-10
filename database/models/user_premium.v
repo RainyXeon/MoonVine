@@ -6,7 +6,6 @@ import orm
 pub struct UserPremium {
 pub mut:
 	user_id     string @[primary; sql_type: 'VARCHAR(191)']
-	username    string @[attribute]
 	redeemed_at i64    @[attribute]
 	expires_at  i64    @[attribute] // Store Unix timestamp in ms/s, or -1 for 'lifetime'
 	plan        string @[attribute; sql_type: 'VARCHAR(191)']
@@ -30,13 +29,13 @@ pub fn (this UserPremiumRepo) create_table() ! {
 pub fn (this UserPremiumRepo) create_indexes() ! {
 	this.ensure_indexes([
 		IndexDefinition{
-			name:    'idx_premium_expires_at'
-			table:   'premium'
+			name:    'idx_user_premium_expires_at'
+			table:   'user_premium'
 			columns: ['expires_at']
 		},
 		IndexDefinition{
-			name:    'idx_premium_plan'
-			table:   'premium'
+			name:    'idx_user_premium_plan'
+			table:   'user_premium'
 			columns: ['plan']
 		},
 	])!
@@ -51,7 +50,6 @@ pub fn (this UserPremiumRepo) set(data UserPremium) ! {
 	if existing.len > 0 {
 		sql this.conn {
 			update UserPremium set
-				username = data.username,
 				redeemed_at = data.redeemed_at,
 				expires_at = data.expires_at,
 				plan = data.plan
@@ -92,4 +90,11 @@ pub fn (this UserPremiumRepo) delete_all() ! {
 // Helper to check if the user premium never expires
 pub fn (p UserPremium) is_lifetime() bool {
 	return p.expires_at < 0
+}
+
+// Add to UserPremiumRepo in models
+pub fn (this UserPremiumRepo) delete_expired(now i64) ! {
+	sql this.conn {
+		delete from UserPremium where expires_at >= 0 && expires_at <= now
+	}!
 }
