@@ -4,8 +4,7 @@ import context
 import libs.discord
 import database.models
 import time
-
-pub type GlobalPremium = models.UserPremium | models.GuildPremium
+import utils
 
 pub fn new_redeem_command() (string, context.Command) {
 	mut command := context.Command{
@@ -137,6 +136,7 @@ fn redeem_execute(mut app context.App, mut invocation context.CommandInvocation)
 			return err
 		}
 		app.db.mutex.unlock()
+		app.cache.guild_premium.set(guild_id, true)
 
 		embed := build_redeem_success_embed(app, invocation.language, bot_id, bot_avatar, premium)!
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
@@ -155,6 +155,7 @@ fn redeem_execute(mut app context.App, mut invocation context.CommandInvocation)
 			return err
 		}
 		app.db.mutex.unlock()
+		app.cache.user_premium.set(invocation.user.id, true)
 
 		embed := build_redeem_success_embed(app, invocation.language, bot_id, bot_avatar, premium)!
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
@@ -251,7 +252,7 @@ fn send_guild_redeem_log(mut app context.App, mut invocation context.CommandInvo
 	embed := generate_embed(mut app, invocation.language, GenerateEmbedParams{
 		name:        if guild.name.len == 0 { 'unknown' } else { guild.name }
 		id:          invocation.guild_id or { 'unknown' }
-		created_at:  time.now().unix_milli()
+		created_at:  utils.snowflake_timestamp_ms(invocation.guild_id or { '' })
 		expires_at:  premium.expires_at
 		redeemed_at: premium.redeemed_at
 		plan:        premium.plan
@@ -272,7 +273,7 @@ fn send_user_redeem_log(mut app context.App, mut invocation context.CommandInvoc
 	embed := generate_embed(mut app, invocation.language, GenerateEmbedParams{
 		name:             invocation.user.username
 		id:               invocation.user.id
-		created_at:       time.now().unix_milli()
+		created_at:       utils.snowflake_timestamp_ms(invocation.user.id)
 		expires_at:       premium.expires_at
 		redeemed_at:      premium.redeemed_at
 		plan:             premium.plan

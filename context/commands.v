@@ -1,6 +1,7 @@
 module context
 
 import libs.discord
+import utils
 
 pub enum AccessableBy {
 	member
@@ -136,7 +137,7 @@ pub fn CommandInvocation.from_interaction(
 		member:      ix.member
 		interaction: true
 		channel_id:  ix.channel_id or { '' }
-		created_at:  snowflake_timestamp_ms(ix.id)
+		created_at:  utils.snowflake_timestamp_ms(ix.id)
 		attachments: attachments
 		mode_lang:   resolve_mode_lang(app, lang)
 	}
@@ -160,7 +161,7 @@ pub fn CommandInvocation.from_message(
 		guild_id:    msg.guild_id
 		member:      none
 		channel_id:  msg.channel_id
-		created_at:  snowflake_timestamp_ms(msg.id)
+		created_at:  utils.snowflake_timestamp_ms(msg.id)
 		attachments: msg.attachments.clone()
 	}
 }
@@ -298,8 +299,4 @@ fn parse_snowflake_mention(input string, prefix string, suffix string, allow_ban
 
 pub fn (mut c CommandInvocation) add_attachments(items []discord.Attachment) {
 	c.attachments << items
-}
-
-fn snowflake_timestamp_ms(id string) i64 {
-	return i64((id.u64() >> 22) + 1420070400000)
 }
