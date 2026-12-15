@@ -8,6 +8,7 @@ import time
 import libs.i18n
 import database
 import libs.ratelimits
+import database.models
 
 @[heap]
 pub struct App {
@@ -26,13 +27,13 @@ pub mut:
 
 pub struct AppCache {
 pub mut:
-	prefix         lru_cache.Cache[string, string] = lru_cache.Cache[string, string]{}
-	language       lru_cache.Cache[string, string] = lru_cache.Cache[string, string]{}
-	songnoti       lru_cache.Cache[string, bool]   = lru_cache.Cache[string, bool]{}
-	guild_premium  lru_cache.Cache[string, bool]   = lru_cache.Cache[string, bool]{}
-	user_premium   lru_cache.Cache[string, bool]   = lru_cache.Cache[string, bool]{}
-	blacklist      lru_cache.Cache[string, bool]   = lru_cache.Cache[string, bool]{}
-	user_blacklist lru_cache.Cache[string, bool]   = lru_cache.Cache[string, bool]{}
+	prefix         lru_cache.Cache[string, string]              = lru_cache.Cache[string, string]{}
+	language       lru_cache.Cache[string, string]              = lru_cache.Cache[string, string]{}
+	songnoti       lru_cache.Cache[string, bool]                = lru_cache.Cache[string, bool]{}
+	guild_premium  lru_cache.Cache[string, models.GuildPremium] = lru_cache.Cache[string, models.GuildPremium]{}
+	user_premium   lru_cache.Cache[string, models.UserPremium]  = lru_cache.Cache[string, models.UserPremium]{}
+	blacklist      lru_cache.Cache[string, bool]                = lru_cache.Cache[string, bool]{}
+	user_blacklist lru_cache.Cache[string, bool]                = lru_cache.Cache[string, bool]{}
 }
 
 pub struct AppCommand {

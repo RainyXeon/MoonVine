@@ -136,7 +136,7 @@ fn redeem_execute(mut app context.App, mut invocation context.CommandInvocation)
 			return err
 		}
 		app.db.mutex.unlock()
-		app.cache.guild_premium.set(guild_id, true)
+		app.cache.guild_premium.set(guild_id, data)
 
 		embed := build_redeem_success_embed(app, invocation.language, bot_id, bot_avatar, premium)!
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
@@ -155,7 +155,7 @@ fn redeem_execute(mut app context.App, mut invocation context.CommandInvocation)
 			return err
 		}
 		app.db.mutex.unlock()
-		app.cache.user_premium.set(invocation.user.id, true)
+		app.cache.user_premium.set(invocation.user.id, data)
 
 		embed := build_redeem_success_embed(app, invocation.language, bot_id, bot_avatar, premium)!
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!

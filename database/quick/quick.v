@@ -33,6 +33,7 @@ pub fn check_user_premium(mut app context.App, user_id string) bool {
 	row := models.new_user_premium_model(app.db.conn).get(user_id) or { models.UserPremium{} }
 	app.db.mutex.unlock()
 	if row.user_id.len != 0 {
+		app.cache.user_premium.set(user_id, row)
 		return true
 	}
 
@@ -49,6 +50,7 @@ pub fn check_guild_premium(mut app context.App, guild_id string) bool {
 	app.db.mutex.unlock()
 
 	if row.guild_id.len != 0 {
+		app.cache.guild_premium.set(guild_id, row)
 		return true
 	}
 
@@ -98,4 +100,30 @@ pub fn get_guild_language(mut app context.App, guild_id string) string {
 	app.cache.language.set(guild_id, resolved)
 
 	return resolved
+}
+
+pub fn get_user_premium(mut app context.App, user_id string) !models.UserPremium {
+	if user := app.cache.user_premium.get(user_id) {
+		return user
+	}
+
+	app.db.mutex.@lock()
+	row := models.new_user_premium_model(app.db.conn).get(user_id)!
+	app.db.mutex.unlock()
+
+	app.cache.user_premium.set(user_id, row)
+	return row
+}
+
+pub fn get_guild_premium(mut app context.App, guild_id string) !models.GuildPremium {
+	if guild := app.cache.guild_premium.get(guild_id) {
+		return guild
+	}
+
+	app.db.mutex.@lock()
+	row := models.new_guild_premium_model(app.db.conn).get(guild_id)!
+	app.db.mutex.unlock()
+
+	app.cache.guild_premium.set(guild_id, row)
+	return row
 }
