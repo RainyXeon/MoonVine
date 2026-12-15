@@ -20,11 +20,16 @@ pub fn new_guild_blacklist_model(conn orm.Connection) GuildBlacklistRepo {
 
 // Add a guild to the blacklist (inserts row if not already present)
 pub fn (this GuildBlacklistRepo) add(target_guild_id string) ! {
-	existing := sql this.conn {
+	mut existing := sql this.conn {
 		select from GuildBlacklist where guild_id == target_guild_id limit 1
 	}!
+	has_existing := existing.len > 0
+	for mut row in existing {
+		unsafe { row.free() }
+	}
+	unsafe { free_rows_buffer(existing) }
 
-	if existing.len == 0 {
+	if !has_existing {
 		data := GuildBlacklist{
 			guild_id: target_guild_id
 		}
@@ -52,8 +57,19 @@ pub fn (bl GuildBlacklistRepo) set(target_guild_id string, is_blacklisted bool) 
 
 // Check if a guild is blacklisted
 pub fn (this GuildBlacklistRepo) is_blacklisted(target_guild_id string) !bool {
-	rows := sql this.conn {
+	mut rows := sql this.conn {
 		select from GuildBlacklist where guild_id == target_guild_id limit 1
 	}!
-	return rows.len > 0
+	found := rows.len > 0
+	for mut row in rows {
+		unsafe { row.free() }
+	}
+	unsafe { free_rows_buffer(rows) }
+	return found
+}
+
+// free releases heap-allocated strings owned by GuildBlacklist.
+@[unsafe]
+pub fn (mut g GuildBlacklist) free() {
+	unsafe { g.guild_id.free() }
 }

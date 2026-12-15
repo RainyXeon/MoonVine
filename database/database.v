@@ -107,3 +107,24 @@ pub fn resolve_string_driver(driver_name string) database.DbDriver {
 		else { database.DbDriver.sqlite }
 	}
 }
+
+// free releases heap-allocated strings owned by DbConfig.
+@[unsafe]
+pub fn (mut c DbConfig) free() {
+	unsafe {
+		c.driver.free()
+		c.host.free()
+		c.user.free()
+		c.password.free()
+		c.dbname.free()
+	}
+}
+
+// free closes the underlying database connection if open.
+@[unsafe]
+pub fn (mut db Database) free() {
+	if db.close != unsafe { nil } {
+		db.close() or {}
+		db.close = unsafe { nil }
+	}
+}

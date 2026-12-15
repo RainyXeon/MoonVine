@@ -18,10 +18,16 @@ struct LocaleEntry {
 }
 
 pub struct Localization {
+mut:
 	entries          []LocaleEntry
 	mask             u64
 	locales          []string
 	default_language string
+}
+
+@[inline]
+fn own_or_literal(s string) string {
+	return if s.is_lit == 1 { s } else { s.clone() }
 }
 
 // new_localization builds a flat open-addressed lookup table and pre-parses
@@ -30,7 +36,7 @@ pub fn new_localization(default_language ?string, data TranslationLanguage) Loca
 	mut total_keys := 0
 	mut locales := []string{cap: data.len}
 	for lang, categories in data {
-		locales << lang
+		locales << own_or_literal(lang)
 		for _, keys in categories {
 			total_keys += keys.len
 		}
@@ -53,16 +59,17 @@ pub fn new_localization(default_language ?string, data TranslationLanguage) Loca
 				for entries[idx].hash != 0 {
 					if entries[idx].hash == h && entries[idx].lang == lang
 						&& entries[idx].category == category && entries[idx].key == key {
+						unsafe { free_locale_entry(mut entries[idx]) }
 						break
 					}
 					idx = int((u64(idx) + 1) & mask)
 				}
 				entries[idx] = LocaleEntry{
 					hash:             h
-					lang:             lang
-					category:         category
-					key:              key
-					raw:              raw
+					lang:             own_or_literal(lang)
+					category:         own_or_literal(category)
+					key:              own_or_literal(key)
+					raw:              own_or_literal(raw)
 					parts:            parts
 					has_placeholders: has_placeholders
 				}
@@ -70,11 +77,42 @@ pub fn new_localization(default_language ?string, data TranslationLanguage) Loca
 		}
 	}
 
+	default_lang := default_language or { 'en' }
 	return Localization{
 		entries:          entries
 		mask:             mask
 		locales:          locales
-		default_language: default_language or { 'en' }
+		default_language: own_or_literal(default_lang)
+	}
+}
+
+@[unsafe]
+fn free_locale_entry(mut entry LocaleEntry) {
+	unsafe {
+		entry.lang.free()
+		entry.category.free()
+		entry.key.free()
+		entry.raw.free()
+		for mut part in entry.parts {
+			part.text.free()
+		}
+		(&array(&entry.parts)).free()
+	}
+}
+
+// free releases all lookup entries, parsed template parts, and locale tables.
+@[unsafe]
+pub fn (mut l Localization) free() {
+	unsafe {
+		for mut entry in l.entries {
+			if entry.hash == 0 {
+				continue
+			}
+			free_locale_entry(mut entry)
+		}
+		(&array(&l.entries)).free()
+		l.locales.free()
+		l.default_language.free()
 	}
 }
 
@@ -83,6 +121,16 @@ pub fn (this &Localization) get(lang string, category string, key string, args .
 	entry := &this.entries[slot]
 	if args.len == 0 || !entry.has_placeholders {
 		return entry.raw
+	}
+	return format_entry(entry, args)
+}
+
+// get_owned behaves like `get` but always returns a caller-owned string safe to `.free()`.
+pub fn (this &Localization) get_owned(lang string, category string, key string, args ...string) string {
+	slot := this.find_slot(lang, category, key) or { return key.clone() }
+	entry := &this.entries[slot]
+	if args.len == 0 || !entry.has_placeholders {
+		return entry.raw.clone()
 	}
 	return format_entry(entry, args)
 }
@@ -99,7 +147,11 @@ pub fn (this &Localization) has_locale(lang string) bool {
 
 @[inline]
 pub fn (this &Localization) get_locales() []string {
-	return this.locales.clone()
+	mut res := []string{cap: this.locales.len}
+	for locale in this.locales {
+		res << own_or_literal(locale)
+	}
+	return res
 }
 
 @[inline]
@@ -148,7 +200,9 @@ fn format_entry(entry &LocaleEntry, args []string) string {
 			sb.write_string(part.text)
 		}
 	}
-	return sb.str()
+	res := sb.str()
+	unsafe { sb.free() }
+	return res
 }
 
 @[inline]

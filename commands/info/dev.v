@@ -30,11 +30,24 @@ fn dev_execute(mut app context.App, mut invocation context.CommandInvocation) !b
 		.set_footer(text: app.i18n.get(invocation.language, 'command.info', 'dev_foot'))
 		.set_color(app.configs.bot.embed_color)!
 
-	row := discord.action_row([
-		discord.link_button('Github (RainyXeon)', 'https://github.com/RainyXeon')
-		discord.link_button('Support Server', 'https://discord.gg/xff4e2WvVy')
-	])
+	mut buttons := [
+		discord.link_button('Github (RainyXeon)', 'https://github.com/RainyXeon'),
+		discord.link_button('Support Server', 'https://discord.gg/xff4e2WvVy'),
+	]
+	row := discord.action_row(buttons)
+	mut embeds := [embed]
+	mut components := [row]
+	defer {
+		unsafe {
+			(&array(&buttons)).free()
+			if rc := row.components {
+				(&array(&rc)).free()
+			}
+			(&array(&embeds)).free()
+			(&array(&components)).free()
+		}
+	}
 
-	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed], components: [row] })!
+	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: embeds, components: components })!
 	return true
 }

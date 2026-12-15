@@ -86,3 +86,21 @@ pub fn reader() !Config {
 
 	return yaml.decode_file[Config](path)
 }
+
+// free releases heap-allocated strings and arrays owned by Config.
+@[unsafe]
+pub fn (mut c Config) free() {
+	unsafe {
+		c.bot.token.free()
+		c.bot.embed_color.free()
+		c.bot.owner_id.free()
+		mut admins := c.bot.admin
+		admins.free()
+		c.bot.language.free()
+		c.database.free()
+		c.message_content.commands.prefix.free()
+		c.log_channel.premium_log.free()
+		c.log_channel.guild_log.free()
+		c.log_channel.global_log.free()
+	}
+}

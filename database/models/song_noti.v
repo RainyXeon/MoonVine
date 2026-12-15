@@ -20,11 +20,16 @@ pub fn new_song_noti_model(conn orm.Connection) SongNotiRepo {
 
 // Enable song notifications for a guild (inserts row if not already present)
 pub fn (this SongNotiRepo) enable(target_guild_id string) ! {
-	existing := sql this.conn {
+	mut existing := sql this.conn {
 		select from SongNoti where guild_id == target_guild_id limit 1
 	}!
+	has_existing := existing.len > 0
+	for mut row in existing {
+		unsafe { row.free() }
+	}
+	unsafe { free_rows_buffer(existing) }
 
-	if existing.len == 0 {
+	if !has_existing {
 		data := SongNoti{
 			guild_id: target_guild_id
 		}
@@ -52,8 +57,19 @@ pub fn (sn SongNotiRepo) set(target_guild_id string, enabled bool) ! {
 
 // Check if song notifications are enabled for a guild
 pub fn (this SongNotiRepo) is_enabled(target_guild_id string) !bool {
-	rows := sql this.conn {
+	mut rows := sql this.conn {
 		select from SongNoti where guild_id == target_guild_id limit 1
 	}!
-	return rows.len > 0
+	found := rows.len > 0
+	for mut row in rows {
+		unsafe { row.free() }
+	}
+	unsafe { free_rows_buffer(rows) }
+	return found
+}
+
+// free releases heap-allocated strings owned by SongNoti.
+@[unsafe]
+pub fn (mut s SongNoti) free() {
+	unsafe { s.guild_id.free() }
 }

@@ -28,14 +28,34 @@ pub fn ensure_indexes(conn orm.Connection, indexes []IndexDefinition) ! {
 		}
 		cols := idx.columns.join(', ')
 		query := 'CREATE INDEX ${idx.name} ON ${idx.table} (${cols})'
+		unsafe { cols.free() }
 		db_conn.execute(query) or {
 			msg := err.msg().to_lower()
-			if msg.contains('already exists') || msg.contains('duplicate key name') {
+			already := msg.contains('already exists') || msg.contains('duplicate key name')
+			unsafe {
+				msg.free()
+				query.free()
+			}
+			if already {
 				continue
 			}
 			return err
 		}
+		unsafe { query.free() }
 	}
+}
+
+@[unsafe]
+fn free_index_definitions(mut defs []IndexDefinition) {
+	for mut d in defs {
+		unsafe { (&array(&d.columns)).free() }
+	}
+	unsafe { (&array(&defs)).free() }
+}
+
+@[unsafe]
+fn free_rows_buffer[T](rows []T) {
+	unsafe { (&array(&rows)).free() }
 }
 
 pub fn (r Repo[T]) ensure_indexes(indexes []IndexDefinition) ! {
@@ -59,9 +79,12 @@ pub fn (r Repo[T]) get(id string) !T {
 		select from T where guild_id == id limit 1
 	}!
 	if rows.len == 0 {
+		unsafe { free_rows_buffer(rows) }
 		return error('${typeof[T]().name} not found for guild ${id}')
 	}
-	return rows[0]
+	res := rows[0]
+	unsafe { free_rows_buffer(rows) }
+	return res
 }
 
 pub fn (r Repo[T]) all() ![]T {

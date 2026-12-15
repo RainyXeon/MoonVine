@@ -95,7 +95,10 @@ fn info_execute(mut app context.App, mut invocation context.CommandInvocation) !
 	total_ram_mb := f64(runtime.total_memory() or { 0 }) / (1024.0 * 1024.0)
 	cpu_percent := get_cpu_usage_percent()
 
-	manifest := vmod.decode(@VMOD_FILE) or { vmod.Manifest{} }
+	mut manifest := vmod.decode(@VMOD_FILE) or { vmod.Manifest{} }
+	defer {
+		unsafe { free_vmod_manifest(mut manifest) }
+	}
 	codename := (manifest.unknown['codename'] or { ['N/A'] })[0]
 	total_pkgs := manifest.dependencies.len + manifest.catalog.len
 	bot_id, bot_username, bot_avatar := if bot := app.client.users.me.get_cached() {
@@ -108,7 +111,7 @@ fn info_execute(mut app context.App, mut invocation context.CommandInvocation) !
 		return acc + guild.member_count
 	})
 
-	bot_info := '
+	raw_info := '
 		```
 		Codename          | ${codename}
 		Bot Version       | ${manifest.version}
@@ -125,16 +128,59 @@ fn info_execute(mut app context.App, mut invocation context.CommandInvocation) !
 		User Count        | ${total_members}
 		Total Packages    | ${total_pkgs}
 		```
-	'.trim_indent()
+	'
+	bot_info := raw_info.trim_indent()
+	avatar_url := discord.display_avatar_url(bot_id, bot_avatar)
+	mut fields := [discord.EmbedField{
+		name:  'Bot Info'
+		value: bot_info
+	}]
+	defer {
+		unsafe {
+			raw_info.free()
+			bot_info.free()
+			avatar_url.free()
+			(&array(&fields)).free()
+		}
+	}
 
 	embed := discord.Embed{}
 		.set_author(discord.EmbedAuthorParams{
 			name:     bot_username
-			icon_url: discord.display_avatar_url(bot_id, bot_avatar)
+			icon_url: avatar_url
 		})
-		.set_fields([discord.EmbedField{ name: 'Bot Info', value: bot_info }])
+		.set_fields(fields)
 		.set_color(app.configs.bot.embed_color)!
 
-	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
+	mut embeds := [embed]
+	defer {
+		unsafe { (&array(&embeds)).free() }
+	}
+	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: embeds })!
 	return true
+}
+
+@[unsafe]
+fn free_vmod_manifest(mut m vmod.Manifest) {
+	unsafe {
+		m.name.free()
+		m.base_url.free()
+		m.description.free()
+		m.version.free()
+		m.license.free()
+		m.repo_url.free()
+		m.repo_branch.free()
+		m.author.free()
+		m.backend.free()
+		m.dependencies.free()
+		for _, mut vals in m.unknown {
+			vals.free()
+		}
+		m.unknown.free()
+		for _, mut v in m.catalog {
+			v.free()
+		}
+		m.catalog.free()
+		m.workspaces.free()
+	}
 }

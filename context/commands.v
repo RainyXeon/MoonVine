@@ -15,6 +15,9 @@ pub enum AccessableBy {
 
 pub fn get_string_accessableby(accessableby []AccessableBy) string {
 	mut res := []string{}
+	defer {
+		unsafe { (&array(&res)).free() }
+	}
 
 	for access in accessableby {
 		match access {
@@ -69,6 +72,33 @@ pub mut:
 fn default_execute(mut app App, mut _ CommandInvocation) !bool {
 	app.log_error('Command does not implement execute function yet!')
 	return true
+}
+
+@[unsafe]
+fn free_command_options(opts []discord.ApplicationCommandOption) {
+	for opt in opts {
+		if ch := opt.choices {
+			unsafe { (&array(&ch)).free() }
+		}
+		if ct := opt.channel_types {
+			unsafe { (&array(&ct)).free() }
+		}
+		if nested := opt.options {
+			unsafe { free_command_options(nested) }
+		}
+	}
+	unsafe { (&array(&opts)).free() }
+}
+
+// free releases arrays owned by Command.
+@[unsafe]
+pub fn (mut c Command) free() {
+	unsafe {
+		c.name.free()
+		(&array(&c.accessableby)).free()
+		c.aliases.free()
+		free_command_options(c.options)
+	}
 }
 
 pub type CommandSource = discord.InteractionCreateEvent | discord.Message
@@ -131,14 +161,14 @@ pub fn CommandInvocation.from_interaction(
 		client:      client
 		language:    lang
 		prefix:      prefix
-		args:        args
+		args:        args.clone()
 		user:        user
 		guild_id:    ix.guild_id
 		member:      ix.member
 		interaction: true
 		channel_id:  ix.channel_id or { '' }
 		created_at:  utils.snowflake_timestamp_ms(ix.id)
-		attachments: attachments
+		attachments: attachments.clone()
 		mode_lang:   resolve_mode_lang(app, lang)
 	}
 }
@@ -156,13 +186,24 @@ pub fn CommandInvocation.from_message(
 		client:      client
 		language:    lang
 		prefix:      prefix
-		args:        args
+		args:        args.clone()
 		user:        msg.author
 		guild_id:    msg.guild_id
 		member:      none
 		channel_id:  msg.channel_id
 		created_at:  utils.snowflake_timestamp_ms(msg.id)
 		attachments: msg.attachments.clone()
+	}
+}
+
+// free releases invocation-owned args, attachments buffer, and cloned mode_lang strings.
+@[unsafe]
+pub fn (mut c CommandInvocation) free() {
+	unsafe {
+		c.args.free()
+		(&array(&c.attachments)).free()
+		c.mode_lang.enable.free()
+		c.mode_lang.disable.free()
 	}
 }
 
@@ -182,8 +223,8 @@ pub fn (mut c CommandInvocation) get_member() ?discord.GuildMember {
 
 fn resolve_mode_lang(app context.App, lang string) ModeLang {
 	return ModeLang{
-		enable:  app.i18n.get(lang, 'global', 'enable')
-		disable: app.i18n.get(lang, 'global', 'disable')
+		enable:  app.i18n.get(lang, 'global', 'enable').clone()
+		disable: app.i18n.get(lang, 'global', 'disable').clone()
 	}
 }
 
@@ -227,6 +268,9 @@ pub fn (mut c CommandInvocation) defer_reply() ! {
 			}
 
 			thinking := '**${bot_username}** is thinking...'
+			defer {
+				unsafe { thinking.free() }
+			}
 			c.reply_msg = c.source.reply(discord.CreateMessageParams{ content: thinking })!
 		}
 	}
@@ -258,12 +302,21 @@ pub fn (mut c CommandInvocation) edit_reply(params discord.EditMessageParams) ! 
 // 5. Mention parser returning `!MentionResult` instead of `{ type: ERROR, data: 'error' }`
 pub fn (c &CommandInvocation) parse_mention(raw string) !MentionResult {
 	if id := parse_snowflake_mention(raw, '<@', '>', true) {
+		defer {
+			unsafe { id.free() }
+		}
 		return c.client.users.fetch(id)!
 	}
 	if id := parse_snowflake_mention(raw, '<#', '>', false) {
+		defer {
+			unsafe { id.free() }
+		}
 		return c.client.channels.fetch(id)!
 	}
 	if id := parse_snowflake_mention(raw, '<@&', '>', false) {
+		defer {
+			unsafe { id.free() }
+		}
 		gid := c.guild_id or { return error('Role mentions require a guild context') }
 		return c.client.guilds.fetch_role(gid, id)!
 	}

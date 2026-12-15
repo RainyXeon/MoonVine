@@ -30,23 +30,40 @@ fn invite_execute(mut app context.App, mut invocation context.CommandInvocation)
 		'unknown', 'unknown'
 	}
 
+	mut fields := [
+		discord.EmbedField{
+			name:   'ByteBlaze'
+			value:  'https://github.com/RainyXeon/ByteBlaze'
+			inline: false
+		},
+	]
 	embed := discord.Embed{}
 		.set_title(app.i18n.get(invocation.language, 'command.info', 'inv_title', bot_username))
 		.set_description(app.i18n.get(invocation.language, 'command.info', 'inv_desc', bot_username))
-		.set_fields([
-			discord.EmbedField{
-				name:   'ByteBlaze'
-				value:  'https://github.com/RainyXeon/ByteBlaze'
-				inline: false
-			},
-		])
+		.set_fields(fields)
 		.set_current_timestamp()
 		.set_color(app.configs.bot.embed_color)!
 
-	row := discord.action_row([
-		discord.link_button('Invite Me', 'https://discord.com/api/oauth2/authorize?client_id=${bot_id}&permissions=8&scope=bot%20applications.commands'),
-	])
+	invite_url := 'https://discord.com/api/oauth2/authorize?client_id=${bot_id}&permissions=8&scope=bot%20applications.commands'
+	mut buttons := [
+		discord.link_button('Invite Me', invite_url),
+	]
+	row := discord.action_row(buttons)
+	mut embeds := [embed]
+	mut components := [row]
+	defer {
+		unsafe {
+			(&array(&fields)).free()
+			invite_url.free()
+			(&array(&buttons)).free()
+			if rc := row.components {
+				(&array(&rc)).free()
+			}
+			(&array(&embeds)).free()
+			(&array(&components)).free()
+		}
+	}
 
-	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed], components: [row] })!
+	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: embeds, components: components })!
 	return true
 }

@@ -29,7 +29,7 @@ pub fn (this InteractiveMusicRepo) create_table() ! {
 }
 
 pub fn (this InteractiveMusicRepo) create_indexes() ! {
-	this.ensure_indexes([
+	mut defs := [
 		IndexDefinition{
 			name:    'idx_interactive_music_channel_id'
 			table:   'interactive_music'
@@ -45,16 +45,25 @@ pub fn (this InteractiveMusicRepo) create_indexes() ! {
 			table:   'interactive_music'
 			columns: ['enable']
 		},
-	])!
+	]
+	defer {
+		unsafe { free_index_definitions(mut defs) }
+	}
+	this.ensure_indexes(defs)!
 }
 
 // Insert or update a guild's Setup
 pub fn (this InteractiveMusicRepo) set(data InteractiveMusic) ! {
-	existing := sql this.conn {
+	mut existing := sql this.conn {
 		select from InteractiveMusic where guild_id == data.guild_id limit 1
 	}!
+	has_existing := existing.len > 0
+	for mut row in existing {
+		unsafe { row.free() }
+	}
+	unsafe { free_rows_buffer(existing) }
 
-	if existing.len > 0 {
+	if has_existing {
 		sql this.conn {
 			update InteractiveMusic set
 				enable = data.enable,
@@ -68,5 +77,17 @@ pub fn (this InteractiveMusicRepo) set(data InteractiveMusic) ! {
 		sql this.conn {
 			insert data into InteractiveMusic
 		}!
+	}
+}
+
+// free releases heap-allocated strings owned by InteractiveMusic.
+@[unsafe]
+pub fn (mut im InteractiveMusic) free() {
+	unsafe {
+		im.guild_id.free()
+		im.channel_id.free()
+		im.playmsg.free()
+		im.voice_id.free()
+		im.category.free()
 	}
 }

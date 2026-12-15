@@ -43,27 +43,52 @@ fn help_execute(mut app context.App, mut invocation context.CommandInvocation) !
 		return true
 	}
 
+	thumb_url := discord.display_avatar_url(bot_id, bot_avatar, size: 2048)
+	footer_icon := discord.display_avatar_url(bot_id, bot_avatar)
+	footer_text := '${app.i18n.get(invocation.language, 'command.info', 'ce_total')} ${app.commands.data.len}'
+	mut fields := field_array(app, invocation)
+	defer {
+		unsafe {
+			thumb_url.free()
+			footer_icon.free()
+			footer_text.free()
+			for mut f in fields {
+				f.name.free()
+				f.value.free()
+			}
+			(&array(&fields)).free()
+		}
+	}
+
 	embed := discord.Embed{}
-		.set_thumbnail(discord.display_avatar_url(bot_id, bot_avatar, size: 2048))
+		.set_thumbnail(thumb_url)
 		.set_author(name: app.i18n.get(invocation.language, 'command.info', 'ce_name'))
-		.set_fields(field_array(app, invocation))
+		.set_fields(fields)
 		.set_footer(discord.EmbedFooterParams{
-			text:     '${app.i18n.get(invocation.language, 'command.info', 'ce_total')} ${app.commands.data.len}'
-			icon_url: discord.display_avatar_url(bot_id, bot_avatar)
+			text:     footer_text
+			icon_url: footer_icon
 		})
 		.set_color(app.configs.bot.embed_color)!
 
-	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
+	mut embeds := [embed]
+	defer {
+		unsafe { (&array(&embeds)).free() }
+	}
+	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: embeds })!
 	return true
 }
 
 fn command_help_infomation(app context.App, mut invocation context.CommandInvocation, arg string, bot_id string, bot_avatar string) ! {
-	resolve_aliases := app.commands.aliases[arg.to_lower()]
+	arg_lower := arg.to_lower()
+	defer {
+		unsafe { arg_lower.free() }
+	}
+	resolve_aliases := app.commands.aliases[arg_lower]
 
 	command := if resolve_aliases.len != 0 {
 		app.commands.data[resolve_aliases]
 	} else {
-		app.commands.data[arg.to_lower()]
+		app.commands.data[arg_lower]
 	}
 
 	if command.name.len == 0 {
@@ -71,7 +96,11 @@ fn command_help_infomation(app context.App, mut invocation context.CommandInvoca
 			.set_title(app.i18n.get(invocation.language, 'command.info', 'ce_finder_invalid'))
 			.set_description(app.i18n.get(invocation.language, 'command.info', 'ce_finder_example'))
 			.set_color(app.configs.bot.embed_color)!
-		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
+		mut embeds := [embed]
+		defer {
+			unsafe { (&array(&embeds)).free() }
+		}
+		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: embeds })!
 		return
 	}
 
@@ -82,11 +111,18 @@ fn command_help_infomation(app context.App, mut invocation context.CommandInvoca
 	} else {
 		command.name.join('-')
 	}
+	defer {
+		unsafe { command_name.free() }
+	}
 
-	e_command_usage := if command.usage.len != 0 {
+	has_usage := command.usage.len != 0
+	e_command_usage := if has_usage {
 		'${invocation.prefix}${command_name} ${command.usage}'
 	} else {
 		'${e_string.usage_none}'
+	}
+	defer {
+		unsafe { e_command_usage.free() }
 	}
 
 	e_command_desc := if command.description.len == 0 {
@@ -101,25 +137,57 @@ fn command_help_infomation(app context.App, mut invocation context.CommandInvoca
 		e_string.slash_disable
 	}
 
-	e_command_aliases := if command.aliases.len != 0 {
-		invocation.prefix + command.aliases.join(', ') + e_string.aliases_prefix
+	has_aliases := command.aliases.len != 0
+	e_command_aliases := if has_aliases {
+		joined_aliases := command.aliases.join(', ')
+		prefixed := invocation.prefix + joined_aliases
+		res := prefixed + e_string.aliases_prefix
+		unsafe {
+			joined_aliases.free()
+			prefixed.free()
+		}
+		res
 	} else {
 		e_string.aliases_none
 	}
+	defer {
+		if has_aliases {
+			unsafe { e_command_aliases.free() }
+		}
+	}
 
-	embed := discord.Embed{}
-		.set_thumbnail(discord.display_avatar_url(bot_id, bot_avatar, size: 2048))
-		.set_description("
-			  ${e_string.name} `${command.name.join('-')}`
+	thumb_url := discord.display_avatar_url(bot_id, bot_avatar, size: 2048)
+	joined_dash := command.name.join('-')
+	access_str := context.get_string_accessableby(command.accessableby)
+	raw_desc := "
+			  ${e_string.name} `${joined_dash}`
         ${e_string.des} `${e_command_desc}`
         ${e_string.usage} ${e_command_usage}
-				${e_string.access} ${context.get_string_accessableby(command.accessableby)}
+				${e_string.access} ${access_str}
 				${e_string.aliases} ${e_command_aliases}
 				${e_string.slash} ${e_slash_command}
-			".strip_margin())
+			"
+	desc := raw_desc.strip_margin()
+	defer {
+		unsafe {
+			thumb_url.free()
+			joined_dash.free()
+			access_str.free()
+			raw_desc.free()
+			desc.free()
+		}
+	}
+
+	embed := discord.Embed{}
+		.set_thumbnail(thumb_url)
+		.set_description(desc)
 		.set_color(app.configs.bot.embed_color)!
 
-	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
+	mut embeds := [embed]
+	defer {
+		unsafe { (&array(&embeds)).free() }
+	}
+	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: embeds })!
 	return
 }
 
@@ -141,14 +209,20 @@ fn field_array(app context.App, invocation context.CommandInvocation) []discord.
 				sb.write_string(', ')
 			}
 			sb.write_u8(`\``)
-			sb.write_string(c.name.join('-'))
+			joined := c.name.join('-')
+			sb.write_string(joined)
+			unsafe { joined.free() }
 			sb.write_u8(`\``)
 			first = false
 		}
+		cat_upper := category.to_upper()
+		val_str := sb.str()
+		unsafe { sb.free() }
 		res << discord.EmbedField{
-			name:  '❯  ${category.to_upper()} [${total_in_cat}]'
-			value: sb.str()
+			name:  '❯  ${cat_upper} [${total_in_cat}]'
+			value: val_str
 		}
+		unsafe { cat_upper.free() }
 	}
 	return res
 }

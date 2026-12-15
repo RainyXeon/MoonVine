@@ -48,15 +48,18 @@ pub fn new_remove_command()  context.Command {
 fn remove_execute(mut app context.App, mut invocation context.CommandInvocation) !bool {
 	invocation.defer_reply()!
 
-	available_mode := ['guild', 'user']
 	mode := invocation.args[0] or { '' }
 	id := invocation.args[1] or { '' }
 
-	if mode.len == 0 || mode !in available_mode {
+	if mode != 'guild' && mode != 'user' {
 		embed := discord.Embed{}
 			.set_description(app.i18n.get(invocation.language, 'error', 'arg_error', '**guild** / **user**'))
 			.set_color(app.configs.bot.embed_color)!
-		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
+		mut embeds := [embed]
+		defer {
+			unsafe { (&array(&embeds)).free() }
+		}
+		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: embeds })!
 		return true
 	}
 
@@ -68,21 +71,30 @@ fn remove_execute(mut app context.App, mut invocation context.CommandInvocation)
 				'remove_no_params'
 			}))
 			.set_color(app.configs.bot.embed_color)!
-		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
+		mut embeds := [embed]
+		defer {
+			unsafe { (&array(&embeds)).free() }
+		}
+		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: embeds })!
 		return true
 	}
 
 	app.db.mutex.@lock()
 	if mode == 'guild' {
 		guild_repo := models.new_guild_premium_model(app.db.conn)
-		guild_repo.get(id) or {
+		mut existing := guild_repo.get(id) or {
 			app.db.mutex.unlock()
 			embed := discord.Embed{}
 				.set_description(app.i18n.get(invocation.language, 'command.premium', 'guild_remove_404', id))
 				.set_color(app.configs.bot.embed_color)!
-			invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
+			mut embeds := [embed]
+			defer {
+				unsafe { (&array(&embeds)).free() }
+			}
+			invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: embeds })!
 			return true
 		}
+		unsafe { existing.free() }
 
 		guild_repo.delete(id) or {
 			app.db.mutex.unlock()
@@ -94,19 +106,28 @@ fn remove_execute(mut app context.App, mut invocation context.CommandInvocation)
 		embed := discord.Embed{}
 			.set_description(app.i18n.get(invocation.language, 'command.premium', 'guild_remove_desc', id))
 			.set_color(app.configs.bot.embed_color)!
+		mut embeds := [embed]
+		defer {
+			unsafe { (&array(&embeds)).free() }
+		}
 
-		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
+		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: embeds })!
 		return true
 	} else {
 		user_repo := models.new_user_premium_model(app.db.conn)
-		user_repo.get(id) or {
+		mut existing := user_repo.get(id) or {
 			app.db.mutex.unlock()
 			embed := discord.Embed{}
 				.set_description(app.i18n.get(invocation.language, 'command.premium', 'remove_404', id))
 				.set_color(app.configs.bot.embed_color)!
-			invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
+			mut embeds := [embed]
+			defer {
+				unsafe { (&array(&embeds)).free() }
+			}
+			invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: embeds })!
 			return true
 		}
+		unsafe { existing.free() }
 
 		user_repo.delete(id) or {
 			app.db.mutex.unlock()
@@ -118,8 +139,12 @@ fn remove_execute(mut app context.App, mut invocation context.CommandInvocation)
 		embed := discord.Embed{}
 			.set_description(app.i18n.get(invocation.language, 'command.premium', 'remove_desc', id))
 			.set_color(app.configs.bot.embed_color)!
+		mut embeds := [embed]
+		defer {
+			unsafe { (&array(&embeds)).free() }
+		}
 
-		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
+		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: embeds })!
 		return true
 	}
 }

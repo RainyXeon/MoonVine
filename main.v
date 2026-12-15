@@ -20,11 +20,18 @@ pub fn main() {
 	}
 
 	// INFO: Setting up main context
+	mut trans_data := translation.get_translation()
+	loc := i18n.new_localization(config_data.bot.language, trans_data)
+	unsafe { free_translation_map(mut trans_data) }
+
 	mut app := &context.App{
 		client:    discord.new_class_bot_client()
 		configs:   config_data
 		stopwatch: stopwatch
-		i18n:      i18n.new_localization(config_data.bot.language, translation.get_translation())
+		i18n:      loc
+	}
+	defer {
+		unsafe { app.free() }
 	}
 
 	// INFO: Setting up log system
@@ -46,14 +53,33 @@ pub fn main() {
 
 	// INFO: Runing initial service
 	init.initialize(mut app) or {
-		app.log_error('${err}')
+		err_msg := '${err}'
+		app.log_error(err_msg)
+		unsafe { err_msg.free() }
 	}
 
 	app.log_info('Finished initializing!')
 
 	// INFO: Login client
 	app.client.connect() or {
-		app.log_fatal('Bot stopped: ${err}')
+		fatal_msg := 'Bot stopped: ${err}'
+		app.log_fatal(fatal_msg)
+		unsafe { fatal_msg.free() }
 		return
+	}
+}
+
+// free_translation_map releases the temporary nested map containers returned by
+// translation.get_translation() while preserving literal string values referenced by i18n.
+@[unsafe]
+fn free_translation_map(mut data_map i18n.TranslationLanguage) {
+	unsafe {
+		for _, mut cats in data_map {
+			for _, mut keys in cats {
+				keys.free()
+			}
+			cats.free()
+		}
+		data_map.free()
 	}
 }

@@ -30,15 +30,26 @@ fn shutdown_execute(mut app context.App, mut invocation context.CommandInvocatio
 		'unknown', 'unknown', 'unknown'
 	}
 
+	avatar_url := discord.display_avatar_url(bot_id, bot_avatar)
+	defer {
+		unsafe { avatar_url.free() }
+	}
+
 	embed := discord.Embed{}
 		.set_description(app.i18n.get(invocation.language, 'command.utils', 'restart_msg'))
 		.set_footer(discord.EmbedFooterParams{
 			text:     bot_username
-			icon_url: discord.display_avatar_url(bot_id, bot_avatar)
+			icon_url: avatar_url
 		})
 		.set_color(app.configs.bot.embed_color)!
 
-	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
+	mut embeds := [embed]
+	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: embeds })!
+	unsafe {
+		(&array(&embeds)).free()
+		invocation.free()
+		app.free()
+	}
 	exit(0)
 
 	return true

@@ -64,7 +64,11 @@ fn profile_execute(mut app context.App, mut invocation context.CommandInvocation
 			embed := discord.Embed{}
 				.set_description(app.i18n.get(invocation.language, 'error', 'arg_error', '**guild** / **user**'))
 				.set_color(app.configs.bot.embed_color)!
-			invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
+			mut embeds := [embed]
+			defer {
+				unsafe { (&array(&embeds)).free() }
+			}
+			invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: embeds })!
 			return true
 		}
 	}
@@ -74,36 +78,53 @@ fn guild_view_profile(mut app context.App, mut invocation context.CommandInvocat
 	guild_id := invocation.guild_id or { return error('INVOCATION_MISSING_GUILD_ID') }
 
 	guild := app.client.guilds.fetch(guild_id)!
+	avatar_url := discord.display_avatar_url(bot_id, bot_avatar, size: 2048)
+	defer {
+		unsafe { avatar_url.free() }
+	}
 
 	app.db.mutex.lock()
 	premium_plan := quick.get_guild_premium(mut app, guild_id) or {
 		app.db.mutex.@unlock()
 		embed := discord.Embed{}
 			.set_author(discord.EmbedAuthorParams{
-				url:  discord.display_avatar_url(bot_id, bot_avatar, size: 2048)
+				url:  avatar_url
 				name: app.i18n.get(invocation.language, 'error', 'no_premium_author')
 			})
 			.set_description(app.i18n.get(invocation.language, 'error', 'no_guild_premium_desc'))
 			.set_current_timestamp()
 			.set_color(app.configs.bot.embed_color)!
-		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
+		mut embeds := [embed]
+		defer {
+			unsafe { (&array(&embeds)).free() }
+		}
+		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: embeds })!
 		return true
 	}
 	app.db.mutex.@unlock()
 
+	expires_str := if premium_plan.expires_at < 0 {
+		'lifetime'
+	} else {
+		'<t:${premium_plan.expires_at / 1000}:F>'
+	}
+	defer {
+		unsafe { expires_str.free() }
+	}
+
 	embed := discord.Embed{}
 		.set_author(discord.EmbedAuthorParams{
-			url:  discord.display_avatar_url(bot_id, bot_avatar, size: 2048)
+			url:  avatar_url
 			name: app.i18n.get(invocation.language, 'command.premium', 'guild_profile_author')
 		})
-		.set_description(app.i18n.get(invocation.language, 'command.premium', 'guild_profile_desc', guild.name, premium_plan.plan, if premium_plan.expires_at < 0 {
-			'lifetime'
-		} else {
-			'<t:${premium_plan.expires_at / 1000}:F>'
-		}))
+		.set_description(app.i18n.get(invocation.language, 'command.premium', 'guild_profile_desc', guild.name, premium_plan.plan, expires_str))
 		.set_current_timestamp()
 		.set_color(app.configs.bot.embed_color)!
-	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
+	mut embeds := [embed]
+	defer {
+		unsafe { (&array(&embeds)).free() }
+	}
+	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: embeds })!
 	return true
 }
 
@@ -127,35 +148,55 @@ fn user_view_profile(mut app context.App, mut invocation context.CommandInvocati
 	app.db.mutex.lock()
 	premium_plan := quick.get_user_premium(mut app, user.id) or {
 		app.db.mutex.@unlock()
+		avatar_url := discord.display_avatar_url(bot_id, bot_avatar, size: 2048)
 		embed := discord.Embed{}
 			.set_author(discord.EmbedAuthorParams{
-				url:  discord.display_avatar_url(bot_id, bot_avatar, size: 2048)
+				url:  avatar_url
 				name: app.i18n.get(invocation.language, 'command.premium', 'profile_author')
 			})
 			.set_description(app.i18n.get(invocation.language, 'command.premium', 'profile_error_desc', user.username))
 			.set_current_timestamp()
 			.set_color(app.configs.bot.embed_color)!
-		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
+		mut embeds := [embed]
+		defer {
+			unsafe {
+				avatar_url.free()
+				(&array(&embeds)).free()
+			}
+		}
+		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: embeds })!
 		return true
 	}
 	app.db.mutex.@unlock()
 
-	return user_view_profile_reply(mut app, mut invocation, bot_id, bot_avatar, user.username, premium_plan.plan, if premium_plan.expires_at < 0 {
+	expires_str := if premium_plan.expires_at < 0 {
 		'lifetime'
 	} else {
 		'<t:${premium_plan.expires_at / 1000}:F>'
-	})
+	}
+	defer {
+		unsafe { expires_str.free() }
+	}
+	return user_view_profile_reply(mut app, mut invocation, bot_id, bot_avatar, user.username, premium_plan.plan, expires_str)
 }
 
 fn user_view_profile_reply(mut app context.App, mut invocation context.CommandInvocation, bot_id string, bot_avatar string, username string, plan string, expires_at string) !bool {
+	avatar_url := discord.display_avatar_url(bot_id, bot_avatar, size: 2048)
 	embed := discord.Embed{}
 		.set_author(discord.EmbedAuthorParams{
-			url:  discord.display_avatar_url(bot_id, bot_avatar, size: 2048)
+			url:  avatar_url
 			name: app.i18n.get(invocation.language, 'command.premium', 'profile_author')
 		})
 		.set_description(app.i18n.get(invocation.language, 'command.premium', 'profile_desc', username, plan, expires_at))
 		.set_current_timestamp()
 		.set_color(app.configs.bot.embed_color)!
-	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
+	mut embeds := [embed]
+	defer {
+		unsafe {
+			avatar_url.free()
+			(&array(&embeds)).free()
+		}
+	}
+	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: embeds })!
 	return true
 }

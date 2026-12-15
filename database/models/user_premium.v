@@ -27,7 +27,7 @@ pub fn (this UserPremiumRepo) create_table() ! {
 }
 
 pub fn (this UserPremiumRepo) create_indexes() ! {
-	this.ensure_indexes([
+	mut defs := [
 		IndexDefinition{
 			name:    'idx_user_premium_expires_at'
 			table:   'user_premium'
@@ -38,16 +38,25 @@ pub fn (this UserPremiumRepo) create_indexes() ! {
 			table:   'user_premium'
 			columns: ['plan']
 		},
-	])!
+	]
+	defer {
+		unsafe { free_index_definitions(mut defs) }
+	}
+	this.ensure_indexes(defs)!
 }
 
 // Insert or update a user's Premium
 pub fn (this UserPremiumRepo) set(data UserPremium) ! {
-	existing := sql this.conn {
+	mut existing := sql this.conn {
 		select from UserPremium where user_id == data.user_id limit 1
 	}!
+	has_existing := existing.len > 0
+	for mut row in existing {
+		unsafe { row.free() }
+	}
+	unsafe { free_rows_buffer(existing) }
 
-	if existing.len > 0 {
+	if has_existing {
 		sql this.conn {
 			update UserPremium set
 				redeemed_at = data.redeemed_at,
@@ -68,9 +77,12 @@ pub fn (this UserPremiumRepo) get(target_user_id string) !UserPremium {
 		select from UserPremium where user_id == target_user_id limit 1
 	}!
 	if rows.len == 0 {
+		unsafe { free_rows_buffer(rows) }
 		return error('UserPremium not found for user ${target_user_id}')
 	}
-	return rows[0]
+	res := rows[0]
+	unsafe { free_rows_buffer(rows) }
+	return res
 }
 
 // Delete a single user's Premium
@@ -97,4 +109,13 @@ pub fn (this UserPremiumRepo) delete_expired(now i64) ! {
 	sql this.conn {
 		delete from UserPremium where expires_at >= 0 && expires_at <= now
 	}!
+}
+
+// free releases heap-allocated strings owned by UserPremium.
+@[unsafe]
+pub fn (mut p UserPremium) free() {
+	unsafe {
+		p.user_id.free()
+		p.plan.free()
+	}
 }

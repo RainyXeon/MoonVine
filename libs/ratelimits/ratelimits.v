@@ -88,7 +88,7 @@ pub fn (mut m RateLimitManager) acquire(key string) RateLimitCheck {
 	}
 
 	allowed := rl.consume(m.limit, m.window_ms, now)
-	m.buckets[key.clone()] = rl
+	m.buckets[key] = rl
 
 	res := if !allowed {
 		RateLimitCheck{
@@ -153,8 +153,19 @@ pub fn (mut m RateLimitManager) reset(key string) {
 
 pub fn (mut m RateLimitManager) clear() {
 	m.mutex.@lock()
-	m.buckets.clear()
+	unsafe { m.buckets.free() }
+	m.buckets = map[string]RateLimit{}
 	m.mutex.unlock()
+}
+
+// free releases all buckets, mutex resources, and the RateLimitManager allocation.
+@[unsafe]
+pub fn (mut m RateLimitManager) free() {
+	m.mutex.@lock()
+	unsafe { m.buckets.free() }
+	m.mutex.unlock()
+	m.mutex.destroy()
+	unsafe { free(m) }
 }
 
 pub fn (mut m RateLimitManager) len() int {
@@ -170,9 +181,12 @@ fn (mut m RateLimitManager) maybe_sweep(now_ms i64) {
 	}
 	m.last_sweep = now_ms
 	mut expired_keys := []string{}
+	defer {
+		unsafe { expired_keys.free() }
+	}
 	for k, rl in m.buckets {
 		if now_ms >= rl.expires {
-			expired_keys << k
+			expired_keys << k.clone()
 		}
 	}
 	for k in expired_keys {

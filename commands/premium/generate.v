@@ -65,17 +65,19 @@ pub fn new_generate_command()  context.Command {
 fn generate_execute(mut app context.App, mut invocation context.CommandInvocation) !bool {
 	invocation.defer_reply()!
 
-	avaliable_plans := ['daily', 'weekly', 'monthly', 'yearly', 'lifetime']
 	plan_name := invocation.args[0] or { '' }
 	plan_code_amount := int(invocation.args[1] or { '-1' }.int())
 
-	if plan_name.len == 0 || plan_name !in avaliable_plans {
-		plans_strings := '**' + avaliable_plans.join('**, **') + '**'
+	if plan_name !in ['daily', 'weekly', 'monthly', 'yearly', 'lifetime'] {
 		embed := discord.Embed{}
-			.set_description(app.i18n.get(invocation.language, 'error', 'arg_error', plans_strings))
+			.set_description(app.i18n.get(invocation.language, 'error', 'arg_error', '**daily**, **weekly**, **monthly**, **yearly**, **lifetime**'))
 			.set_color(app.configs.bot.embed_color)!
+		mut embeds := [embed]
+		defer {
+			unsafe { (&array(&embeds)).free() }
+		}
 
-		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
+		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: embeds })!
 		return true
 	}
 
@@ -83,12 +85,19 @@ fn generate_execute(mut app context.App, mut invocation context.CommandInvocatio
 		embed := discord.Embed{}
 			.set_description(app.i18n.get(invocation.language, 'error', 'arg_error', '**Number**'))
 			.set_color(app.configs.bot.embed_color)!
+		mut embeds := [embed]
+		defer {
+			unsafe { (&array(&embeds)).free() }
+		}
 
-		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
+		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: embeds })!
 		return true
 	}
 
 	mut codes := []string{cap: plan_code_amount}
+	defer {
+		unsafe { codes.free() }
+	}
 	expires_time := match plan_name {
 		'daily' { time.now().unix_milli() + i64(86400000) }
 		'weekly' { time.now().unix_milli() + i64(86400000 * 7) }
@@ -105,29 +114,46 @@ fn generate_execute(mut app context.App, mut invocation context.CommandInvocatio
 	for codes.len < plan_code_amount {
 		code_premium := generate_code()
 		app.db.mutex.lock()
-		pre_find := models.new_code_model(app.db.conn).get(code_premium) or {
+		mut pre_find := models.new_code_model(app.db.conn).get(code_premium) or {
 			models.Code{}
 		}
-		if pre_find.code.len == 0 {
+		not_found := pre_find.code.len == 0
+		unsafe { pre_find.free() }
+		if not_found {
 			models.new_code_model(app.db.conn).set(models.Code{
 				code:       code_premium
 				plan:       plan_name
 				expires_at: expires_time
 			}) or {
 				app.db.mutex.@unlock()
+				unsafe { code_premium.free() }
 				return err
 			}
 			codes << code_premium
+		} else {
+			unsafe { code_premium.free() }
 		}
 		app.db.mutex.@unlock()
 	}
 
-	desc_template := app.i18n.get(invocation.language, 'command.premium', 'gen_desc', '${codes.len}', '__CODES__', '${plan_name}', if expires_time == -1 {
+	codes_len_str := '${codes.len}'
+	expires_str := if expires_time == -1 {
 		'lifetime'
 	} else {
 		'<t:${expires_time / 1000}:F>'
-	})
-	final_desc := desc_template.replace('__CODES__', codes.join('\n'))
+	}
+	desc_template := app.i18n.get(invocation.language, 'command.premium', 'gen_desc', codes_len_str, '__CODES__', '${plan_name}', expires_str)
+	joined_codes := codes.join('\n')
+	final_desc := desc_template.replace('__CODES__', joined_codes)
+	defer {
+		unsafe {
+			codes_len_str.free()
+			expires_str.free()
+			desc_template.free()
+			joined_codes.free()
+			final_desc.free()
+		}
+	}
 
 	embed := discord.Embed{}
 		.set_author(name: app.i18n.get(invocation.language, 'command.premium', 'gen_author'))
@@ -137,30 +163,35 @@ fn generate_execute(mut app context.App, mut invocation context.CommandInvocatio
 		)
 		.set_color(app.configs.bot.embed_color)!
 
-	fail_embed := discord.Embed{}
-		.set_description(app.i18n.get(invocation.language, 'command.premium', 'gen_failed'))
-		.set_color(app.configs.bot.embed_color)!
-
-	success_embed := discord.Embed{}
-		.set_description(app.i18n.get(invocation.language, 'command.premium', 'gen_success'))
-		.set_color(app.configs.bot.embed_color)!
-
 	mut is_create_dm_success := true
 	mut get_dm := app.client.users.create_dm(invocation.user.id) or {
 		is_create_dm_success = false
 		discord.Channel{}
 	}
-	if !is_create_dm_success {
-		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [fail_embed] })!
-		return true
-	}
-	if !get_dm.is_dm() {
-		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [fail_embed] })!
+	if !is_create_dm_success || !get_dm.is_dm() {
+		fail_embed := discord.Embed{}
+			.set_description(app.i18n.get(invocation.language, 'command.premium', 'gen_failed'))
+			.set_color(app.configs.bot.embed_color)!
+		mut fail_embeds := [fail_embed]
+		defer {
+			unsafe { (&array(&fail_embeds)).free() }
+		}
+		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: fail_embeds })!
 		return true
 	}
 
-	get_dm.send(discord.CreateMessageParams{ content: ' ', embeds: [embed] })!
-	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [success_embed] })!
+	mut dm_embeds := [embed]
+	get_dm.send(discord.CreateMessageParams{ content: ' ', embeds: dm_embeds })!
+	unsafe { (&array(&dm_embeds)).free() }
+
+	success_embed := discord.Embed{}
+		.set_description(app.i18n.get(invocation.language, 'command.premium', 'gen_success'))
+		.set_color(app.configs.bot.embed_color)!
+	mut success_embeds := [success_embed]
+	defer {
+		unsafe { (&array(&success_embeds)).free() }
+	}
+	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: success_embeds })!
 	return true
 }
 
@@ -171,6 +202,12 @@ fn generate_code() string {
 	}
 
 	mut out := []u8{len: 30}
+	defer {
+		unsafe {
+			raw.free()
+			out.free()
+		}
+	}
 	mut r_idx := 0
 
 	for i in 0 .. 30 {

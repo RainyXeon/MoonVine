@@ -20,6 +20,9 @@ pub fn (mut s InteractionCommand) initialize() ! {
 	s.app.log_debug('[Initialize]: [Interaction Command]: Reading interaction definitions...')
 
 	mut active := []context.Command{}
+	defer {
+		unsafe { (&array(&active)).free() }
+	}
 
 	for _, cmd in s.app.commands.data {
 		if cmd.using_interaction {
@@ -27,7 +30,10 @@ pub fn (mut s InteractionCommand) initialize() ! {
 		}
 	}
 
-	payload := s.parse_engine(active)
+	mut payload := s.parse_engine(active)
+	defer {
+		unsafe { free_command_create_params(mut payload) }
+	}
 
 	bot_user := s.http_fetch_users_me()!
 
@@ -42,8 +48,14 @@ pub fn (mut s InteractionCommand) initialize() ! {
 }
 
 fn (s &InteractionCommand) http_fetch_users_me() !discord.User {
-	res := s.http_request(.get, '/users/@me', http.FetchConfig{}) or {
+	mut res := s.http_request(.get, '/users/@me', http.FetchConfig{}) or {
 		return err
+	}
+	defer {
+		unsafe {
+			res.body.free()
+			res.header.free()
+		}
 	}
 
 	json_data := discord.decode_response[discord.User](res)!
@@ -52,9 +64,23 @@ fn (s &InteractionCommand) http_fetch_users_me() !discord.User {
 }
 
 fn (s &InteractionCommand) http_deploy(application_id string, commands []discord.ApplicationCommandCreateParams) ! {
-	res := s.http_request(.put, '/applications/${application_id}/commands', http.FetchConfig{
-		data: json2.encode(commands)
+	route := '/applications/${application_id}/commands'
+	payload_json := json2.encode(commands)
+	defer {
+		unsafe {
+			route.free()
+			payload_json.free()
+		}
+	}
+	mut res := s.http_request(.put, route, http.FetchConfig{
+		data: payload_json
 	})!
+	defer {
+		unsafe {
+			res.body.free()
+			res.header.free()
+		}
+	}
 	if res.status_code < 200 || res.status_code >= 300 {
 		return error('Deploy interactions failed (${res.status_code}): ${res.body}')
 	}
@@ -63,17 +89,33 @@ fn (s &InteractionCommand) http_deploy(application_id string, commands []discord
 fn (s &InteractionCommand) http_request(method http.Method, route string, override_config http.FetchConfig) !http.Response {
 	mut header := http.new_header()
 	header.add(.content_type, 'application/json')
-	header.add(.authorization, 'Bot ' + s.app.configs.bot.token)
+	auth_val := 'Bot ' + s.app.configs.bot.token
+	header.add(.authorization, auth_val)
+	unsafe { auth_val.free() }
+
+	api_url := s.app.client.api_url()
+	full_url := api_url + route
+	unsafe { api_url.free() }
 
 	// /applications/${application_id}/commands
 	base_fetch_config := http.FetchConfig{
-		url:    s.app.client.api_url() + route
+		url:    full_url
 		method: method
 		header: header
 	}
 
-	final_cfg := discord.merge_fetch_config(base_fetch_config, override_config) or {
+	mut final_cfg := discord.merge_fetch_config(base_fetch_config, override_config) or {
+		unsafe {
+			full_url.free()
+			header.free()
+		}
 		return err
+	}
+	defer {
+		unsafe {
+			full_url.free()
+			final_cfg.header.free()
+		}
 	}
 
 	res := http.fetch(final_cfg) or {
@@ -81,6 +123,33 @@ fn (s &InteractionCommand) http_request(method http.Method, route string, overri
 	}
 
 	return res
+}
+
+@[unsafe]
+fn free_command_create_params(mut all []discord.ApplicationCommandCreateParams) {
+	for item in all {
+		if opts := item.options {
+			mut has_generated_sub := false
+			for opt in opts {
+				if opt.option_type == 1 || opt.option_type == 2 {
+					has_generated_sub = true
+				}
+				if opt.option_type == 2 {
+					unsafe { opt.description.free() }
+					if sub_opts := opt.options {
+						unsafe { (&array(&sub_opts)).free() }
+					}
+				}
+			}
+			if has_generated_sub {
+				if desc := item.description {
+					unsafe { desc.free() }
+				}
+				unsafe { (&array(&opts)).free() }
+			}
+		}
+	}
+	unsafe { (&array(&all)).free() }
 }
 
 fn (s &InteractionCommand) parse_engine(store []context.Command) []discord.ApplicationCommandCreateParams {

@@ -52,7 +52,6 @@ fn redeem_execute(mut app context.App, mut invocation context.CommandInvocation)
 
 	guild_id := invocation.guild_id or { return error('INVOCATION_MISSING_GUILD_ID') }
 
-	available_mode := ['guild', 'user']
 	mode := invocation.args[0] or { '' }
 	code := invocation.args[1] or { '' }
 
@@ -62,11 +61,15 @@ fn redeem_execute(mut app context.App, mut invocation context.CommandInvocation)
 		'unknown', ''
 	}
 
-	if mode.len == 0 || mode !in available_mode {
+	if mode != 'guild' && mode != 'user' {
 		embed := discord.Embed{}
 			.set_description(app.i18n.get(invocation.language, 'command.premium', 'redeem_invalid_mode'))
 			.set_color(app.configs.bot.embed_color)!
-		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
+		mut embeds := [embed]
+		defer {
+			unsafe { (&array(&embeds)).free() }
+		}
+		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: embeds })!
 		return true
 	}
 
@@ -74,39 +77,60 @@ fn redeem_execute(mut app context.App, mut invocation context.CommandInvocation)
 		embed := discord.Embed{}
 			.set_description(app.i18n.get(invocation.language, 'command.premium', 'redeem_invalid'))
 			.set_color(app.configs.bot.embed_color)!
-		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
+		mut embeds := [embed]
+		defer {
+			unsafe { (&array(&embeds)).free() }
+		}
+		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: embeds })!
 		return true
 	}
 
 	app.db.mutex.@lock()
 	if mode == 'guild' {
-		if _ := models.new_guild_premium_model(app.db.conn).get(guild_id) {
+		if mut existing := models.new_guild_premium_model(app.db.conn).get(guild_id) {
+			unsafe { existing.free() }
 			app.db.mutex.unlock()
 			embed := discord.Embed{}
 				.set_description(app.i18n.get(invocation.language, 'command.premium', 'redeem_already_guild'))
 				.set_color(app.configs.bot.embed_color)!
-			invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
+			mut embeds := [embed]
+			defer {
+				unsafe { (&array(&embeds)).free() }
+			}
+			invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: embeds })!
 			return true
 		}
 	} else {
-		if _ := models.new_user_premium_model(app.db.conn).get(invocation.user.id) {
+		if mut existing := models.new_user_premium_model(app.db.conn).get(invocation.user.id) {
+			unsafe { existing.free() }
 			app.db.mutex.unlock()
 			embed := discord.Embed{}
 				.set_description(app.i18n.get(invocation.language, 'command.premium', 'redeem_already'))
 				.set_color(app.configs.bot.embed_color)!
-			invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
+			mut embeds := [embed]
+			defer {
+				unsafe { (&array(&embeds)).free() }
+			}
+			invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: embeds })!
 			return true
 		}
 	}
 
 	code_repo := models.new_code_model(app.db.conn)
-	premium := code_repo.get(code) or {
+	mut premium := code_repo.get(code) or {
 		app.db.mutex.unlock()
 		embed := discord.Embed{}
 			.set_description(app.i18n.get(invocation.language, 'command.premium', 'redeem_invalid'))
 			.set_color(app.configs.bot.embed_color)!
-		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
+		mut embeds := [embed]
+		defer {
+			unsafe { (&array(&embeds)).free() }
+		}
+		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: embeds })!
 		return true
+	}
+	defer {
+		unsafe { premium.free() }
 	}
 
 	now_ms := time.now().unix_milli()
@@ -115,7 +139,11 @@ fn redeem_execute(mut app context.App, mut invocation context.CommandInvocation)
 		embed := discord.Embed{}
 			.set_description(app.i18n.get(invocation.language, 'command.premium', 'redeem_invalid'))
 			.set_color(app.configs.bot.embed_color)!
-		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
+		mut embeds := [embed]
+		defer {
+			unsafe { (&array(&embeds)).free() }
+		}
+		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: embeds })!
 		return true
 	}
 
@@ -126,39 +154,47 @@ fn redeem_execute(mut app context.App, mut invocation context.CommandInvocation)
 
 	if mode == 'guild' {
 		data := models.GuildPremium{
-			guild_id:    guild_id
+			guild_id:    guild_id.clone()
 			redeemed_at: now_ms
 			expires_at:  premium.expires_at
-			plan:        premium.plan
+			plan:        premium.plan.clone()
 		}
 		models.new_guild_premium_model(app.db.conn).set(data) or {
 			app.db.mutex.unlock()
+			mut d := data
+			unsafe { d.free() }
 			return err
 		}
 		app.db.mutex.unlock()
 		app.cache.guild_premium.set(guild_id, data)
 
 		embed := build_redeem_success_embed(app, invocation.language, bot_id, bot_avatar, premium)!
-		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
+		mut embeds := [embed]
+		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: embeds })!
+		unsafe { (&array(&embeds)).free() }
 		if app.configs.log_channel.premium_log.len != 0 {
 			send_guild_redeem_log(mut app, mut invocation, data)!
 		}
 	} else {
 		data := models.UserPremium{
-			user_id:     invocation.user.id
+			user_id:     invocation.user.id.clone()
 			redeemed_at: now_ms
 			expires_at:  premium.expires_at
-			plan:        premium.plan
+			plan:        premium.plan.clone()
 		}
 		models.new_user_premium_model(app.db.conn).set(data) or {
 			app.db.mutex.unlock()
+			mut d := data
+			unsafe { d.free() }
 			return err
 		}
 		app.db.mutex.unlock()
 		app.cache.user_premium.set(invocation.user.id, data)
 
 		embed := build_redeem_success_embed(app, invocation.language, bot_id, bot_avatar, premium)!
-		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
+		mut embeds := [embed]
+		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: embeds })!
+		unsafe { (&array(&embeds)).free() }
 		if app.configs.log_channel.premium_log.len != 0 {
 			send_user_redeem_log(mut app, mut invocation, data)!
 		}
@@ -173,10 +209,17 @@ fn build_redeem_success_embed(app context.App, language string, bot_id string, b
 	} else {
 		'lifetime'
 	}
+	avatar_url := discord.display_avatar_url(bot_id, bot_avatar)
+	defer {
+		unsafe {
+			expiry_text.free()
+			avatar_url.free()
+		}
+	}
 	return discord.Embed{}
 		.set_author(discord.EmbedAuthorParams{
 			name:     app.i18n.get(language, 'command.premium', 'redeem_title')
-			icon_url: discord.display_avatar_url(bot_id, bot_avatar)
+			icon_url: avatar_url
 		})
 		.set_description(app.i18n.get(language, 'command.premium', 'redeem_desc', premium.plan, expiry_text))
 		.set_current_timestamp()
@@ -204,8 +247,10 @@ fn generate_embed(mut app context.App, language string, params GenerateEmbedPara
 
 	created_at := params.created_at / 1000
 	redeemed_at := params.redeemed_at / 1000
+	created_str := '<t:${created_at}:F>'
+	redeemed_str := '<t:${redeemed_at}:F>'
 
-	embed_field := [
+	mut embed_field := [
 		discord.EmbedField{
 			name:  app.i18n.get(language, 'event.premium', params.name_lang_string)
 			value: params.name
@@ -216,11 +261,11 @@ fn generate_embed(mut app context.App, language string, params GenerateEmbedPara
 		},
 		discord.EmbedField{
 			name:  app.i18n.get(language, 'event.premium', 'createdAt')
-			value: '<t:${created_at}:F>'
+			value: created_str
 		},
 		discord.EmbedField{
 			name:  app.i18n.get(language, 'event.premium', 'redeemedAt')
-			value: '<t:${redeemed_at}:F>'
+			value: redeemed_str
 		},
 		discord.EmbedField{
 			name:  app.i18n.get(language, 'event.premium', 'expiresAt')
@@ -231,6 +276,14 @@ fn generate_embed(mut app context.App, language string, params GenerateEmbedPara
 			value: params.plan
 		},
 	]
+	defer {
+		unsafe {
+			expires_at.free()
+			created_str.free()
+			redeemed_str.free()
+			(&array(&embed_field)).free()
+		}
+	}
 
 	return discord.Embed{}
 		.set_author(name: app.i18n.get(language, 'event.premium', params.lang_title))
@@ -258,7 +311,11 @@ fn send_guild_redeem_log(mut app context.App, mut invocation context.CommandInvo
 		plan:        premium.plan
 	})!
 
-	channel.send(discord.CreateMessageParams{ content: ' ', embeds: [embed] })!
+	mut embeds := [embed]
+	defer {
+		unsafe { (&array(&embeds)).free() }
+	}
+	channel.send(discord.CreateMessageParams{ content: ' ', embeds: embeds })!
 }
 
 fn send_user_redeem_log(mut app context.App, mut invocation context.CommandInvocation, premium models.UserPremium) ! {
@@ -281,5 +338,9 @@ fn send_user_redeem_log(mut app context.App, mut invocation context.CommandInvoc
 		lang_title:       'title'
 	})!
 
-	channel.send(discord.CreateMessageParams{ content: ' ', embeds: [embed] })!
+	mut embeds := [embed]
+	defer {
+		unsafe { (&array(&embeds)).free() }
+	}
+	channel.send(discord.CreateMessageParams{ content: ' ', embeds: embeds })!
 }

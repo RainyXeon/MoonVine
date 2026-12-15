@@ -35,11 +35,21 @@ fn language_execute(mut app context.App, mut invocation context.CommandInvocatio
 	new_language := invocation.args[0] or { '' }
 
 	if new_language.len == 0 || !app.i18n.has_locale(new_language) {
+		mut locales := app.i18n.get_locales()
+		locales_str := locales.join(', ')
 		embed := discord.Embed{}
-			.set_description(app.i18n.get(invocation.language, 'command.utils', 'provide_lang', app.i18n.get_locales().join(', ')))
+			.set_description(app.i18n.get(invocation.language, 'command.utils', 'provide_lang', locales_str))
 			.set_color(app.configs.bot.embed_color)!
+		mut embeds := [embed]
+		defer {
+			unsafe {
+				locales.free()
+				locales_str.free()
+				(&array(&embeds)).free()
+			}
+		}
 
-		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
+		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: embeds })!
 		return true
 	}
 
@@ -59,7 +69,11 @@ fn language_execute(mut app context.App, mut invocation context.CommandInvocatio
 		})
 		.set_color(app.configs.bot.embed_color)!
 
-	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
+	mut embeds := [embed]
+	defer {
+		unsafe { (&array(&embeds)).free() }
+	}
+	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: embeds })!
 	return true
 }
 
@@ -67,6 +81,6 @@ fn set_guild_language(mut app context.App, guild_id string, new_language string)
 	app.db.mutex.@lock()
 	is_new := models.new_language_model(app.db.conn).set(guild_id, new_language)!
 	app.db.mutex.unlock()
-	app.cache.language.set(guild_id, new_language)
+	app.cache.language.set(guild_id, new_language.clone())
 	return is_new
 }

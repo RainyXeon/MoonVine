@@ -52,10 +52,14 @@ pub fn (mut s PremiumSchedule) check_expired() {
 	}
 
 	models.new_user_premium_model(s.db.conn).delete_expired(now) or {
-		eprintln('[PremiumSchedule] Failed to delete expired users: ${err}')
+		msg := '[PremiumSchedule] Failed to delete expired users: ${err}'
+		eprintln(msg)
+		unsafe { msg.free() }
 	}
 
 	models.new_guild_premium_model(s.db.conn).delete_expired(now) or {
-		eprintln('[PremiumSchedule] Failed to delete expired guilds: ${err}')
+		msg := '[PremiumSchedule] Failed to delete expired guilds: ${err}'
+		eprintln(msg)
+		unsafe { msg.free() }
 	}
 }

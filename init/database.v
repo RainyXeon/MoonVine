@@ -16,7 +16,9 @@ pub fn new_database(mut app context.App) &Database {
 }
 
 pub fn (mut this Database) initialize() ! {
-	this.app.log_debug('[Initialize]: [Database]: Setting up. Driver: ' + this.app.configs.database.driver)
+	init_msg := '[Initialize]: [Database]: Setting up. Driver: ' + this.app.configs.database.driver
+	this.app.log_debug(init_msg)
+	unsafe { init_msg.free() }
 
 	this.app.db = database.connect(this.app.configs.database) or {
 		return error('Failed to connect to database: ${err}')

@@ -62,30 +62,35 @@ pub fn new_blacklist_command()  context.Command {
 }
 
 fn blacklist_execute(mut app context.App, mut invocation context.CommandInvocation) !bool {
-	accept_mode := ['add', 'remove']
-	accept_type := ['user', 'guild']
-
 	invocation.defer_reply()!
 
 	target_id := invocation.args[0] or { '' }
 	target_mode := invocation.args[1] or { '' }
 	target_type := invocation.args[2] or { '' }
 
-	if target_mode !in accept_mode {
+	if target_mode != 'add' && target_mode != 'remove' {
 		embed := discord.Embed{}
 			.set_description(app.i18n.get(invocation.language, 'command.utils', 'bl_invalid_mode'))
 			.set_color(app.configs.bot.embed_color)!
+		mut embeds := [embed]
+		defer {
+			unsafe { (&array(&embeds)).free() }
+		}
 
-		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
+		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: embeds })!
 		return true
 	}
 
-	if target_type !in accept_type {
+	if target_type != 'user' && target_type != 'guild' {
 		embed := discord.Embed{}
 			.set_description(app.i18n.get(invocation.language, 'command.utils', 'bl_invalid_type'))
 			.set_color(app.configs.bot.embed_color)!
+		mut embeds := [embed]
+		defer {
+			unsafe { (&array(&embeds)).free() }
+		}
 
-		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
+		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: embeds })!
 		return true
 	}
 
@@ -104,8 +109,12 @@ fn add_data(mut app context.App, mut invocation context.CommandInvocation, targe
 		embed := discord.Embed{}
 			.set_description(app.i18n.get(invocation.language, 'command.utils', 'bl_add', target_id))
 			.set_color(app.configs.bot.embed_color)!
+		mut embeds := [embed]
+		defer {
+			unsafe { (&array(&embeds)).free() }
+		}
 
-		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
+		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: embeds })!
 		return true
 	} else {
 		app.db.mutex.@lock()
@@ -114,8 +123,12 @@ fn add_data(mut app context.App, mut invocation context.CommandInvocation, targe
 		embed := discord.Embed{}
 			.set_description(app.i18n.get(invocation.language, 'command.utils', 'bl_add', target_id))
 			.set_color(app.configs.bot.embed_color)!
+		mut embeds := [embed]
+		defer {
+			unsafe { (&array(&embeds)).free() }
+		}
 
-		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
+		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: embeds })!
 		return true
 	}
 }
@@ -128,8 +141,12 @@ fn remove_data(mut app context.App, mut invocation context.CommandInvocation, ta
 		embed := discord.Embed{}
 			.set_description(app.i18n.get(invocation.language, 'command.utils', 'bl_remove', target_id))
 			.set_color(app.configs.bot.embed_color)!
+		mut embeds := [embed]
+		defer {
+			unsafe { (&array(&embeds)).free() }
+		}
 
-		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
+		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: embeds })!
 		return true
 	} else {
 		app.db.mutex.@lock()
@@ -138,8 +155,12 @@ fn remove_data(mut app context.App, mut invocation context.CommandInvocation, ta
 		embed := discord.Embed{}
 			.set_description(app.i18n.get(invocation.language, 'command.utils', 'bl_remove', target_id))
 			.set_color(app.configs.bot.embed_color)!
+		mut embeds := [embed]
+		defer {
+			unsafe { (&array(&embeds)).free() }
+		}
 
-		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
+		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: embeds })!
 		return true
 	}
 }

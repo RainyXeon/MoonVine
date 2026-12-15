@@ -26,7 +26,7 @@ pub fn (this CodeRepo) create_table() ! {
 }
 
 pub fn (this CodeRepo) create_indexes() ! {
-	this.ensure_indexes([
+	mut defs := [
 		IndexDefinition{
 			name:    'idx_code_expires_at'
 			table:   'code'
@@ -37,16 +37,25 @@ pub fn (this CodeRepo) create_indexes() ! {
 			table:   'code'
 			columns: ['plan']
 		},
-	])!
+	]
+	defer {
+		unsafe { free_index_definitions(mut defs) }
+	}
+	this.ensure_indexes(defs)!
 }
 
 // Insert or update a Code
 pub fn (this CodeRepo) set(data Code) ! {
-	existing := sql this.conn {
+	mut existing := sql this.conn {
 		select from Code where code == data.code limit 1
 	}!
+	has_existing := existing.len > 0
+	for mut row in existing {
+		unsafe { row.free() }
+	}
+	unsafe { free_rows_buffer(existing) }
 
-	if existing.len > 0 {
+	if has_existing {
 		sql this.conn {
 			update Code set
 				plan = data.plan,
@@ -66,9 +75,12 @@ pub fn (this CodeRepo) get(target_code string) !Code {
 		select from Code where code == target_code limit 1
 	}!
 	if rows.len == 0 {
+		unsafe { free_rows_buffer(rows) }
 		return error('Code not found: ${target_code}')
 	}
-	return rows[0]
+	res := rows[0]
+	unsafe { free_rows_buffer(rows) }
+	return res
 }
 
 // Delete a single Code by code
@@ -76,4 +88,13 @@ pub fn (this CodeRepo) delete(target_code string) ! {
 	sql this.conn {
 		delete from Code where code == target_code
 	}!
+}
+
+// free releases heap-allocated strings owned by Code.
+@[unsafe]
+pub fn (mut c Code) free() {
+	unsafe {
+		c.code.free()
+		c.plan.free()
+	}
 }

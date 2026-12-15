@@ -12,13 +12,15 @@ pub fn get_guild_prefix(mut app context.App, guild_id string) string {
 		return cache
 	}
 
-	mut resolved := app.configs.message_content.commands.prefix
+	mut resolved := app.configs.message_content.commands.prefix.clone()
 	app.db.mutex.@lock()
-	row := models.new_prefix_model(app.db.conn).get(guild_id) or { models.Prefix{} }
+	mut row := models.new_prefix_model(app.db.conn).get(guild_id) or { models.Prefix{} }
 	app.db.mutex.unlock()
 	if row.prefix.len != 0 {
-		resolved = row.prefix
+		unsafe { resolved.free() }
+		resolved = row.prefix.clone()
 	}
+	unsafe { row.free() }
 
 	app.cache.prefix.set(guild_id, resolved)
 	return resolved
@@ -30,12 +32,13 @@ pub fn check_user_premium(mut app context.App, user_id string) bool {
 	}
 
 	app.db.mutex.@lock()
-	row := models.new_user_premium_model(app.db.conn).get(user_id) or { models.UserPremium{} }
+	mut row := models.new_user_premium_model(app.db.conn).get(user_id) or { models.UserPremium{} }
 	app.db.mutex.unlock()
 	if row.user_id.len != 0 {
 		app.cache.user_premium.set(user_id, row)
 		return true
 	}
+	unsafe { row.free() }
 
 	return false
 }
@@ -46,13 +49,14 @@ pub fn check_guild_premium(mut app context.App, guild_id string) bool {
 	}
 
 	app.db.mutex.@lock()
-	row := models.new_guild_premium_model(app.db.conn).get(guild_id) or { models.GuildPremium{} }
+	mut row := models.new_guild_premium_model(app.db.conn).get(guild_id) or { models.GuildPremium{} }
 	app.db.mutex.unlock()
 
 	if row.guild_id.len != 0 {
 		app.cache.guild_premium.set(guild_id, row)
 		return true
 	}
+	unsafe { row.free() }
 
 	return false
 }
@@ -89,13 +93,15 @@ pub fn get_guild_language(mut app context.App, guild_id string) string {
 		return cache
 	}
 
-	mut resolved := app.configs.bot.language
+	mut resolved := app.configs.bot.language.clone()
 	app.db.mutex.@lock()
-	row := models.new_language_model(app.db.conn).get(guild_id) or { models.Language{} }
+	mut row := models.new_language_model(app.db.conn).get(guild_id) or { models.Language{} }
 	app.db.mutex.unlock()
 	if row.language.len != 0 {
-		resolved = row.language
+		unsafe { resolved.free() }
+		resolved = row.language.clone()
 	}
+	unsafe { row.free() }
 
 	app.cache.language.set(guild_id, resolved)
 

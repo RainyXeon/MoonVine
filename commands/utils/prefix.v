@@ -31,8 +31,12 @@ fn prefix_execute(mut app context.App, mut invocation context.CommandInvocation)
 		embed := discord.Embed{}
 			.set_description(app.i18n.get(invocation.language, 'command.utils', 'prefix_arg'))
 			.set_color(app.configs.bot.embed_color)!
+		mut embeds := [embed]
+		defer {
+			unsafe { (&array(&embeds)).free() }
+		}
 
-		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
+		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: embeds })!
 		return true
 	}
 
@@ -40,8 +44,12 @@ fn prefix_execute(mut app context.App, mut invocation context.CommandInvocation)
 		embed := discord.Embed{}
 			.set_description(app.i18n.get(invocation.language, 'command.utils', 'prefix_length'))
 			.set_color(app.configs.bot.embed_color)!
+		mut embeds := [embed]
+		defer {
+			unsafe { (&array(&embeds)).free() }
+		}
 
-		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
+		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: embeds })!
 		return true
 	}
 
@@ -60,8 +68,12 @@ fn prefix_execute(mut app context.App, mut invocation context.CommandInvocation)
 			app.i18n.get(invocation.language, 'command.utils', 'prefix_change', new_prefix)
 		})
 		.set_color(app.configs.bot.embed_color)!
+	mut embeds := [embed]
+	defer {
+		unsafe { (&array(&embeds)).free() }
+	}
 
-	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
+	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: embeds })!
 	return true
 }
 
@@ -69,6 +81,6 @@ fn set_guild_prefix(mut app context.App, guild_id string, new_prefix string) !bo
 	app.db.mutex.@lock()
 	is_new := models.new_prefix_model(app.db.conn).set(guild_id, new_prefix)!
 	app.db.mutex.unlock()
-	app.cache.prefix.set(guild_id, new_prefix)
+	app.cache.prefix.set(guild_id, new_prefix.clone())
 	return is_new
 }

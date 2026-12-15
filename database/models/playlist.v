@@ -41,7 +41,7 @@ pub fn (this PlaylistRepo) create_table() ! {
 }
 
 pub fn (this PlaylistRepo) create_indexes() ! {
-	this.ensure_indexes([
+	mut defs := [
 		IndexDefinition{
 			name:    'idx_playlist_owner'
 			table:   'playlist'
@@ -57,16 +57,25 @@ pub fn (this PlaylistRepo) create_indexes() ! {
 			table:   'playlist'
 			columns: ['is_private', 'created']
 		},
-	])!
+	]
+	defer {
+		unsafe { free_index_definitions(mut defs) }
+	}
+	this.ensure_indexes(defs)!
 }
 
 // Insert or update a Playlist
 pub fn (this PlaylistRepo) set(data Playlist) ! {
-	existing := sql this.conn {
+	mut existing := sql this.conn {
 		select from Playlist where id == data.id limit 1
 	}!
+	has_existing := existing.len > 0
+	for mut row in existing {
+		unsafe { row.free() }
+	}
+	unsafe { free_rows_buffer(existing) }
 
-	if existing.len > 0 {
+	if has_existing {
 		sql this.conn {
 			update Playlist set
 				name = data.name,
@@ -90,9 +99,12 @@ pub fn (this PlaylistRepo) get(target_id string) !Playlist {
 		select from Playlist where id == target_id limit 1
 	}!
 	if rows.len == 0 {
+		unsafe { free_rows_buffer(rows) }
 		return error('Playlist not found: ${target_id}')
 	}
-	return rows[0]
+	res := rows[0]
+	unsafe { free_rows_buffer(rows) }
+	return res
 }
 
 // Get all Playlists owned by a specific user
@@ -122,5 +134,30 @@ pub fn (p Playlist) get_tracks() []PlaylistTrack {
 }
 
 pub fn (mut p Playlist) set_tracks(track_list []PlaylistTrack) {
+	unsafe { p.tracks.free() }
 	p.tracks = json2.encode(track_list)
+}
+
+// free releases heap-allocated strings owned by PlaylistTrack.
+@[unsafe]
+pub fn (mut t PlaylistTrack) free() {
+	unsafe {
+		t.title.free()
+		t.uri.free()
+		t.thumbnail.free()
+		t.author.free()
+		t.requester.free()
+	}
+}
+
+// free releases heap-allocated strings owned by Playlist.
+@[unsafe]
+pub fn (mut p Playlist) free() {
+	unsafe {
+		p.id.free()
+		p.name.free()
+		p.owner.free()
+		p.tracks.free()
+		p.description.free()
+	}
 }

@@ -34,7 +34,7 @@ pub fn (this AutoReconnectRepo) create_table() ! {
 }
 
 pub fn (this AutoReconnectRepo) create_indexes() ! {
-	this.ensure_indexes([
+	mut defs := [
 		IndexDefinition{
 			name:    'idx_autoreconnect_twentyfourseven'
 			table:   'autoreconnect'
@@ -50,16 +50,25 @@ pub fn (this AutoReconnectRepo) create_indexes() ! {
 			table:   'autoreconnect'
 			columns: ['text_id']
 		},
-	])!
+	]
+	defer {
+		unsafe { free_index_definitions(mut defs) }
+	}
+	this.ensure_indexes(defs)!
 }
 
 // Insert or update a guild's AutoReconnect
 pub fn (this AutoReconnectRepo) set(data AutoReconnect) ! {
-	existing := sql this.conn {
+	mut existing := sql this.conn {
 		select from AutoReconnect where guild_id == data.guild_id limit 1
 	}!
+	has_existing := existing.len > 0
+	for mut row in existing {
+		unsafe { row.free() }
+	}
+	unsafe { free_rows_buffer(existing) }
 
-	if existing.len > 0 {
+	if has_existing {
 		sql this.conn {
 			update AutoReconnect set
 				prefix = data.prefix,
@@ -85,6 +94,7 @@ pub fn (a AutoReconnect) get_queue() []string {
 }
 
 pub fn (mut a AutoReconnect) set_queue(tracks []string) {
+	unsafe { a.queue.free() }
 	a.queue = json2.encode(tracks)
 }
 
@@ -93,5 +103,21 @@ pub fn (a AutoReconnect) get_previous() []string {
 }
 
 pub fn (mut a AutoReconnect) set_previous(tracks []string) {
+	unsafe { a.previous.free() }
 	a.previous = json2.encode(tracks)
+}
+
+// free releases heap-allocated strings owned by AutoReconnect.
+@[unsafe]
+pub fn (mut a AutoReconnect) free() {
+	unsafe {
+		a.guild_id.free()
+		a.prefix.free()
+		a.text_id.free()
+		a.voice_id.free()
+		a.current.free()
+		a.config_loop.free()
+		a.queue.free()
+		a.previous.free()
+	}
 }

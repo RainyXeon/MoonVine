@@ -81,6 +81,15 @@ pub mut:
 	attachments []discord.Attachment
 }
 
+// free releases option args and the attachments slice buffer.
+@[unsafe]
+pub fn (mut p ParsedOptions) free() {
+	unsafe {
+		p.args.free()
+		(&array(&p.attachments)).free()
+	}
+}
+
 pub fn parse_interaction_options(
 	interaction_data ?discord.InteractionData,
 	subcommand_name ?string
@@ -133,6 +142,7 @@ fn (mut p ParsedOptions) walk(
 		if val := data.value {
 			val_str := val.str()
 			if formatted := convert_option(data.option_type, val_str) {
+				unsafe { val_str.free() }
 				p.args << formatted
 			} else {
 				p.args << val_str
@@ -152,31 +162,91 @@ struct ParsedCommand {
 	args []string
 }
 
+@[unsafe]
+fn (mut p ParsedCommand) free() {
+	unsafe {
+		p.cmd.free()
+		p.args.free()
+	}
+}
+
 fn parse_prefix_command(content string, bot_id string, pfx string) ?ParsedCommand {
 	mention_plain := '<@${bot_id}>'
 	mention_nick := '<@!${bot_id}>'
+	defer {
+		unsafe {
+			mention_plain.free()
+			mention_nick.free()
+		}
+	}
 
 	mut rest := ''
 	if content.starts_with(mention_plain) {
 		rest = content[mention_plain.len..]
 	} else if content.starts_with(mention_nick) {
 		rest = content[mention_nick.len..]
-	} else if content.len >= pfx.len && content[..pfx.len].to_lower() == pfx.to_lower() {
+	} else if content.len >= pfx.len {
+		head := content[..pfx.len]
+		head_lower := head.to_lower()
+		pfx_lower := pfx.to_lower()
+		matches_pfx := head_lower == pfx_lower
+		unsafe {
+			head.free()
+			head_lower.free()
+			pfx_lower.free()
+		}
+		if !matches_pfx {
+			return none
+		}
 		rest = content[pfx.len..]
 	} else {
 		return none
 	}
 
-	mut parts := rest.trim_space().fields()
+	trimmed := rest.trim_space()
+	mut parts := trimmed.fields()
+	unsafe {
+		rest.free()
+		trimmed.free()
+	}
 	if parts.len == 0 {
+		unsafe { parts.free() }
 		return none
 	}
 
 	cmd := parts[0].to_lower()
-	args := if parts.len > 1 { parts[1..] } else { []string{} }
+	args := if parts.len > 1 { parts[1..].clone() } else { []string{} }
+	unsafe { parts.free() }
 	return ParsedCommand{
 		cmd:  cmd
 		args: args
+	}
+}
+
+fn reply_embed(mut app context.App, target RateLimitTarget, embed discord.Embed) {
+	mut embeds := [embed]
+	defer {
+		unsafe { (&array(&embeds)).free() }
+	}
+	params := discord.CreateMessageParams{
+		content: ' '
+		embeds:  embeds
+	}
+	match target {
+		discord.Message {
+			target.reply(params) or {
+				err_msg := '${err}'
+				app.log_error(err_msg)
+				unsafe { err_msg.free() }
+			}
+		}
+		discord.InteractionCreateEvent {
+			target.reply(params) or {
+				err_msg := '${err}'
+				app.log_error(err_msg)
+				unsafe { err_msg.free() }
+			}
+		}
 	}
 }
 
@@ -191,44 +261,63 @@ fn ratelimit_reply(mut app context.App, target RateLimitTarget, guild_id string,
 
 	mut is_interactive_music_exist := true
 	app.db.mutex.lock()
-	interactive_music := models.new_interactive_music_model(app.db.conn).get(guild_id) or {
+	mut interactive_music := models.new_interactive_music_model(app.db.conn).get(guild_id) or {
 		is_interactive_music_exist = false
 		models.InteractiveMusic{}
 	}
 	app.db.mutex.@unlock()
+	defer {
+		unsafe { interactive_music.free() }
+	}
+
+	pretty_retry := pretty_ms.pretty_milliseconds(ratelimit.retry_after) or { 'unknown' }
+	defer {
+		unsafe { pretty_retry.free() }
+	}
+
+	mut embeds := [
+		discord.Embed{}
+			.set_description(app.i18n.get(bot_language, 'error', 'ratelimit', pretty_retry))
+			.set_color(app.configs.bot.embed_color) or {
+			err_msg := '${err}'
+			app.log_error(err_msg)
+			unsafe { err_msg.free() }
+			return
+		},
+	]
+	defer {
+		unsafe { (&array(&embeds)).free() }
+	}
 
 	params := discord.CreateMessageParams{
 		content: ' '
-		embeds:  [
-			discord.Embed{}
-				.set_description(app.i18n.get(bot_language, 'error', 'ratelimit', pretty_ms.pretty_milliseconds(ratelimit.retry_after) or { 'unknown' }))
-				.set_color(app.configs.bot.embed_color) or {
-				app.log_error('${err}')
-				return
-			},
-		]
+		embeds:  embeds
 	}
 
 	match target {
 		discord.Message {
 			msg := target.reply(params) or {
-				app.log_error('${err}')
+				err_msg := '${err}'
+				app.log_error(err_msg)
+				unsafe { err_msg.free() }
 				return
 			}
 			if !is_interactive_music_exist || interactive_music.channel_id != target.channel_id {
-				utils.set_timeout(fn [msg] () {
+				utils.set_timeout_detached(fn [msg] () {
 					msg.delete() or {}
 				}, delay)
 			}
 		}
 		discord.InteractionCreateEvent {
 			target.reply(params) or {
-				app.log_error('${err}')
+				err_msg := '${err}'
+				app.log_error(err_msg)
+				unsafe { err_msg.free() }
 				return
 			}
 			if !is_interactive_music_exist
 				|| interactive_music.channel_id != (target.channel_id or { '' }) {
-				utils.set_timeout(fn [target] () {
+				utils.set_timeout_detached(fn [target] () {
 					target.delete_reply() or {}
 				}, delay)
 			}

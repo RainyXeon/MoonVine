@@ -25,22 +25,31 @@ pub fn (this LanguageRepo) create_table() ! {
 }
 
 pub fn (this LanguageRepo) create_indexes() ! {
-	this.ensure_indexes([
+	mut defs := [
 		IndexDefinition{
 			name:    'idx_language_language'
 			table:   'language'
 			columns: ['language']
 		},
-	])!
+	]
+	defer {
+		unsafe { free_index_definitions(mut defs) }
+	}
+	this.ensure_indexes(defs)!
 }
 
 // Insert or update a guild's language. Returns true when a new row was inserted.
 pub fn (this LanguageRepo) set(target_guild_id string, new_language string) !bool {
-	existing := sql this.conn {
+	mut existing := sql this.conn {
 		select from Language where guild_id == target_guild_id limit 1
 	}!
+	has_existing := existing.len > 0
+	for mut row in existing {
+		unsafe { row.free() }
+	}
+	unsafe { free_rows_buffer(existing) }
 
-	if existing.len > 0 {
+	if has_existing {
 		sql this.conn {
 			update Language set language = new_language where guild_id == target_guild_id
 		}!
@@ -54,4 +63,13 @@ pub fn (this LanguageRepo) set(target_guild_id string, new_language string) !boo
 		insert data into Language
 	}!
 	return true
+}
+
+// free releases heap-allocated strings owned by Language.
+@[unsafe]
+pub fn (mut l Language) free() {
+	unsafe {
+		l.guild_id.free()
+		l.language.free()
+	}
 }

@@ -15,10 +15,15 @@ pub fn initialize(mut app context.App) {
 		owner.initialize,
 		premium.initialize,
 	]
+	defer {
+		unsafe { (&array(&initializers)).free() }
+	}
 
 	for init_fn in initializers {
 		init_fn(mut app)
 	}
 
-	app.log_debug('[Initialize]: [Bot Command]: Finished register commands! Total: ${app.commands.data.len}')
+	done_msg := '[Initialize]: [Bot Command]: Finished register commands! Total: ${app.commands.data.len}'
+	app.log_debug(done_msg)
+	unsafe { done_msg.free() }
 }
