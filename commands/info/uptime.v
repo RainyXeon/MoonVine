@@ -4,7 +4,7 @@ import context
 import libs.discord
 import libs.pretty_ms
 
-pub fn new_uptime_command() (string, context.Command) {
+pub fn new_uptime_command()  context.Command {
 	mut command := context.Command{
 		name:              ['uptime']
 		description:       'Shows the uptime information of the Bot'
@@ -19,7 +19,7 @@ pub fn new_uptime_command() (string, context.Command) {
 		options:           []
 	}
 	command.execute = uptime_execute
-	return command.name.join('-'), command
+	return command
 }
 
 fn uptime_execute(mut app context.App, mut invocation context.CommandInvocation) !bool {

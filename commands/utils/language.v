@@ -4,7 +4,7 @@ import context
 import libs.discord
 import database.models
 
-pub fn new_language_command() (string, context.Command) {
+pub fn new_language_command()  context.Command {
 	mut command := context.Command{
 		name:              ['language']
 		description:       'Change the language for the bot'
@@ -26,7 +26,7 @@ pub fn new_language_command() (string, context.Command) {
 		]
 	}
 	command.execute = language_execute
-	return command.name.join('-'), command
+	return command
 }
 
 fn language_execute(mut app context.App, mut invocation context.CommandInvocation) !bool {

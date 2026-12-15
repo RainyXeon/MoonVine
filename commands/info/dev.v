@@ -3,7 +3,7 @@ module info
 import context
 import libs.discord
 
-pub fn new_dev_command() (string, context.Command) {
+pub fn new_dev_command()  context.Command {
 	mut command := context.Command{
 		name:              ['developer']
 		description:       'Shows the developer information of the Bot (Credit)'
@@ -18,7 +18,7 @@ pub fn new_dev_command() (string, context.Command) {
 		options:           []
 	}
 	command.execute = dev_execute
-	return command.name.join('-'), command
+	return command
 }
 
 fn dev_execute(mut app context.App, mut invocation context.CommandInvocation) !bool {

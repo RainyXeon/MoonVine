@@ -4,7 +4,7 @@ import context
 import libs.discord
 import database.models
 
-pub fn new_remove_command() (string, context.Command) {
+pub fn new_remove_command()  context.Command {
 	mut command := context.Command{
 		name:              ['pm', 'remove']
 		description:       'Remove premium from user or guild!'
@@ -42,7 +42,7 @@ pub fn new_remove_command() (string, context.Command) {
 		]
 	}
 	command.execute = remove_execute
-	return command.name.join('-'), command
+	return command
 }
 
 fn remove_execute(mut app context.App, mut invocation context.CommandInvocation) !bool {

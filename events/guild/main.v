@@ -19,8 +19,12 @@ pub fn initialize(mut app context.App) {
 		app: app
 	}
 
-	app.client.on_message_create(handler.on_message_create)
-	app.client.on_interaction_create(handler.on_interaction_create)
+	$for method in GuildEventHandler.methods {
+		$if method.name.starts_with('on_') {
+			app.log_verbose("[Initialize]: [Event]: Register '${method.name.all_after('on_')}' event in 'guild' category")
+			app.client.$method(handler.$method)
+		}
+	}
 }
 
 fn get_user_voice_channel_id(mut client discord.Client, guild_id string, user_id string) ?string {

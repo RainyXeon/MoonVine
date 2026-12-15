@@ -4,7 +4,7 @@ import context
 import libs.discord
 import database.models
 
-pub fn new_song_noti_command() (string, context.Command) {
+pub fn new_song_noti_command()  context.Command {
 	mut command := context.Command{
 		name:              ['songnoti']
 		description:       'Enable or disable the player control notifications'
@@ -36,7 +36,7 @@ pub fn new_song_noti_command() (string, context.Command) {
 		]
 	}
 	command.execute = song_noti_execute
-	return command.name.join('-'), command
+	return command
 }
 
 fn song_noti_execute(mut app context.App, mut invocation context.CommandInvocation) !bool {

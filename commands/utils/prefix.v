@@ -4,7 +4,7 @@ import context
 import libs.discord
 import database.models
 
-pub fn new_prefix_command() (string, context.Command) {
+pub fn new_prefix_command()  context.Command {
 	mut command := context.Command{
 		name:              ['prefix']
 		description:       'Change the prefix for the bot'
@@ -19,7 +19,7 @@ pub fn new_prefix_command() (string, context.Command) {
 		options:           []
 	}
 	command.execute = prefix_execute
-	return command.name.join('-'), command
+	return command
 }
 
 fn prefix_execute(mut app context.App, mut invocation context.CommandInvocation) !bool {

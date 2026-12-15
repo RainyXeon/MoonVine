@@ -7,7 +7,7 @@ import crypto.rand as crand
 import rand
 import time
 
-pub fn new_generate_command() (string, context.Command) {
+pub fn new_generate_command()  context.Command {
 	mut command := context.Command{
 		name:              ['pm', 'generate']
 		description:       'Generate a premium code!'
@@ -59,7 +59,7 @@ pub fn new_generate_command() (string, context.Command) {
 		]
 	}
 	command.execute = generate_execute
-	return command.name.join('-'), command
+	return command
 }
 
 fn generate_execute(mut app context.App, mut invocation context.CommandInvocation) !bool {

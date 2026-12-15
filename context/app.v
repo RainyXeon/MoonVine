@@ -48,6 +48,17 @@ pub mut:
 	)
 }
 
+pub fn (mut app App) add_commands(category string, cmds []Command) {
+	app.log_debug("[Initialize]: [Bot Command]: Register '${category}' category commands.")
+	for cmd in cmds {
+		app.log_verbose("[Initialize]: [Bot Command]: Register '${cmd.name.join('-')}' command in '${category}' category")
+		app.add_command(cmd.name.join('-'), cmd)
+	}
+	if category !in app.commands.categories {
+		app.commands.categories << category
+	}
+}
+
 pub fn (mut app App) add_command(command_name string, command Command) {
 	app.commands.data[command_name] = command
 	if command.aliases.len != 0 {
@@ -62,6 +73,16 @@ pub fn (app &App) log_debug(msg string) {
 		return
 	}
 	app.log.debug(msg)
+}
+
+pub fn (app &App) log_verbose(msg string) {
+	if !app.configs.bot.debug_mode {
+		return
+	}
+	if !app.configs.bot.verbose_mode {
+		return
+	}
+	app.log.debug('| V | ' + msg)
 }
 
 pub fn (app &App) log_info(msg string) {

@@ -3,7 +3,7 @@ module owner
 import context
 import libs.discord
 
-pub fn new_shutdown_command() (string, context.Command) {
+pub fn new_shutdown_command()  context.Command {
 	mut command := context.Command{
 		name:              ['shutdown']
 		description:       'Shuts down the client!'
@@ -18,7 +18,7 @@ pub fn new_shutdown_command() (string, context.Command) {
 		options:           []
 	}
 	command.execute = shutdown_execute
-	return command.name.join('-'), command
+	return command
 }
 
 fn shutdown_execute(mut app context.App, mut invocation context.CommandInvocation) !bool {

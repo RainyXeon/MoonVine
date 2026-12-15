@@ -12,6 +12,7 @@ pub:
 	admin       []string
 	language    string = 'en'
 	debug_mode  bool
+	verbose_mode bool
 }
 
 pub struct MessageContentCommand {
@@ -54,6 +55,7 @@ const default_config_yaml = "bot:
   admin: []
   language: 'en'
   debug_mode: false
+	verbose_mode: false
 
 database:
   driver: 'sqlite'

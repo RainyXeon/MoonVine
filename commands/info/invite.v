@@ -3,7 +3,7 @@ module info
 import context
 import libs.discord
 
-pub fn new_invite_command() (string, context.Command) {
+pub fn new_invite_command()  context.Command {
 	mut command := context.Command{
 		name:              ['invite']
 		description:       'Shows the invite information of the Bot'
@@ -18,7 +18,7 @@ pub fn new_invite_command() (string, context.Command) {
 		options:           []
 	}
 	command.execute = invite_execute
-	return command.name.join('-'), command
+	return command
 }
 
 fn invite_execute(mut app context.App, mut invocation context.CommandInvocation) !bool {

@@ -4,7 +4,7 @@ import context
 import libs.discord
 import database.models
 
-pub fn new_blacklist_command() (string, context.Command) {
+pub fn new_blacklist_command()  context.Command {
 	mut command := context.Command{
 		name:              ['blacklist']
 		description:       'Blacklist specific users from using bot.'
@@ -58,7 +58,7 @@ pub fn new_blacklist_command() (string, context.Command) {
 		]
 	}
 	command.execute = blacklist_execute
-	return command.name.join('-'), command
+	return command
 }
 
 fn blacklist_execute(mut app context.App, mut invocation context.CommandInvocation) !bool {

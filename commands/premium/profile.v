@@ -4,7 +4,7 @@ import context
 import libs.discord
 import database.quick
 
-pub fn new_profile_command() (string, context.Command) {
+pub fn new_profile_command()  context.Command {
 	mut command := context.Command{
 		name:              ['pm', 'profile']
 		description:       'View premium profile from user or guild!'
@@ -42,7 +42,7 @@ pub fn new_profile_command() (string, context.Command) {
 		]
 	}
 	command.execute = profile_execute
-	return command.name.join('-'), command
+	return command
 }
 
 fn profile_execute(mut app context.App, mut invocation context.CommandInvocation) !bool {

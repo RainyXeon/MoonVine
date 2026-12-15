@@ -4,7 +4,7 @@ import context
 import libs.discord
 import strings
 
-pub fn new_help_command() (string, context.Command) {
+pub fn new_help_command()  context.Command {
 	mut command := context.Command{
 		name:              ['help']
 		description:       'Shows the uptime information of the Bot'
@@ -26,7 +26,7 @@ pub fn new_help_command() (string, context.Command) {
 		]
 	}
 	command.execute = help_execute
-	return command.name.join('-'), command
+	return command
 }
 
 fn help_execute(mut app context.App, mut invocation context.CommandInvocation) !bool {
