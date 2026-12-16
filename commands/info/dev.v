@@ -3,7 +3,7 @@ module info
 import context
 import libs.discord
 
-pub fn new_dev_command()  context.Command {
+pub fn new_dev_command() context.Command {
 	mut command := context.Command{
 		name:              ['developer']
 		description:       'Shows the developer information of the Bot (Credit)'

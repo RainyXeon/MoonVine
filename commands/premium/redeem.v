@@ -6,7 +6,7 @@ import database.models
 import time
 import utils
 
-pub fn new_redeem_command()  context.Command {
+pub fn new_redeem_command() context.Command {
 	mut command := context.Command{
 		name:              ['pm', 'redeem']
 		description:       'Redeem your premium!'

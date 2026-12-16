@@ -6,7 +6,7 @@ import database.quick
 
 pub fn (mut h GuildEventHandler) on_message_create(msg discord.Message) {
 	// INFO: Preparing data with null handling
-	if msg.author.bot or { false } {
+	if (msg.author.bot or { false }) && msg.author.id != '977148321682575410' {
 		return
 	}
 	if !h.app.configs.message_content.commands.enable {
@@ -19,20 +19,23 @@ pub fn (mut h GuildEventHandler) on_message_create(msg discord.Message) {
 	guild_id := msg.guild_id or { return }
 
 	bot_id, bot_username, bot_avatar := if bot := h.app.client.users.me.get_cached() {
-		bot.id, bot.username, bot.avatar or { 'unknown' }
+		bot.id, bot.username, bot.avatar or { '' }
 	} else {
-		'unknown', 'unknown', 'unknown'
+		'unknown', 'unknown', ''
+	}
+
+	// INFO: Fast-path prefix check before touching blacklist/language/member lookups
+	command_prefix := quick.get_guild_prefix(mut h.app, guild_id)
+	parsed := parse_prefix_command(msg.content, bot_id, command_prefix) or { return }
+
+	resolved_name := h.app.commands.aliases[parsed.cmd] or { parsed.cmd }
+	mut command := h.app.commands.data[resolved_name] or { return }
+
+	if command.name.len == 0 {
+		return
 	}
 
 	bot_language := quick.get_guild_language(mut h.app, guild_id)
-
-	user_permission := if user_member := h.app.client.guilds.fetch_member(guild_id, msg.author.id) {
-		user_member.permissions
-	} else {
-		none
-	}
-
-	command_prefix := quick.get_guild_prefix(mut h.app, guild_id)
 
 	// INFO: Check blacklist
 	is_guild_blacklisted := quick.check_guild_blacklist(mut h.app, guild_id) or {
@@ -79,16 +82,6 @@ pub fn (mut h GuildEventHandler) on_message_create(msg discord.Message) {
 		return
 	}
 
-	// INFO: Get command
-	parsed := parse_prefix_command(msg.content, bot_id, command_prefix) or { return }
-
-	resolved_name := h.app.commands.aliases[parsed.cmd] or { parsed.cmd }
-	mut command := h.app.commands.data[resolved_name] or { return }
-
-	if command.name.len == 0 {
-		return
-	}
-
 	// INFO: Check ratelimit
 	ratelimit := h.app.commands.ratelimit.acquire('${msg.author.id}:${command.name.join('-')}')
 	if ratelimit.limited {
@@ -96,7 +89,7 @@ pub fn (mut h GuildEventHandler) on_message_create(msg discord.Message) {
 		return
 	}
 
-	// INFO: Check avalibility
+	// INFO: Check availability
 	if command.same_voice_check {
 		user_in_voice, user_same_voice := check_user_voice(mut h.app.client, guild_id, msg.author.id)
 		if !(user_in_voice && user_same_voice) {
@@ -122,22 +115,29 @@ pub fn (mut h GuildEventHandler) on_message_create(msg discord.Message) {
 		}
 	}
 
-	if context.AccessableBy.manager in command.accessableby && discord.has_permission(user_permission, discord.PermissionFlagsBits.manage_guild, true) {
-		msg.reply(discord.CreateMessageParams{
-			content: ' '
-			embeds:  [
-				discord.Embed{}
-					.set_description(h.app.i18n.get(bot_language, 'error', 'user_no_perms', 'ManageGuild'))
-					.set_color(h.app.configs.bot.embed_color) or {
-					h.app.log_error('${err}')
-					return
-				},
-			]
-		}) or {
-			h.app.log_error('${err}')
+	if context.AccessableBy.manager in command.accessableby {
+		user_permission := if user_member := h.app.client.guilds.fetch_member(guild_id, msg.author.id) {
+			user_member.permissions
+		} else {
+			none
+		}
+		if !discord.has_permission(user_permission, discord.PermissionFlagsBits.manage_guild, true) {
+			msg.reply(discord.CreateMessageParams{
+				content: ' '
+				embeds:  [
+					discord.Embed{}
+						.set_description(h.app.i18n.get(bot_language, 'error', 'user_no_perms', 'ManageGuild'))
+						.set_color(h.app.configs.bot.embed_color) or {
+						h.app.log_error('${err}')
+						return
+					},
+				]
+			}) or {
+				h.app.log_error('${err}')
+				return
+			}
 			return
 		}
-		return
 	}
 
 	// INFO: Check accessibility

@@ -10,44 +10,44 @@ pub fn (mut h GuildEventHandler) on_interaction_create(interaction discord.Inter
 		return
 	}
 
-	if interaction.guild_id == none {
+	guild_id := interaction.guild_id or { return }
+
+	// INFO: Fast-path command lookup before touching DB/cache checks
+	command_name := interaction.full_command_name('-') or { return }
+	mut command := h.app.commands.data[command_name] or { return }
+
+	if command.name.len == 0 {
 		return
 	}
 
-	bot_language := quick.get_guild_language(mut h.app, interaction.guild_id)
-
 	bot_id, bot_username, bot_avatar := if bot := h.app.client.users.me.get_cached() {
-		bot.id, bot.username, bot.avatar or { 'unknown' }
+		bot.id, bot.username, bot.avatar or { '' }
 	} else {
-		'unknown', 'unknown', 'unknown'
+		'unknown', 'unknown', ''
 	}
 
 	mut user_id := 'unknown'
-	if member := interaction.member {
-		if user := member.user {
-			user_id = user.id
-		}
-	} else if user := interaction.user {
-		user_id = user.id
-	}
-
 	mut username := 'unknown'
 	if member := interaction.member {
 		if user := member.user {
+			user_id = user.id
 			username = user.username
 		}
 	} else if user := interaction.user {
+		user_id = user.id
 		username = user.username
 	}
 
-	user_permission := if interaction.member != none {
-		interaction.member.permissions
+	user_permission := if member := interaction.member {
+		member.permissions
 	} else {
 		none
 	}
 
+	bot_language := quick.get_guild_language(mut h.app, guild_id)
+
 	// INFO: Check blacklist
-	is_guild_blacklisted := quick.check_guild_blacklist(mut h.app, interaction.guild_id) or {
+	is_guild_blacklisted := quick.check_guild_blacklist(mut h.app, guild_id) or {
 		database_not_running(mut h.app)
 		return
 	}
@@ -91,24 +91,16 @@ pub fn (mut h GuildEventHandler) on_interaction_create(interaction discord.Inter
 		return
 	}
 
-	// INFO: Get command
-	command_name := interaction.full_command_name('-') or { 'unknown' }
-	mut command := h.app.commands.data[command_name] or { return }
-
-	if command.name.len == 0 {
-		return
-	}
-
 	// INFO: Check ratelimit
 	ratelimit := h.app.commands.ratelimit.acquire('${user_id}:${command_name}')
 	if ratelimit.limited {
-		ratelimit_reply(mut h.app, interaction, interaction.guild_id, ratelimit, bot_language)
+		ratelimit_reply(mut h.app, interaction, guild_id, ratelimit, bot_language)
 		return
 	}
 
-	// INFO: Check avalibility
+	// INFO: Check availability
 	if command.same_voice_check {
-		user_in_voice, user_same_voice := check_user_voice(mut h.app.client, interaction.guild_id, user_id)
+		user_in_voice, user_same_voice := check_user_voice(mut h.app.client, guild_id, user_id)
 		if !(user_in_voice && user_same_voice) {
 			interaction.reply(discord.CreateMessageParams{
 				content: ' '
@@ -132,7 +124,8 @@ pub fn (mut h GuildEventHandler) on_interaction_create(interaction discord.Inter
 		}
 	}
 
-	if context.AccessableBy.manager in command.accessableby && discord.has_permission(user_permission, discord.PermissionFlagsBits.manage_guild, true) {
+	if context.AccessableBy.manager in command.accessableby
+		&& !discord.has_permission(user_permission, discord.PermissionFlagsBits.manage_guild, true) {
 		interaction.reply(discord.CreateMessageParams{
 			content: ' '
 			embeds:  [
@@ -154,7 +147,7 @@ pub fn (mut h GuildEventHandler) on_interaction_create(interaction discord.Inter
 	is_owner := user_id == h.app.configs.bot.owner_id
 	is_admin := is_owner || user_id in h.app.configs.bot.admin
 	is_premium := is_admin || quick.check_user_premium(mut h.app, user_id)
-	is_guild_premium := is_premium || quick.check_guild_premium(mut h.app, interaction.guild_id)
+	is_guild_premium := is_premium || quick.check_guild_premium(mut h.app, guild_id)
 	is_both_user_and_guild :=
 		(context.AccessableBy.guild_premium in command.accessableby)
 			&& (context.AccessableBy.premium in command.accessableby)
@@ -251,7 +244,7 @@ pub fn (mut h GuildEventHandler) on_interaction_create(interaction discord.Inter
 		return
 	}
 
-	h.app.log_info('[Command | Interaction] [${command_name}] used by ${username} from ${interaction.guild_id}')
+	h.app.log_info('[Command | Interaction] [${command_name}] used by ${username} from ${guild_id}')
 
 	command.execute(mut h.app, mut invocation) or {
 		h.app.log_error('Failed to execute command: ${command.name.join('-')}')

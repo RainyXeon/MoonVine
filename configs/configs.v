@@ -6,12 +6,12 @@ import os
 
 pub struct BotConfig {
 pub:
-	token       string
-	embed_color string = '#2B2D31'
-	owner_id    string
-	admin       []string
-	language    string = 'en'
-	debug_mode  bool
+	token        string
+	embed_color  string = '#2B2D31'
+	owner_id     string
+	admin        []string
+	language     string = 'en'
+	debug_mode   bool
 	verbose_mode bool
 }
 

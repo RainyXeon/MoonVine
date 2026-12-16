@@ -82,7 +82,7 @@ pub fn (app &App) log_verbose(msg string) {
 	if !app.configs.bot.verbose_mode {
 		return
 	}
-	app.log.debug('| V | ' + msg)
+	app.log.debug('[V] ' + msg)
 }
 
 pub fn (app &App) log_info(msg string) {

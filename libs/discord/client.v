@@ -256,10 +256,13 @@ pub fn (this &Client) delete_lobby(lobby_id string) ! {
 }
 
 pub fn (this &Client) emit_debug(msg string) {
-	if handler := this.events.on_debug {
-		handler(GatewayDebugEvent{
+	if this.events.on_debug.len > 0 {
+		ev := GatewayDebugEvent{
 			message: msg
-		})
+		}
+		for handler in this.events.on_debug {
+			handler(ev)
+		}
 	}
 }
 

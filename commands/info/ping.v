@@ -3,7 +3,7 @@ module info
 import context
 import libs.discord
 
-pub fn new_ping_command()  context.Command {
+pub fn new_ping_command() context.Command {
 	mut command := context.Command{
 		name:              ['ping']
 		description:       'Shows the ping information of the Bot'

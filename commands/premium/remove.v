@@ -4,7 +4,7 @@ import context
 import libs.discord
 import database.models
 
-pub fn new_remove_command()  context.Command {
+pub fn new_remove_command() context.Command {
 	mut command := context.Command{
 		name:              ['pm', 'remove']
 		description:       'Remove premium from user or guild!'
@@ -89,7 +89,7 @@ fn remove_execute(mut app context.App, mut invocation context.CommandInvocation)
 			return err
 		}
 		app.db.mutex.unlock()
-		app.cache.guild_premium.delete(id)
+		app.cache.guild_premium.set(id, models.GuildPremium{})
 
 		embed := discord.Embed{}
 			.set_description(app.i18n.get(invocation.language, 'command.premium', 'guild_remove_desc', id))
@@ -113,7 +113,7 @@ fn remove_execute(mut app context.App, mut invocation context.CommandInvocation)
 			return err
 		}
 		app.db.mutex.unlock()
-		app.cache.user_premium.delete(id)
+		app.cache.user_premium.set(id, models.UserPremium{})
 
 		embed := discord.Embed{}
 			.set_description(app.i18n.get(invocation.language, 'command.premium', 'remove_desc', id))

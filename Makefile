@@ -1,17 +1,25 @@
 V := v
 CC := gcc
-CFLAGS := -O3 -march=native -mtune=native
+GC := boehm_incr_opt
+CFLAGS := -O3 -flto -DNDEBUG -fomit-frame-pointer -fno-plt
+LDFLAGS := -s
 SRC := .
 
-.PHONY: all build run check format
+.PHONY: all build run check format exp exp_run
 
 all: format check build
 
 build:
-	$(V) -prod -v -cc $(CC) -showcc -cflags "$(CFLAGS)" $(SRC)
+	$(V) -prod -gc $(GC) -v -cc $(CC) -showcc -cflags "$(CFLAGS)" -ldflags "$(LDFLAGS)" $(SRC)
 
 run:
-	$(V) -v -showcc run $(SRC)
+	$(V) -gc $(GC) -v -showcc run $(SRC)
+
+exp:
+	$(V) -prod -autofree -gc $(GC) -v -cc $(CC) -showcc -cflags "$(CFLAGS)" -ldflags "$(LDFLAGS)" $(SRC)
+
+exp_run:
+	$(V) -autofree -gc $(GC) -v -showcc run $(SRC)
 
 check:
 	$(V) -check $(SRC)

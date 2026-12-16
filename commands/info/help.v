@@ -4,7 +4,7 @@ import context
 import libs.discord
 import strings
 
-pub fn new_help_command()  context.Command {
+pub fn new_help_command() context.Command {
 	mut command := context.Command{
 		name:              ['help']
 		description:       'Shows the uptime information of the Bot'

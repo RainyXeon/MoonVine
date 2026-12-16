@@ -4,7 +4,7 @@ import context
 import libs.discord
 import database.models
 
-pub fn new_song_noti_command()  context.Command {
+pub fn new_song_noti_command() context.Command {
 	mut command := context.Command{
 		name:              ['songnoti']
 		description:       'Enable or disable the player control notifications'

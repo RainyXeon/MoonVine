@@ -69,7 +69,7 @@ fn get_cpu_usage_percent() f64 {
 	return ((cpu2 - cpu1) / wall_sec) * 100.0 / f64(runtime.nr_cpus())
 }
 
-pub fn new_info_command()  context.Command {
+pub fn new_info_command() context.Command {
 	mut command := context.Command{
 		name:              ['info']
 		description:       'Shows the information of the Bot'

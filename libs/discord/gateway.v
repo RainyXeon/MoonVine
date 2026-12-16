@@ -315,16 +315,24 @@ pub fn (mut listener GatewayClientListener) enqueue_task(task GatewayTask) {
 	}
 }
 
+fn (mut listener GatewayClientListener) dispatch_event[T](handlers []fn (T), payload T) {
+	if handlers.len == 0 {
+		return
+	}
+	cloned := handlers.clone()
+	listener.enqueue_task(fn [cloned, payload] [T]() {
+		for handler in cloned {
+			handler(payload)
+		}
+	})
+}
+
 fn (mut listener GatewayClientListener) emit_error(err GatewayError) {
 	if err.code == 1000 && listener.last_error != none {
 		return
 	}
 	listener.last_error = err
-	if handler := listener.events.on_error {
-		listener.enqueue_task(fn [handler, err] () {
-			handler(err)
-		})
-	}
+	listener.dispatch_event(listener.events.on_error, err)
 }
 
 fn (mut listener GatewayClientListener) emit_dispatch(dispatch GatewayDispatch) ! {
@@ -338,69 +346,51 @@ fn (mut listener GatewayClientListener) emit_dispatch(dispatch GatewayDispatch) 
 			listener.gateway.client.users.me.set_cached(ready.user)
 			listener.gateway.client.users.upsert(ready.user)
 			listener.emit_debug('Session READY (session_id: ${ready.session_id}, guilds: ${ready.guilds.len})')
-			if handler := listener.events.on_ready {
-				listener.enqueue_task(fn [handler, ready] () {
-					handler(ready)
-				})
-			}
+			listener.dispatch_event(listener.events.on_ready, ready)
 		}
 		'RESUMED' {
 			listener.gateway.set_state(.ready)
 			listener.gateway.reconnect_attempt = 0
 			listener.emit_debug('Session RESUMED (seq: ${listener.gateway.get_sequence()})')
-			if handler := listener.events.on_resumed {
+			if listener.events.on_resumed.len > 0 {
 				resumed := dispatch.decode[ResumedEvent]() or { ResumedEvent{} }
-				listener.enqueue_task(fn [handler, resumed] () {
-					handler(resumed)
-				})
+				listener.dispatch_event(listener.events.on_resumed, resumed)
 			}
 		}
 		'RATE_LIMITED' {
-			if handler := listener.events.on_rate_limited {
+			if listener.events.on_rate_limited.len > 0 {
 				ev := dispatch.decode[RateLimitedEvent]()!
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
+				listener.dispatch_event(listener.events.on_rate_limited, ev)
 			}
 		}
 		'APPLICATION_COMMAND_PERMISSIONS_UPDATE' {
-			if handler := listener.events.on_application_command_permissions_update {
+			if listener.events.on_application_command_permissions_update.len > 0 {
 				ev := dispatch.decode[ApplicationCommandPermissionsUpdateEvent]()!
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
+				listener.dispatch_event(listener.events.on_application_command_permissions_update, ev)
 			}
 		}
 		'AUTO_MODERATION_RULE_CREATE' {
-			if handler := listener.events.on_auto_moderation_rule_create {
+			if listener.events.on_auto_moderation_rule_create.len > 0 {
 				ev := dispatch.decode[AutoModerationRule]()!
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
+				listener.dispatch_event(listener.events.on_auto_moderation_rule_create, ev)
 			}
 		}
 		'AUTO_MODERATION_RULE_UPDATE' {
-			if handler := listener.events.on_auto_moderation_rule_update {
+			if listener.events.on_auto_moderation_rule_update.len > 0 {
 				ev := dispatch.decode[AutoModerationRule]()!
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
+				listener.dispatch_event(listener.events.on_auto_moderation_rule_update, ev)
 			}
 		}
 		'AUTO_MODERATION_RULE_DELETE' {
-			if handler := listener.events.on_auto_moderation_rule_delete {
+			if listener.events.on_auto_moderation_rule_delete.len > 0 {
 				ev := dispatch.decode[AutoModerationRule]()!
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
+				listener.dispatch_event(listener.events.on_auto_moderation_rule_delete, ev)
 			}
 		}
 		'AUTO_MODERATION_ACTION_EXECUTION' {
-			if handler := listener.events.on_auto_moderation_action_execution {
+			if listener.events.on_auto_moderation_action_execution.len > 0 {
 				ev := dispatch.decode[AutoModerationActionExecutionEvent]()!
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
+				listener.dispatch_event(listener.events.on_auto_moderation_action_execution, ev)
 			}
 		}
 		'CHANNEL_CREATE', 'CHANNEL_UPDATE' {
@@ -409,17 +399,9 @@ fn (mut listener GatewayClientListener) emit_dispatch(dispatch GatewayDispatch) 
 			listener.gateway.client.channels.cache.set(ch.id, ch)
 
 			if dispatch.event == 'CHANNEL_CREATE' {
-				if handler := listener.events.on_channel_create {
-					listener.enqueue_task(fn [handler, ch] () {
-						handler(ch)
-					})
-				}
+				listener.dispatch_event(listener.events.on_channel_create, ch)
 			} else {
-				if handler := listener.events.on_channel_update {
-					listener.enqueue_task(fn [handler, ch] () {
-						handler(ch)
-					})
-				}
+				listener.dispatch_event(listener.events.on_channel_update, ch)
 			}
 		}
 		'CHANNEL_DELETE' {
@@ -427,26 +409,18 @@ fn (mut listener GatewayClientListener) emit_dispatch(dispatch GatewayDispatch) 
 			ch.client = listener.gateway.client
 			listener.gateway.client.channels.cache.delete(ch.id)
 
-			if handler := listener.events.on_channel_delete {
-				listener.enqueue_task(fn [handler, ch] () {
-					handler(ch)
-				})
-			}
+			listener.dispatch_event(listener.events.on_channel_delete, ch)
 		}
 		'CHANNEL_INFO' {
-			if handler := listener.events.on_channel_info {
+			if listener.events.on_channel_info.len > 0 {
 				ev := dispatch.decode[ChannelInfoEvent]()!
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
+				listener.dispatch_event(listener.events.on_channel_info, ev)
 			}
 		}
 		'CHANNEL_PINS_UPDATE' {
-			if handler := listener.events.on_channel_pins_update {
+			if listener.events.on_channel_pins_update.len > 0 {
 				ev := dispatch.decode[ChannelPinsUpdateEvent]()!
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
+				listener.dispatch_event(listener.events.on_channel_pins_update, ev)
 			}
 		}
 		'THREAD_CREATE' {
@@ -454,32 +428,20 @@ fn (mut listener GatewayClientListener) emit_dispatch(dispatch GatewayDispatch) 
 			ev.client = listener.gateway.client
 			listener.gateway.client.channels.cache.set(ev.id, ev)
 
-			if handler := listener.events.on_thread_create {
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
-			}
+			listener.dispatch_event(listener.events.on_thread_create, ev)
 		}
 		'THREAD_UPDATE' {
 			mut ev := dispatch.decode[Channel]()!
 			ev.client = listener.gateway.client
 			listener.gateway.client.channels.cache.set(ev.id, ev)
 
-			if handler := listener.events.on_thread_update {
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
-			}
+			listener.dispatch_event(listener.events.on_thread_update, ev)
 		}
 		'THREAD_DELETE' {
 			ev := dispatch.decode[ThreadDeleteEvent]()!
 			listener.gateway.client.channels.cache.delete(ev.id)
 
-			if handler := listener.events.on_thread_delete {
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
-			}
+			listener.dispatch_event(listener.events.on_thread_delete, ev)
 		}
 		'THREAD_LIST_SYNC' {
 			mut ev := dispatch.decode[ThreadListSyncEvent]()!
@@ -502,50 +464,36 @@ fn (mut listener GatewayClientListener) emit_dispatch(dispatch GatewayDispatch) 
 				listener.gateway.client.channels.cache.set(th.id, th)
 			}
 
-			if handler := listener.events.on_thread_list_sync {
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
-			}
+			listener.dispatch_event(listener.events.on_thread_list_sync, ev)
 		}
 		'THREAD_MEMBER_UPDATE' {
-			if handler := listener.events.on_thread_member_update {
+			if listener.events.on_thread_member_update.len > 0 {
 				ev := dispatch.decode[ThreadMemberUpdateEvent]()!
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
+				listener.dispatch_event(listener.events.on_thread_member_update, ev)
 			}
 		}
 		'THREAD_MEMBERS_UPDATE' {
-			if handler := listener.events.on_thread_members_update {
+			if listener.events.on_thread_members_update.len > 0 {
 				ev := dispatch.decode[ThreadMembersUpdateEvent]()!
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
+				listener.dispatch_event(listener.events.on_thread_members_update, ev)
 			}
 		}
 		'ENTITLEMENT_CREATE' {
-			if handler := listener.events.on_entitlement_create {
+			if listener.events.on_entitlement_create.len > 0 {
 				ev := dispatch.decode[Entitlement]()!
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
+				listener.dispatch_event(listener.events.on_entitlement_create, ev)
 			}
 		}
 		'ENTITLEMENT_UPDATE' {
-			if handler := listener.events.on_entitlement_update {
+			if listener.events.on_entitlement_update.len > 0 {
 				ev := dispatch.decode[Entitlement]()!
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
+				listener.dispatch_event(listener.events.on_entitlement_update, ev)
 			}
 		}
 		'ENTITLEMENT_DELETE' {
-			if handler := listener.events.on_entitlement_delete {
+			if listener.events.on_entitlement_delete.len > 0 {
 				ev := dispatch.decode[Entitlement]()!
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
+				listener.dispatch_event(listener.events.on_entitlement_delete, ev)
 			}
 		}
 		'GUILD_CREATE' {
@@ -577,11 +525,7 @@ fn (mut listener GatewayClientListener) emit_dispatch(dispatch GatewayDispatch) 
 
 			listener.gateway.client.guilds.cache.set(guild.id, guild)
 
-			if handler := listener.events.on_guild_create {
-				listener.enqueue_task(fn [handler, guild] () {
-					handler(guild)
-				})
-			}
+			listener.dispatch_event(listener.events.on_guild_create, guild)
 		}
 		'GUILD_UPDATE' {
 			mut guild := dispatch.decode[Guild]()!
@@ -591,11 +535,7 @@ fn (mut listener GatewayClientListener) emit_dispatch(dispatch GatewayDispatch) 
 			guild.bind(listener.gateway.client)
 			listener.gateway.client.guilds.cache.set(guild.id, guild)
 
-			if handler := listener.events.on_guild_update {
-				listener.enqueue_task(fn [handler, guild] () {
-					handler(guild)
-				})
-			}
+			listener.dispatch_event(listener.events.on_guild_update, guild)
 		}
 		'GUILD_DELETE' {
 			deleted := dispatch.decode[GuildDeleteEvent]()!
@@ -610,34 +550,24 @@ fn (mut listener GatewayClientListener) emit_dispatch(dispatch GatewayDispatch) 
 				listener.gateway.client.guilds.delete_members_by_guild(deleted.id)
 			}
 
-			if handler := listener.events.on_guild_delete {
-				listener.enqueue_task(fn [handler, deleted] () {
-					handler(deleted)
-				})
-			}
+			listener.dispatch_event(listener.events.on_guild_delete, deleted)
 		}
 		'GUILD_AUDIT_LOG_ENTRY_CREATE' {
-			if handler := listener.events.on_guild_audit_log_entry_create {
+			if listener.events.on_guild_audit_log_entry_create.len > 0 {
 				ev := dispatch.decode[GuildAuditLogEntryCreateEvent]()!
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
+				listener.dispatch_event(listener.events.on_guild_audit_log_entry_create, ev)
 			}
 		}
 		'GUILD_BAN_ADD' {
-			if handler := listener.events.on_guild_ban_add {
+			if listener.events.on_guild_ban_add.len > 0 {
 				ev := dispatch.decode[GuildBanEvent]()!
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
+				listener.dispatch_event(listener.events.on_guild_ban_add, ev)
 			}
 		}
 		'GUILD_BAN_REMOVE' {
-			if handler := listener.events.on_guild_ban_remove {
+			if listener.events.on_guild_ban_remove.len > 0 {
 				ev := dispatch.decode[GuildBanEvent]()!
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
+				listener.dispatch_event(listener.events.on_guild_ban_remove, ev)
 			}
 		}
 		'GUILD_EMOJIS_UPDATE' {
@@ -647,11 +577,7 @@ fn (mut listener GatewayClientListener) emit_dispatch(dispatch GatewayDispatch) 
 				listener.gateway.client.guilds.cache.set(ev.guild_id, guild)
 			}
 
-			if handler := listener.events.on_guild_emojis_update {
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
-			}
+			listener.dispatch_event(listener.events.on_guild_emojis_update, ev)
 		}
 		'GUILD_STICKERS_UPDATE' {
 			ev := dispatch.decode[GuildStickersUpdateEvent]()!
@@ -660,18 +586,12 @@ fn (mut listener GatewayClientListener) emit_dispatch(dispatch GatewayDispatch) 
 				listener.gateway.client.guilds.cache.set(ev.guild_id, guild)
 			}
 
-			if handler := listener.events.on_guild_stickers_update {
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
-			}
+			listener.dispatch_event(listener.events.on_guild_stickers_update, ev)
 		}
 		'GUILD_INTEGRATIONS_UPDATE' {
-			if handler := listener.events.on_guild_integrations_update {
+			if listener.events.on_guild_integrations_update.len > 0 {
 				ev := dispatch.decode[GuildIntegrationsUpdateEvent]()!
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
+				listener.dispatch_event(listener.events.on_guild_integrations_update, ev)
 			}
 		}
 		'GUILD_MEMBER_ADD' {
@@ -680,11 +600,7 @@ fn (mut listener GatewayClientListener) emit_dispatch(dispatch GatewayDispatch) 
 				listener.gateway.client.guilds.upsert_member(guild_id, gm)
 			}
 
-			if handler := listener.events.on_guild_member_add {
-				listener.enqueue_task(fn [handler, gm] () {
-					handler(gm)
-				})
-			}
+			listener.dispatch_event(listener.events.on_guild_member_add, gm)
 		}
 		'GUILD_MEMBER_UPDATE' {
 			mut gm := dispatch.decode[GuildMemberUpdateEvent]()!
@@ -711,22 +627,14 @@ fn (mut listener GatewayClientListener) emit_dispatch(dispatch GatewayDispatch) 
 			member.communication_disabled_until = gm.communication_disabled_until
 			listener.gateway.client.guilds.upsert_member(gm.guild_id, member)
 
-			if handler := listener.events.on_guild_member_update {
-				listener.enqueue_task(fn [handler, gm] () {
-					handler(gm)
-				})
-			}
+			listener.dispatch_event(listener.events.on_guild_member_update, gm)
 		}
 		'GUILD_MEMBER_REMOVE' {
 			ev := dispatch.decode[GuildMemberRemoveEvent]()!
 			listener.gateway.client.users.upsert(ev.user)
 			listener.gateway.client.guilds.delete_member(ev.guild_id, ev.user.id)
 
-			if handler := listener.events.on_guild_member_remove {
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
-			}
+			listener.dispatch_event(listener.events.on_guild_member_remove, ev)
 		}
 		'GUILD_MEMBERS_CHUNK' {
 			ev := dispatch.decode[GuildMembersChunkEvent]()!
@@ -734,11 +642,7 @@ fn (mut listener GatewayClientListener) emit_dispatch(dispatch GatewayDispatch) 
 				listener.gateway.client.guilds.upsert_member(ev.guild_id, member)
 			}
 
-			if handler := listener.events.on_guild_members_chunk {
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
-			}
+			listener.dispatch_event(listener.events.on_guild_members_chunk, ev)
 		}
 		'GUILD_ROLE_CREATE', 'GUILD_ROLE_UPDATE' {
 			role_event := dispatch.decode[GuildRoleEvent]()!
@@ -748,17 +652,9 @@ fn (mut listener GatewayClientListener) emit_dispatch(dispatch GatewayDispatch) 
 			}
 
 			if dispatch.event == 'GUILD_ROLE_CREATE' {
-				if handler := listener.events.on_guild_role_create {
-					listener.enqueue_task(fn [handler, role_event] () {
-						handler(role_event)
-					})
-				}
+				listener.dispatch_event(listener.events.on_guild_role_create, role_event)
 			} else {
-				if handler := listener.events.on_guild_role_update {
-					listener.enqueue_task(fn [handler, role_event] () {
-						handler(role_event)
-					})
-				}
+				listener.dispatch_event(listener.events.on_guild_role_update, role_event)
 			}
 		}
 		'GUILD_ROLE_DELETE' {
@@ -768,106 +664,78 @@ fn (mut listener GatewayClientListener) emit_dispatch(dispatch GatewayDispatch) 
 				listener.gateway.client.guilds.cache.set(role_event.guild_id, guild)
 			}
 
-			if handler := listener.events.on_guild_role_delete {
-				listener.enqueue_task(fn [handler, role_event] () {
-					handler(role_event)
-				})
-			}
+			listener.dispatch_event(listener.events.on_guild_role_delete, role_event)
 		}
 		'GUILD_SCHEDULED_EVENT_CREATE' {
-			if handler := listener.events.on_guild_scheduled_event_create {
+			if listener.events.on_guild_scheduled_event_create.len > 0 {
 				ev := dispatch.decode[GuildScheduledEvent]()!
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
+				listener.dispatch_event(listener.events.on_guild_scheduled_event_create, ev)
 			}
 		}
 		'GUILD_SCHEDULED_EVENT_UPDATE' {
-			if handler := listener.events.on_guild_scheduled_event_update {
+			if listener.events.on_guild_scheduled_event_update.len > 0 {
 				ev := dispatch.decode[GuildScheduledEvent]()!
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
+				listener.dispatch_event(listener.events.on_guild_scheduled_event_update, ev)
 			}
 		}
 		'GUILD_SCHEDULED_EVENT_DELETE' {
-			if handler := listener.events.on_guild_scheduled_event_delete {
+			if listener.events.on_guild_scheduled_event_delete.len > 0 {
 				ev := dispatch.decode[GuildScheduledEvent]()!
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
+				listener.dispatch_event(listener.events.on_guild_scheduled_event_delete, ev)
 			}
 		}
 		'GUILD_SCHEDULED_EVENT_USER_ADD' {
-			if handler := listener.events.on_guild_scheduled_event_user_add {
+			if listener.events.on_guild_scheduled_event_user_add.len > 0 {
 				ev := dispatch.decode[GuildScheduledEventUserAddEvent]()!
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
+				listener.dispatch_event(listener.events.on_guild_scheduled_event_user_add, ev)
 			}
 		}
 		'GUILD_SCHEDULED_EVENT_USER_REMOVE' {
-			if handler := listener.events.on_guild_scheduled_event_user_remove {
+			if listener.events.on_guild_scheduled_event_user_remove.len > 0 {
 				ev := dispatch.decode[GuildScheduledEventUserRemoveEvent]()!
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
+				listener.dispatch_event(listener.events.on_guild_scheduled_event_user_remove, ev)
 			}
 		}
 		'GUILD_SOUNDBOARD_SOUND_CREATE' {
-			if handler := listener.events.on_guild_soundboard_sound_create {
+			if listener.events.on_guild_soundboard_sound_create.len > 0 {
 				ev := dispatch.decode[SoundboardSound]()!
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
+				listener.dispatch_event(listener.events.on_guild_soundboard_sound_create, ev)
 			}
 		}
 		'GUILD_SOUNDBOARD_SOUND_UPDATE' {
-			if handler := listener.events.on_guild_soundboard_sound_update {
+			if listener.events.on_guild_soundboard_sound_update.len > 0 {
 				ev := dispatch.decode[SoundboardSound]()!
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
+				listener.dispatch_event(listener.events.on_guild_soundboard_sound_update, ev)
 			}
 		}
 		'GUILD_SOUNDBOARD_SOUND_DELETE' {
-			if handler := listener.events.on_guild_soundboard_sound_delete {
+			if listener.events.on_guild_soundboard_sound_delete.len > 0 {
 				ev := dispatch.decode[GuildSoundboardSoundDeleteEvent]()!
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
+				listener.dispatch_event(listener.events.on_guild_soundboard_sound_delete, ev)
 			}
 		}
 		'GUILD_SOUNDBOARD_SOUNDS_UPDATE', 'SOUNDBOARD_SOUNDS_UPDATE' {
-			if handler := listener.events.on_guild_soundboard_sounds_update {
+			if listener.events.on_guild_soundboard_sounds_update.len > 0 {
 				ev := dispatch.decode[SoundboardSoundsUpdateEvent]()!
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
+				listener.dispatch_event(listener.events.on_guild_soundboard_sounds_update, ev)
 			}
 		}
 		'INTEGRATION_CREATE' {
-			if handler := listener.events.on_integration_create {
+			if listener.events.on_integration_create.len > 0 {
 				ev := dispatch.decode[IntegrationCreateUpdateEvent]()!
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
+				listener.dispatch_event(listener.events.on_integration_create, ev)
 			}
 		}
 		'INTEGRATION_UPDATE' {
-			if handler := listener.events.on_integration_update {
+			if listener.events.on_integration_update.len > 0 {
 				ev := dispatch.decode[IntegrationCreateUpdateEvent]()!
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
+				listener.dispatch_event(listener.events.on_integration_update, ev)
 			}
 		}
 		'INTEGRATION_DELETE' {
-			if handler := listener.events.on_integration_delete {
+			if listener.events.on_integration_delete.len > 0 {
 				ev := dispatch.decode[IntegrationEvent]()!
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
+				listener.dispatch_event(listener.events.on_integration_delete, ev)
 			}
 		}
 		'INTERACTION_CREATE' {
@@ -885,26 +753,18 @@ fn (mut listener GatewayClientListener) emit_dispatch(dispatch GatewayDispatch) 
 				listener.gateway.client.users.upsert(user)
 			}
 
-			if handler := listener.events.on_interaction_create {
-				listener.enqueue_task(fn [handler, interaction] () {
-					handler(interaction)
-				})
-			}
+			listener.dispatch_event(listener.events.on_interaction_create, interaction)
 		}
 		'INVITE_CREATE' {
-			if handler := listener.events.on_invite_create {
+			if listener.events.on_invite_create.len > 0 {
 				ev := dispatch.decode[InviteCreateEvent]()!
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
+				listener.dispatch_event(listener.events.on_invite_create, ev)
 			}
 		}
 		'INVITE_DELETE' {
-			if handler := listener.events.on_invite_delete {
+			if listener.events.on_invite_delete.len > 0 {
 				ev := dispatch.decode[InviteDeleteEvent]()!
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
+				listener.dispatch_event(listener.events.on_invite_delete, ev)
 			}
 		}
 		'MESSAGE_CREATE' {
@@ -912,165 +772,121 @@ fn (mut listener GatewayClientListener) emit_dispatch(dispatch GatewayDispatch) 
 			msg.client = listener.gateway.client
 			listener.gateway.client.users.upsert(msg.author)
 
-			if handler := listener.events.on_message_create {
-				listener.enqueue_task(fn [handler, msg] () {
-					handler(msg)
-				})
-			}
+			listener.dispatch_event(listener.events.on_message_create, msg)
 		}
 		'MESSAGE_UPDATE' {
-			if handler := listener.events.on_message_update {
+			if listener.events.on_message_update.len > 0 {
 				mut msg := dispatch.decode[Message]()!
 				msg.client = listener.gateway.client
-				listener.enqueue_task(fn [handler, msg] () {
-					handler(msg)
-				})
+				listener.dispatch_event(listener.events.on_message_update, msg)
 			}
 		}
 		'MESSAGE_DELETE' {
-			if handler := listener.events.on_message_delete {
+			if listener.events.on_message_delete.len > 0 {
 				ev := dispatch.decode[MessageDeleteEvent]()!
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
+				listener.dispatch_event(listener.events.on_message_delete, ev)
 			}
 		}
 		'MESSAGE_DELETE_BULK' {
-			if handler := listener.events.on_message_delete_bulk {
+			if listener.events.on_message_delete_bulk.len > 0 {
 				ev := dispatch.decode[MessageDeleteBulkEvent]()!
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
+				listener.dispatch_event(listener.events.on_message_delete_bulk, ev)
 			}
 		}
 		'MESSAGE_REACTION_ADD' {
-			if handler := listener.events.on_message_reaction_add {
+			if listener.events.on_message_reaction_add.len > 0 {
 				ev := dispatch.decode[MessageReactionEvent]()!
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
+				listener.dispatch_event(listener.events.on_message_reaction_add, ev)
 			}
 		}
 		'MESSAGE_REACTION_REMOVE' {
-			if handler := listener.events.on_message_reaction_remove {
+			if listener.events.on_message_reaction_remove.len > 0 {
 				ev := dispatch.decode[MessageReactionRemoveEvent]()!
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
+				listener.dispatch_event(listener.events.on_message_reaction_remove, ev)
 			}
 		}
 		'MESSAGE_REACTION_REMOVE_ALL' {
-			if handler := listener.events.on_message_reaction_remove_all {
+			if listener.events.on_message_reaction_remove_all.len > 0 {
 				ev := dispatch.decode[MessageReactionRemoveAllEvent]()!
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
+				listener.dispatch_event(listener.events.on_message_reaction_remove_all, ev)
 			}
 		}
 		'MESSAGE_REACTION_REMOVE_EMOJI' {
-			if handler := listener.events.on_message_reaction_remove_emoji {
+			if listener.events.on_message_reaction_remove_emoji.len > 0 {
 				ev := dispatch.decode[MessageReactionRemoveEmojiEvent]()!
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
+				listener.dispatch_event(listener.events.on_message_reaction_remove_emoji, ev)
 			}
 		}
 		'MESSAGE_POLL_VOTE_ADD' {
-			if handler := listener.events.on_message_poll_vote_add {
+			if listener.events.on_message_poll_vote_add.len > 0 {
 				ev := dispatch.decode[MessagePollVoteEvent]()!
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
+				listener.dispatch_event(listener.events.on_message_poll_vote_add, ev)
 			}
 		}
 		'MESSAGE_POLL_VOTE_REMOVE' {
-			if handler := listener.events.on_message_poll_vote_remove {
+			if listener.events.on_message_poll_vote_remove.len > 0 {
 				ev := dispatch.decode[MessagePollVoteRemoveEvent]()!
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
+				listener.dispatch_event(listener.events.on_message_poll_vote_remove, ev)
 			}
 		}
 		'PRESENCE_UPDATE' {
-			if handler := listener.events.on_presence_update {
+			if listener.events.on_presence_update.len > 0 {
 				ev := dispatch.decode[PresenceUpdateEvent]()!
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
+				listener.dispatch_event(listener.events.on_presence_update, ev)
 			}
 		}
 		'STAGE_INSTANCE_CREATE' {
-			if handler := listener.events.on_stage_instance_create {
+			if listener.events.on_stage_instance_create.len > 0 {
 				ev := dispatch.decode[StageInstance]()!
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
+				listener.dispatch_event(listener.events.on_stage_instance_create, ev)
 			}
 		}
 		'STAGE_INSTANCE_UPDATE' {
-			if handler := listener.events.on_stage_instance_update {
+			if listener.events.on_stage_instance_update.len > 0 {
 				ev := dispatch.decode[StageInstance]()!
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
+				listener.dispatch_event(listener.events.on_stage_instance_update, ev)
 			}
 		}
 		'STAGE_INSTANCE_DELETE' {
-			if handler := listener.events.on_stage_instance_delete {
+			if listener.events.on_stage_instance_delete.len > 0 {
 				ev := dispatch.decode[StageInstance]()!
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
+				listener.dispatch_event(listener.events.on_stage_instance_delete, ev)
 			}
 		}
 		'SUBSCRIPTION_CREATE' {
-			if handler := listener.events.on_subscription_create {
+			if listener.events.on_subscription_create.len > 0 {
 				ev := dispatch.decode[SubscriptionEvent]()!
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
+				listener.dispatch_event(listener.events.on_subscription_create, ev)
 			}
 		}
 		'SUBSCRIPTION_UPDATE' {
-			if handler := listener.events.on_subscription_update {
+			if listener.events.on_subscription_update.len > 0 {
 				ev := dispatch.decode[SubscriptionEvent]()!
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
+				listener.dispatch_event(listener.events.on_subscription_update, ev)
 			}
 		}
 		'SUBSCRIPTION_DELETE' {
-			if handler := listener.events.on_subscription_delete {
+			if listener.events.on_subscription_delete.len > 0 {
 				ev := dispatch.decode[SubscriptionEvent]()!
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
+				listener.dispatch_event(listener.events.on_subscription_delete, ev)
 			}
 		}
 		'TYPING_START' {
-			if handler := listener.events.on_typing_start {
+			if listener.events.on_typing_start.len > 0 {
 				ev := dispatch.decode[TypingStartEvent]()!
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
+				listener.dispatch_event(listener.events.on_typing_start, ev)
 			}
 		}
 		'USER_UPDATE' {
 			user := dispatch.decode[User]()!
 			listener.gateway.client.users.upsert(user)
 
-			if handler := listener.events.on_user_update {
-				listener.enqueue_task(fn [handler, user] () {
-					handler(user)
-				})
-			}
+			listener.dispatch_event(listener.events.on_user_update, user)
 		}
 		'VOICE_CHANNEL_EFFECT_SEND' {
-			if handler := listener.events.on_voice_channel_effect_send {
+			if listener.events.on_voice_channel_effect_send.len > 0 {
 				ev := dispatch.decode[VoiceChannelEffectSendEvent]()!
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
+				listener.dispatch_event(listener.events.on_voice_channel_effect_send, ev)
 			}
 		}
 		'VOICE_STATE_UPDATE' {
@@ -1085,41 +901,37 @@ fn (mut listener GatewayClientListener) emit_dispatch(dispatch GatewayDispatch) 
 				}
 			}
 
-			if handler := listener.events.on_voice_state_update {
-				listener.enqueue_task(fn [handler, vs] () {
-					handler(vs)
-				})
-			}
+			listener.dispatch_event(listener.events.on_voice_state_update, vs)
 		}
 		'VOICE_SERVER_UPDATE' {
-			if handler := listener.events.on_voice_server_update {
+			if listener.events.on_voice_server_update.len > 0 {
 				ev := dispatch.decode[VoiceServerEvent]()!
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
+				listener.dispatch_event(listener.events.on_voice_server_update, ev)
 			}
 		}
 		'WEBHOOKS_UPDATE' {
-			if handler := listener.events.on_webhooks_update {
+			if listener.events.on_webhooks_update.len > 0 {
 				ev := dispatch.decode[WebhooksUpdateEvent]()!
-				listener.enqueue_task(fn [handler, ev] () {
-					handler(ev)
-				})
+				listener.dispatch_event(listener.events.on_webhooks_update, ev)
 			}
 		}
 		else {}
 	}
 
-	if handler := listener.events.on_raw_dispatch {
-		listener.enqueue_task(fn [mut listener, handler, dispatch] () {
-			handler(dispatch) or {
-				listener.emit_debug('!! on_raw_dispatch failed (${dispatch.event}): ${err}')
-				listener.emit_error(GatewayError{
-					message: err.msg()
-				})
+	if listener.events.on_raw_dispatch.len > 0 {
+		raw_handlers := listener.events.on_raw_dispatch.clone()
+		listener.enqueue_task(fn [mut listener, raw_handlers, dispatch] () {
+			for handler in raw_handlers {
+				handler(dispatch) or {
+					listener.emit_debug('!! on_raw_dispatch failed (${dispatch.event}): ${err}')
+					listener.emit_error(GatewayError{
+						message: err.msg()
+					})
+				}
 			}
 		})
 	}
+
 	if handler := listener.on_dispatch {
 		listener.enqueue_task(fn [mut listener, handler, dispatch] () {
 			handler(dispatch) or {
@@ -1199,13 +1011,9 @@ fn gateway_listener_on_message(mut ws websocket.Client, msg &websocket.Message, 
 		}
 		11 {
 			listener.gateway.heartbeat_tracker.acknowledge(time.now().unix_milli())
-			listener.emit_debug('<- Received Heartbeat ACK (OP 11) — latency: ${listener.gateway.ping()}ms')
-			if handler := listener.events.on_heartbeat_ack {
-				latency := listener.gateway.ping()
-				listener.enqueue_task(fn [handler, latency] () {
-					handler(latency)
-				})
-			}
+			latency := listener.gateway.ping()
+			listener.emit_debug('<- Received Heartbeat ACK (OP 11) — latency: ${latency}ms')
+			listener.dispatch_event(listener.events.on_heartbeat_ack, latency)
 		}
 		3 {
 			presence := json2.decode[PresenceUpdateParams](payload.d.json_str()) or {
@@ -1341,11 +1149,9 @@ pub fn (mut listener GatewayClientListener) connect(gateway_url string) !&websoc
 
 fn (mut listener GatewayClientListener) emit_debug(msg string) {
 	formatted := if msg.starts_with('[Gateway]: ') { msg } else { '[Gateway]: ${msg}' }
-	if handler := listener.events.on_debug {
-		listener.enqueue_task(fn [handler, formatted] () {
-			handler(GatewayDebugEvent{
-				message: formatted
-			})
+	if listener.events.on_debug.len > 0 {
+		listener.dispatch_event(listener.events.on_debug, GatewayDebugEvent{
+			message: formatted
 		})
 		return
 	}
@@ -1355,30 +1161,19 @@ fn (mut listener GatewayClientListener) emit_debug(msg string) {
 }
 
 fn (mut listener GatewayClientListener) emit_disconnect(code int, reason string, resumable bool) {
-	if handler := listener.events.on_disconnect {
-		listener.enqueue_task(fn [handler, code, reason, resumable] () {
-			handler(GatewayDisconnectEvent{
-				code:      code
-				reason:    reason
-				resumable: resumable
-			})
-		})
-	}
+	listener.dispatch_event(listener.events.on_disconnect, GatewayDisconnectEvent{
+		code:      code
+		reason:    reason
+		resumable: resumable
+	})
 }
 
 fn (mut listener GatewayClientListener) emit_reconnect(resuming bool) {
-	listener.gateway.reconnect_attempt++
-	attempt := listener.gateway.reconnect_attempt
-	session_id := listener.gateway.session_id
-	if handler := listener.events.on_reconnect {
-		listener.enqueue_task(fn [handler, attempt, resuming, session_id] () {
-			handler(GatewayReconnectEvent{
-				attempt:    attempt
-				resuming:   resuming
-				session_id: session_id
-			})
-		})
-	}
+	listener.dispatch_event(listener.events.on_reconnect, GatewayReconnectEvent{
+		attempt:    listener.gateway.reconnect_attempt
+		resuming:   resuming
+		session_id: listener.gateway.session_id
+	})
 }
 
 pub fn (dispatch GatewayDispatch) decode[T]() !T {
