@@ -261,13 +261,64 @@ pub type GatewayTask = fn ()
 @[heap]
 pub struct GatewayClientListener {
 pub mut:
-	gateway        &GatewayClient
-	events         GatewayEvents
-	on_dispatch    ?GatewayDispatchHandler
-	last_error     ?GatewayError
-	dispatch_queue chan GatewayTask
-	workers_active bool
-	worker_mutex   sync.Mutex
+	gateway                &GatewayClient
+	events                 GatewayEvents
+	on_dispatch            ?GatewayDispatchHandler
+	last_error             ?GatewayError
+	dispatch_queue         chan GatewayTask
+	workers_active         bool
+	worker_mutex           sync.Mutex
+	guild_state_mutex      sync.Mutex
+	pending_startup_guilds map[string]bool
+	unavailable_guilds     map[string]bool
+}
+
+fn (mut listener GatewayClientListener) track_startup_guilds(guilds []UnavailableGuild) {
+	listener.guild_state_mutex.@lock()
+	defer {
+		listener.guild_state_mutex.unlock()
+	}
+	listener.pending_startup_guilds.clear()
+	listener.unavailable_guilds.clear()
+	for g in guilds {
+		listener.pending_startup_guilds[g.id] = true
+	}
+}
+
+fn (mut listener GatewayClientListener) mark_guild_unavailable(guild_id string) {
+	listener.guild_state_mutex.@lock()
+	defer {
+		listener.guild_state_mutex.unlock()
+	}
+	listener.unavailable_guilds[guild_id] = true
+}
+
+fn (mut listener GatewayClientListener) clear_tracked_guild(guild_id string) {
+	listener.guild_state_mutex.@lock()
+	defer {
+		listener.guild_state_mutex.unlock()
+	}
+	listener.pending_startup_guilds.delete(guild_id)
+	listener.unavailable_guilds.delete(guild_id)
+}
+
+// Returns true if this GUILD_CREATE represents a genuine new guild join
+// (not part of the initial READY startup flood and not recovering from an outage),
+// and immediately deletes the ID from the tracking maps.
+fn (mut listener GatewayClientListener) consume_new_guild(guild_id string) bool {
+	listener.guild_state_mutex.@lock()
+	defer {
+		listener.guild_state_mutex.unlock()
+	}
+	if guild_id in listener.pending_startup_guilds {
+		listener.pending_startup_guilds.delete(guild_id)
+		return false
+	}
+	if guild_id in listener.unavailable_guilds {
+		listener.unavailable_guilds.delete(guild_id)
+		return false
+	}
+	return true
 }
 
 pub fn new_gateway_listener(gateway &GatewayClient, on_dispatch ?GatewayDispatchHandler) &GatewayClientListener {
@@ -345,6 +396,7 @@ fn (mut listener GatewayClientListener) emit_dispatch(dispatch GatewayDispatch) 
 			listener.gateway.reconnect_attempt = 0
 			listener.gateway.client.users.me.set_cached(ready.user)
 			listener.gateway.client.users.upsert(ready.user)
+			listener.track_startup_guilds(ready.guilds)
 			listener.emit_debug('Session READY (session_id: ${ready.session_id}, guilds: ${ready.guilds.len})')
 			listener.dispatch_event(listener.events.on_ready, ready)
 		}
@@ -525,7 +577,11 @@ fn (mut listener GatewayClientListener) emit_dispatch(dispatch GatewayDispatch) 
 
 			listener.gateway.client.guilds.cache.set(guild.id, guild)
 
+			is_new_join := listener.consume_new_guild(guild.id)
 			listener.dispatch_event(listener.events.on_guild_create, guild)
+			if is_new_join {
+				listener.dispatch_event(listener.events.on_guild_join, guild)
+			}
 		}
 		'GUILD_UPDATE' {
 			mut guild := dispatch.decode[Guild]()!
@@ -538,13 +594,19 @@ fn (mut listener GatewayClientListener) emit_dispatch(dispatch GatewayDispatch) 
 			listener.dispatch_event(listener.events.on_guild_update, guild)
 		}
 		'GUILD_DELETE' {
-			deleted := dispatch.decode[GuildDeleteEvent]()!
+			mut deleted := dispatch.decode[GuildDeleteEvent]()!
+			if existing := listener.gateway.client.guilds.cache.get(deleted.id) {
+				deleted.guild = existing
+			}
+
 			if deleted.unavailable or { false } {
-				if mut existing := listener.gateway.client.guilds.cache.get(deleted.id) {
+				listener.mark_guild_unavailable(deleted.id)
+				if mut existing := deleted.guild {
 					existing.unavailable = true
 					listener.gateway.client.guilds.cache.set(deleted.id, existing)
 				}
 			} else {
+				listener.clear_tracked_guild(deleted.id)
 				listener.gateway.client.guilds.cache.delete(deleted.id)
 				listener.gateway.client.channels.delete_by_guild(deleted.id)
 				listener.gateway.client.guilds.delete_members_by_guild(deleted.id)

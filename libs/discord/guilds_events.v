@@ -216,6 +216,8 @@ pub struct GuildDeleteEvent {
 pub:
 	id          string
 	unavailable ?bool
+pub mut:
+  guild       ?Guild @[json: '-']
 }
 
 pub struct GuildAuditLogEntryCreateEvent {

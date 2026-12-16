@@ -29,6 +29,7 @@ pub mut:
 	on_entitlement_create                     []fn (Entitlement)
 	on_entitlement_update                     []fn (Entitlement)
 	on_entitlement_delete                     []fn (Entitlement)
+	on_guild_join                             []fn (Guild)
 	on_guild_create                           []fn (Guild)
 	on_guild_update                           []fn (Guild)
 	on_guild_delete                           []fn (GuildDeleteEvent)

@@ -111,6 +111,7 @@ fn add_data(mut app context.App, mut invocation context.CommandInvocation, targe
 		app.db.mutex.@lock()
 		models.new_guild_blacklist_model(app.db.conn).add(target_id)!
 		app.db.mutex.unlock()
+		app.client.guilds.fetch(target_id)!.leave()!
 		embed := discord.Embed{}
 			.set_description(app.i18n.get(invocation.language, 'command.utils', 'bl_add', target_id))
 			.set_color(app.configs.bot.embed_color)!

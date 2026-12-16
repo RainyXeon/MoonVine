@@ -6,8 +6,7 @@ fn get_event_message_translation() (string, i18n.TranslationData) {
 	return 'event.message', {
 		// INFO: Help command!
 		'intro1':   '・**{0}** 은 다양한 기능을 갖춘 고급 음악 봇입니다!'
-		'intro2':   '・Powered by **RainyXeon**'
-		'intro3':   '・Partnered with **1sT - Services**'
+		'intro2':   '・Powered by **DeepLunaria**'
 		'prefix':   '・**봇 접두사:** {0}'
 		'ver':      '・**현재 버전:** `{0}`'
 		'djs':      '・**Discord.js:** `{0}`'

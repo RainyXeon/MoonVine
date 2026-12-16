@@ -244,7 +244,7 @@ pub fn (mut h GuildEventHandler) on_interaction_create(interaction discord.Inter
 		return
 	}
 
-	h.app.log_info('[Command | Interaction] [${command_name}] used by ${username} from ${guild_id}')
+	h.app.log_info('[Event]: [Interaction Create]: [Command]: [${command_name}] used by ${username} from ${guild_id}')
 
 	command.execute(mut h.app, mut invocation) or {
 		h.app.log_error('Failed to execute command: ${command.name.join('-')}')

@@ -6,8 +6,7 @@ fn get_event_message_translation() (string, i18n.TranslationData) {
 	return 'event.message', {
 		// INFO: Help command!
 		'intro1':   '・**{0}** es un bot avanzado de música con características completas.'
-		'intro2':   '・Impulsado por **RainyXeon**'
-		'intro3':   'Asociado con **1sT - Services**'
+		'intro2':   '・Impulsado por **DeepLunaria**'
 		'prefix':   '・**Prefijo del bot:** {0}'
 		'ver':      '・**Versión del Bot:** `{0}`'
 		'djs':      '・**Discord.js:** `{0}`'

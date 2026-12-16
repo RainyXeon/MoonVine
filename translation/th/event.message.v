@@ -6,8 +6,7 @@ fn get_event_message_translation() (string, i18n.TranslationData) {
 	return 'event.message', {
 		// INFO: Help command!
 		'intro1':   '・**{0}** บอทคุณภาพดีเริ่ดพร้อมกับคำสั่งคุณภาพอีกมากมาย!'
-		'intro2':   '・สนับสนุนโดย **RainyXeon**'
-		'intro3':   '・พันธมิตรกับ **1sT - Services**'
+		'intro2':   '・สนับสนุนโดย **DeepLunaria**'
 		'prefix':   '・**Prefix ของบอทคือ:** {0}'
 		'ver':      '・**ตอนนี้บอทเวอร์ชั่น:** `{0}`'
 		'djs':      '・**Discord.js:** `{0}`'

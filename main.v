@@ -36,7 +36,7 @@ pub fn main() {
 	app.log.log_to_console_too()
 
 	// INFO: Setting up client
-	app.log_info('Booting application...')
+	app.log_info('[Application]: Initializing application...')
 	app.client.intents(if app.configs.message_content.enable {
 		discord.GatewayIntent.default_with(.message_content)
 	} else {
@@ -49,11 +49,11 @@ pub fn main() {
 		app.log_error('${err}')
 	}
 
-	app.log_info('Finished initializing!')
+	app.log_info('[Application]: Finished initializing!')
 
 	// INFO: Login client
 	app.client.connect() or {
-		app.log_fatal('Bot stopped: ${err}')
+		app.log_fatal('[Application]: Bot stopped: ${err}')
 		return
 	}
 }

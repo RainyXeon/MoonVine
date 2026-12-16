@@ -412,3 +412,8 @@ pub fn (mut this Client) on_debug(handler fn (GatewayDebugEvent)) &Client {
 	}
 	return this
 }
+
+pub fn (mut this Client) on_guild_join(handler fn (Guild)) &Client {
+	this.events.on_guild_join << handler
+	return this
+}
