@@ -65,10 +65,22 @@ pub enum DecryptorResultCode as u8 {
 	missing_cryptor     = 4
 }
 
+pub enum LoggingSeverity as i32 {
+	verbose = 0
+	info    = 1
+	warning = 2
+	error   = 3
+	none    = 4
+}
+
 // Callback signatures
 pub type DAVEMLSFailureCallback = fn (source &char, reason &char, user_data voidptr)
 pub type DAVEEncryptorProtocolVersionChangedCallback = fn (user_data voidptr)
 pub type DAVEDecryptorTransitionCallback = fn (user_data voidptr)
+pub type DAVELogSinkCallback = fn (severity LoggingSeverity, file &char, line i32, message &char)
+
+// --- Logs ---
+fn C.daveSetLogSinkCallback(callback DAVELogSinkCallback)
 
 // --- Session Management ---
 fn C.daveMaxSupportedProtocolVersion() u16

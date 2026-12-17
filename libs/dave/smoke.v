@@ -1,6 +1,7 @@
 module dave
 
 pub fn run_smoke_test() ! {
+	silence_logs()
 	println('[dave:smoke] 1/6 Querying max supported protocol version...')
 	ver := C.daveMaxSupportedProtocolVersion()
 	println('[dave:smoke]     -> max_protocol_version = ${ver}')

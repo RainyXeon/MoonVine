@@ -5,6 +5,16 @@ mut:
 	ptr &C.DAVESession
 }
 
+fn noop_log_sink(_severity LoggingSeverity, _file &char, _line i32, _message &char) {}
+
+pub fn silence_logs() {
+	C.daveSetLogSinkCallback(noop_log_sink)
+}
+
+pub fn set_log_sink(callback DAVELogSinkCallback) {
+	C.daveSetLogSinkCallback(callback)
+}
+
 pub fn new_session() !Session {
 	ptr := C.daveSessionCreate(unsafe { nil }, unsafe { nil }, unsafe { nil }, unsafe { nil })
 	if isnil(ptr) {
