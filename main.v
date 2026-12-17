@@ -8,6 +8,7 @@ import time
 import libs.i18n
 import translation
 import init
+import libs.dave
 
 pub fn main() {
 	// INFO: Setting up stop watch for speed measurement
@@ -50,6 +51,12 @@ pub fn main() {
 	}
 
 	app.log_info('[Application]: Finished initializing!')
+
+	// INFO: Smoke test for libdave, will be remove later
+	dave.run_smoke_test() or {
+		eprintln('[dave:smoke] FAILED: ${err}')
+		exit(1)
+	}
 
 	// INFO: Login client
 	app.client.connect() or {

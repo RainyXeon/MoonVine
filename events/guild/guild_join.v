@@ -17,11 +17,11 @@ pub fn (mut h GuildEventHandler) on_guild_join(guild discord.Guild) {
 			h.app.log_error('${err}')
 			return
 		}
-		h.app.log_info('[Event]: [Guild Create]: Blocked guild \'${guild.name}\' from joining due to blacklist restriction')
+		h.app.log_info("[Event]: [Guild Create]: Blocked guild '${guild.name}' from joining due to blacklist restriction")
 		return
 	}
 
-	h.app.log_info('[Event]: [Guild Create]: Joined guild \'${guild.name}\' @ (${guild.id})')
+	h.app.log_info("[Event]: [Guild Create]: Joined guild '${guild.name}' @ (${guild.id})")
 
 	language := h.app.configs.bot.language
 	prefix := h.app.configs.message_content.commands.prefix
@@ -91,30 +91,30 @@ fn guild_join(mut app context.App, guild discord.Guild, language string, owner_u
 	embed := discord.Embed{}
 		.set_author(name: app.i18n.get(language, 'event.guild', 'joined_title'))
 		.set_fields([
-      discord.EmbedField{
-        name: app.i18n.get(language, 'event.guild', 'guild_name'),
-        value: guild.name,
-      },
-      discord.EmbedField{
-        name: app.i18n.get(language, 'event.guild', 'guild_id'),
-        value: guild.id,
-      },
-      discord.EmbedField{
-        name: app.i18n.get(language, 'event.guild', 'guild_owner'),
-        value: '${owner_username} [ ${guild.owner_id} ]',
-      },
-      discord.EmbedField{
-        name: app.i18n.get(language, 'event.guild', 'guild_member_count'),
-        value: guild.member_count.str(),
-      },
-      discord.EmbedField{
-        name: app.i18n.get(language, 'event.guild', 'guild_creation_date'),
-        value: '<t:${utils.snowflake_timestamp_ms(guild.id) / 1000}:F>',
-      },
-      discord.EmbedField{
-        name: app.i18n.get(language, 'event.guild', 'current_server_count'),
-        value: app.client.guilds.cache.len().str(),
-      },
+			discord.EmbedField{
+				name:  app.i18n.get(language, 'event.guild', 'guild_name')
+				value: guild.name
+			},
+			discord.EmbedField{
+				name:  app.i18n.get(language, 'event.guild', 'guild_id')
+				value: guild.id
+			},
+			discord.EmbedField{
+				name:  app.i18n.get(language, 'event.guild', 'guild_owner')
+				value: '${owner_username} [ ${guild.owner_id} ]'
+			},
+			discord.EmbedField{
+				name:  app.i18n.get(language, 'event.guild', 'guild_member_count')
+				value: guild.member_count.str()
+			},
+			discord.EmbedField{
+				name:  app.i18n.get(language, 'event.guild', 'guild_creation_date')
+				value: '<t:${utils.snowflake_timestamp_ms(guild.id) / 1000}:F>'
+			},
+			discord.EmbedField{
+				name:  app.i18n.get(language, 'event.guild', 'current_server_count')
+				value: app.client.guilds.cache.len().str()
+			},
 		])
 		.set_current_timestamp()
 		.set_color(app.configs.bot.embed_color) or {
