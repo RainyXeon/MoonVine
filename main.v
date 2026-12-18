@@ -9,8 +9,26 @@ import libs.i18n
 import translation
 import init
 import libs.dave
+import libs.ffmpeg
+import os
 
 pub fn main() {
+	// Smoke test for ffmpeg, will remove later
+	report := ffmpeg.smoke() or {
+		eprintln('[ffmpeg] audio pipeline smoke check failed: ${err}')
+		exit(1)
+	}
+	if '--check-ffmpeg' in os.args {
+		println('[ffmpeg] OK (avutil=${report.libavutil_version}, swr=${report.libswresample_version}, avcodec=${report.libavcodec_version}, avformat=${report.libavformat_version}, avfilter=${report.libavfilter_version}, opus_packets=${report.opus_packets_encoded})')
+		return
+	}
+
+	// INFO: Smoke test for libdave, will remove later
+	dave.run_smoke_test() or {
+		eprintln('[dave:smoke] FAILED: ${err}')
+		exit(1)
+	}
+
 	// INFO: Setting up stop watch for speed measurement
 	stopwatch := time.new_stopwatch()
 
@@ -51,12 +69,6 @@ pub fn main() {
 	}
 
 	app.log_info('[Application]: Finished initializing!')
-
-	// INFO: Smoke test for libdave, will be remove later
-	dave.run_smoke_test() or {
-		eprintln('[dave:smoke] FAILED: ${err}')
-		exit(1)
-	}
 
 	// INFO: Login client
 	app.client.connect() or {
