@@ -92,12 +92,25 @@ fn C.daveSessionSetProtocolVersion(session &C.DAVESession, version u16)
 fn C.daveSessionGetProtocolVersion(session &C.DAVESession) u16
 fn C.daveSessionGetLastEpochAuthenticator(session &C.DAVESession, authenticator &&u8, length &uint)
 fn C.daveSessionSetExternalSender(session &C.DAVESession, external_sender &u8, length uint)
-fn C.daveSessionProcessProposals(session &C.DAVESession, proposals &u8, length uint, recognized_user_ids &&char, recognized_user_ids_length uint, commit_welcome_bytes &&u8, commit_welcome_length &uint)
+fn C.daveSessionProcessProposals(
+	session &C.DAVESession,
+	proposals &u8,
+	proposals_length usize,
+	out_commit_welcome &&u8,
+	out_commit_welcome_length &usize
+)
+
+fn C.daveSessionProcessWelcome(
+	session &C.DAVESession,
+	welcome &u8,
+	welcome_length usize
+) &C.DAVEWelcomeResult
 fn C.daveSessionProcessCommit(session &C.DAVESession, commit &u8, length uint) &C.DAVECommitResult
-fn C.daveSessionProcessWelcome(session &C.DAVESession, welcome &u8, length uint, recognized_user_ids &&char, recognized_user_ids_length uint) &C.DAVEWelcomeResult
 fn C.daveSessionGetMarshalledKeyPackage(session &C.DAVESession, key_package &&u8, length &uint)
 fn C.daveSessionGetKeyRatchet(session &C.DAVESession, user_id &char) &C.DAVEKeyRatchet
 fn C.daveSessionGetPairwiseFingerprint(session &C.DAVESession, version u16, user_id &char, callback fn (fingerprint &u8, length uint, user_data voidptr), user_data voidptr)
+fn C.daveSessionAddRecognizedUser(session &C.DAVESession, user_id &char)
+fn C.daveSessionRemoveRecognizedUser(session &C.DAVESession, user_id &char)
 
 // --- Commit / Welcome Result Helpers ---
 fn C.daveCommitResultIsFailed(result &C.DAVECommitResult) bool

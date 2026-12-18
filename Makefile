@@ -5,7 +5,7 @@ CFLAGS := -O3 -flto -DNDEBUG -fomit-frame-pointer -fno-plt
 LDFLAGS := -s
 SRC := .
 
-.PHONY: all build run check format exp exp_run
+.PHONY: all build run check format exp exp_run demo
 
 all: format check build
 
@@ -26,3 +26,6 @@ check:
 
 format:
 	$(V) fmt -w $(SRC)
+
+demo:
+	$(V) -gc $(GC) -v -showcc run ./demo

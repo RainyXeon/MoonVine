@@ -92,6 +92,33 @@ pub fn (mut g Guild) merge_cached_state(prev Guild) {
 	}
 }
 
+@[params]
+pub struct UpdateVoiceStateParams {
+pub:
+	channel_id ?string // none = disconnect from voice
+	self_mute  bool
+	self_deaf  bool
+}
+
+struct GatewayVoiceStateUpdateOp {
+	op int = 4
+	d  struct {
+		guild_id   string
+		channel_id ?string
+		self_mute  bool
+		self_deaf  bool
+	}
+}
+
+pub fn (g &Guild) set_voice_state(params UpdateVoiceStateParams) ! {
+	mut client := g.client or {
+		return error('discord: guild ${g.id} has no attached client')
+	}
+	ch_json := if cid := params.channel_id { '"${cid}"' } else { 'null' }
+	payload := '{"op":4,"d":{"guild_id":"${g.id}","channel_id":${ch_json},"self_mute":${params.self_mute},"self_deaf":${params.self_deaf}}}'
+	client.gateway.write_ws(mut client.ws, payload)!
+}
+
 pub fn (mut g Guild) update_voice_state(vs VoiceStateEvent) {
 	mut states := g.voice_states or { []VoiceStateEvent{} }
 

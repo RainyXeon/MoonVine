@@ -2,7 +2,8 @@ module dave
 
 pub struct Session {
 mut:
-	ptr &C.DAVESession
+	ptr              &C.DAVESession
+	recognized_users []string
 }
 
 fn noop_log_sink(_severity LoggingSeverity, _file &char, _line i32, _message &char) {}
@@ -26,7 +27,22 @@ pub fn new_session() !Session {
 }
 
 pub fn (mut s Session) init(version u16, channel_id u64, self_user_id string) {
+	s.recognized_users = [self_user_id]
 	C.daveSessionInit(s.ptr, version, channel_id, &char(self_user_id.str))
+}
+
+pub fn (mut s Session) add_recognized_user(user_id string) {
+	if user_id != '' && user_id !in s.recognized_users {
+		s.recognized_users << user_id
+		C.daveSessionAddRecognizedUser(s.ptr, &char(user_id.str))
+	}
+}
+
+pub fn (mut s Session) remove_recognized_user(user_id string) {
+	if user_id in s.recognized_users {
+		s.recognized_users = s.recognized_users.filter(it != user_id)
+		C.daveSessionRemoveRecognizedUser(s.ptr, &char(user_id.str))
+	}
 }
 
 pub fn (s &Session) get_marshalled_key_package() []u8 {
@@ -48,6 +64,51 @@ pub fn (s &Session) get_marshalled_key_package() []u8 {
 
 pub fn (s &Session) get_key_ratchet(user_id string) &C.DAVEKeyRatchet {
 	return C.daveSessionGetKeyRatchet(s.ptr, &char(user_id.str))
+}
+
+pub fn (mut s Session) process_commit(commit []u8) ! {
+	res := C.daveSessionProcessCommit(s.ptr, &u8(commit.data), uint(commit.len))
+	if isnil(res) {
+		return error('dave: failed to process MLS commit')
+	}
+	C.daveCommitResultDestroy(res)
+}
+
+pub fn (mut s Session) set_external_sender(external_sender []u8) {
+	C.daveSessionSetExternalSender(s.ptr, &u8(external_sender.data), uint(external_sender.len))
+}
+
+fn (s &Session) recognized_user_ptrs() []&char {
+	mut ptrs := []&char{cap: s.recognized_users.len}
+	for uid in s.recognized_users {
+		ptrs << &char(uid.str)
+	}
+	return ptrs
+}
+
+pub fn (mut s Session) process_proposals(proposals []u8) []u8 {
+	mut out_ptr := &u8(unsafe { nil })
+	mut out_len := usize(0)
+	C.daveSessionProcessProposals(s.ptr, &u8(proposals.data), usize(proposals.len), &out_ptr, &out_len)
+	if isnil(out_ptr) || out_len == 0 {
+		return []u8{}
+	}
+	defer {
+		C.daveFree(out_ptr)
+	}
+	mut out := []u8{len: int(out_len)}
+	unsafe {
+		vmemcpy(out.data, out_ptr, int(out_len))
+	}
+	return out
+}
+
+pub fn (mut s Session) process_welcome(welcome []u8) ! {
+	res := C.daveSessionProcessWelcome(s.ptr, &u8(welcome.data), usize(welcome.len))
+	if isnil(res) {
+		return error('dave: failed to process MLS welcome')
+	}
+	C.daveWelcomeResultDestroy(res)
 }
 
 pub fn (mut s Session) destroy() {
