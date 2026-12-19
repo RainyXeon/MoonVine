@@ -1,7 +1,7 @@
 module tests
 
-import libs.ffmpeg.libavutil
-import libs.ffmpeg.libavfilter
+import ffmpeg.libavutil
+import ffmpeg.libavfilter
 
 fn test_libavfilter_version_and_core_filters() {
 	libavutil.silence_logs()

@@ -1,6 +1,6 @@
 module libavcodec
 
-import libs.ffmpeg.libavutil
+import ffmpeg.libavutil
 
 pub fn version() u32 {
 	return C.avcodec_version()

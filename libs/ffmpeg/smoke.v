@@ -1,11 +1,11 @@
 module ffmpeg
 
 import time
-import libs.ffmpeg.libavutil
-import libs.ffmpeg.libavcodec
-import libs.ffmpeg.libswresample
-import libs.ffmpeg.libavformat
-import libs.ffmpeg.libavfilter
+import ffmpeg.libavutil
+import ffmpeg.libavcodec
+import ffmpeg.libswresample
+import ffmpeg.libavformat
+import ffmpeg.libavfilter
 
 pub struct SmokeReport {
 pub:

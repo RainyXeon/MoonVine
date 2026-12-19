@@ -1,7 +1,7 @@
 module libavformat
 
-import libs.ffmpeg.libavutil
-import libs.ffmpeg.libavcodec
+import ffmpeg.libavutil
+import ffmpeg.libavcodec
 
 pub fn version() u32 {
 	return C.avformat_version()

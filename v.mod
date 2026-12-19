@@ -5,5 +5,6 @@ Module {
 	autofix_version: 'Not implemented yet'
 	license: 'Apache-2.0'
 	codename: 'Lychee'
+	base_url: 'src'
 	dependencies: []
 }

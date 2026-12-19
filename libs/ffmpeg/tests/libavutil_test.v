@@ -1,6 +1,6 @@
 module tests
 
-import libs.ffmpeg.libavutil
+import ffmpeg.libavutil
 
 fn test_version_and_logging() {
 	assert libavutil.version() > 0

@@ -48,7 +48,7 @@ libs/ffmpeg/
 ## Usage
 
 ```v
-import libs.ffmpeg
+import ffmpeg
 
 fn main() {
 	// Verify all 5 static libraries and run an in-memory WAV -> DSP -> Opus pipeline

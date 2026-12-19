@@ -1,6 +1,6 @@
 module libswresample
 
-import libs.ffmpeg.libavutil
+import ffmpeg.libavutil
 
 #flag -I@DIR/../c/include
 
