@@ -13,6 +13,20 @@ Lightweight, statically linked FFmpeg C bindings and idiomatic V wrappers for Mo
   - `libswresample`: Sample rate, channel layout, and sample format conversion (`SwrContext`).
   - `libavutil`: Frame allocation, `AudioFifo` sample buffering, `AVRational` math, and FFmpeg error translation.
 
+## Enabled FFmpeg Components
+
+| Category | Enabled Components |
+| :--- | :--- |
+| **Protocols** | `file`, `pipe`, `data`, `http`, `https`, `tls`, `tcp`, `crypto`, `hls` |
+| **Demuxers** | `mov` (includes MP4/M4A), `mp3`, `flac`, `wav`, `ogg`, `matroska` (includes WebM), `aac`, `hls`, `mpegts` |
+| **Muxers** | `pcm_s16le`, `opus`, `ogg` |
+| **Decoders** | `alac`, `mp3`, `mp3float`, `flac`, `vorbis`, `opus`, `aac`, `aac_latm`, `pcm_s16le`, `pcm_s24le`, `pcm_f32le`, `pcm_u8` |
+| **Encoders** | `pcm_s16le`, `libopus` |
+| **Parsers** | `mp3`, `aac`, `aac_latm`, `flac`, `opus`, `vorbis`, `mpegaudio` |
+| **Filters** | `aformat`, `aresample`, `volume`, `asetrate`, `atempo`, `equalizer`, `bass`, `treble` |
+| **Bitstream Filters (BSFs)** | `aac_adtstoasc`, `mp3decomp` |
+| **External Libraries** | `libopus` |
+
 ## Directory Layout
 
 ```text
@@ -48,7 +62,7 @@ libs/ffmpeg/
 ## Usage
 
 ```v
-import ffmpeg
+import libs.ffmpeg
 
 fn main() {
 	// Verify all 5 static libraries and run an in-memory WAV -> DSP -> Opus pipeline

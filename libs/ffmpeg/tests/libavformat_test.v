@@ -1,8 +1,8 @@
 module tests
 
-import ffmpeg.libavutil
-import ffmpeg.libavcodec
-import ffmpeg.libavformat
+import libs.ffmpeg.libavutil
+import libs.ffmpeg.libavcodec
+import libs.ffmpeg.libavformat
 
 struct MemReader {
 	data []u8

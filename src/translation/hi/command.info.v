@@ -1,8 +1,8 @@
 module hi
 
-import mv_i18n
+import libs.i18n
 
-fn get_command_info_translation() (string, mv_i18n.TranslationData) {
+fn get_command_info_translation() (string, i18n.TranslationData) {
 	return 'command.info', {
 		// INFO: डेवेलपर कमांड!
 		'dev_title':                'RainyXeon'

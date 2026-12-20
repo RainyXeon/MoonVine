@@ -1,6 +1,6 @@
 module client
 
-import discord
+import libs.discord.core as discord
 import v.vmod
 
 pub fn (mut h ClientEventHandler) on_ready(ready discord.ReadyEvent) {

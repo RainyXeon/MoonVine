@@ -1,8 +1,8 @@
 module en
 
-import mv_i18n
+import libs.i18n
 
-fn get_button_music_translation() (string, mv_i18n.TranslationData) {
+fn get_button_music_translation() (string, i18n.TranslationData) {
 	return 'button.music', {
 		'queue_author':      '💾 {0}'
 		'queue_description': '`📀` | Currently Playing:\n**{0}** `[{1}]` • {2}\n\n`💤` | Rest of Queue:**{3}**'

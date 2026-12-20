@@ -1,15 +1,15 @@
 module main
 
 import context
-import discord
+import libs.discord.core as discord
 import configs
 import log
 import time
-import mv_i18n
+import libs.i18n
 import translation
 import init
-import discord.dave
-import ffmpeg
+import libs.discord.dave
+import libs.ffmpeg
 import os
 
 pub fn main() {
@@ -43,7 +43,7 @@ pub fn main() {
 		client:    discord.new_class_bot_client()
 		configs:   config_data
 		stopwatch: stopwatch
-		i18n:      mv_i18n.new_localization(config_data.bot.language, translation.get_translation())
+		i18n:      i18n.new_localization(config_data.bot.language, translation.get_translation())
 	}
 
 	// INFO: Setting up log system

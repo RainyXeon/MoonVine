@@ -29,7 +29,7 @@ THIS LIBRARY IS UNDER HEAVY DEVELOPMENT!!!
   - [x] Sticker
   - [x] Subscription
   - [x] User
-  - [ ] Voice
+  - [x] Voice
   - [ ] Webhook
 - [x] Events (WebSocket / Gateway)
   - [x] Lifecycle & Connection
@@ -88,16 +88,16 @@ THIS LIBRARY IS UNDER HEAVY DEVELOPMENT!!!
     - [x] Voice State Update
     - [x] Voice Server Update
     - [x] Stage Instance Create / Update / Delete
-- [ ] Voice
-  - [ ] Connect to Voice (Gateway OP 4 Voice State Update & Server Update)
-  - [ ] Establishing a Voice WebSocket Connection
-  - [ ] Heartbeating
-  - [ ] Establishing a Voice UDP Connection
-  - [ ] IP Discovery
-  - [ ] Select Protocol & Transport Encryption (AEAD AES256-GCM / XChaCha20-Poly1305)
-  - [ ] E2EE (DAVE Protocol / MLS Key Exchange)
-  - [ ] Opus Encoder
-  - [ ] Voice Encrypt and Send (RTP Packetization)
+- [x] Voice
+  - [x] Connect to Voice (Gateway OP 4 Voice State Update & Server Update)
+  - [x] Establishing a Voice WebSocket Connection
+  - [x] Heartbeating
+  - [x] Establishing a Voice UDP Connection
+  - [x] IP Discovery
+  - [x] Select Protocol & Transport Encryption (AEAD AES256-GCM / XChaCha20-Poly1305)
+  - [x] E2EE (DAVE Protocol / MLS Key Exchange)
+  - [x] Opus Encoder
+  - [x] Voice Encrypt and Send (RTP Packetization)
 
 ## License
 

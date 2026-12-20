@@ -1,8 +1,8 @@
 module vi
 
-import mv_i18n
+import libs.i18n
 
-fn get_event_setup_translation() (string, mv_i18n.TranslationData) {
+fn get_event_setup_translation() (string, i18n.TranslationData) {
 	return 'event.setup', {
 		// INFO: Setup handler!
 		'setup_queuemsg':         'Tham gia vào 1 kênh đàm thoại bất kì và nhập tên hoặc url bài hát vào đây!'

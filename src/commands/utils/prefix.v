@@ -1,7 +1,7 @@
 module utils
 
 import context
-import discord
+import libs.discord.core as discord
 import database.models
 
 pub fn new_prefix_command() context.Command {

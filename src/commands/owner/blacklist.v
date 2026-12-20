@@ -1,7 +1,7 @@
 module owner
 
 import context
-import discord
+import libs.discord.core as discord
 import database.models
 
 pub fn new_blacklist_command() context.Command {

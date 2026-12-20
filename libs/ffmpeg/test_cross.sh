@@ -14,11 +14,11 @@ cd "${FFMPEG_LIB_DIR}"
 echo "==> [1/7] Running native test suite (including smoke_test.v)..."
 "${V_BIN}" -g -cc gcc test "${FFMPEG_LIB_DIR}/tests/"
 
-# Place entry point in MoonVine root so `import ffmpeg` resolves cleanly
+# Place entry point in MoonVine root so `import libs.ffmpeg` resolves cleanly
 cat > "${CROSS_ENTRY}" <<'EOF'
 module main
 
-import ffmpeg
+import libs.ffmpeg
 
 fn main() {
   report := ffmpeg.smoke() or {

@@ -1,8 +1,8 @@
 module es
 
-import mv_i18n
+import libs.i18n
 
-fn get_event_setup_translation() (string, mv_i18n.TranslationData) {
+fn get_event_setup_translation() (string, i18n.TranslationData) {
 	return 'event.setup', {
 		// INFO: Setup handler!
 		'setup_queuemsg':         '¡Únete a un canal de voz y reproduce canciones usando el nombre o la URL aquí!'

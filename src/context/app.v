@@ -1,13 +1,13 @@
 module context
 
-import lru_cache
-import discord
+import libs.lru_cache
+import libs.discord.core as discord
 import configs
 import log
 import time
-import mv_i18n
+import libs.i18n
 import database
-import ratelimits
+import libs.ratelimits
 import database.models
 
 @[heap]
@@ -16,7 +16,7 @@ pub:
 	configs   configs.Config
 	log       &log.ThreadSafeLog = log.new_thread_safe_log()
 	stopwatch time.StopWatch
-	i18n      mv_i18n.Localization
+	i18n      i18n.Localization
 	uptime    time.StopWatch = time.new_stopwatch()
 pub mut:
 	client   &discord.Client = unsafe { nil }

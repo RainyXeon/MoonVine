@@ -1,7 +1,7 @@
 module utils
 
 import context
-import discord
+import libs.discord.core as discord
 import database.models
 
 pub fn new_song_noti_command() context.Command {

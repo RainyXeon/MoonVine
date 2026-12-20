@@ -1,10 +1,10 @@
 module guild
 
 import context
-import discord
+import libs.discord.core as discord
 import database.models
-import pretty_ms
-import ratelimits
+import libs.pretty_ms
+import libs.ratelimits
 import utils
 import time
 

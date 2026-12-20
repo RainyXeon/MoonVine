@@ -1,8 +1,8 @@
 module ko
 
-import mv_i18n
+import libs.i18n
 
-fn get_button_music_translation() (string, mv_i18n.TranslationData) {
+fn get_button_music_translation() (string, i18n.TranslationData) {
 	return 'button.music', {
 		'queue_author':      '💾 {0}'
 		'queue_description': '`📀` | 현재 재생 중:\n**{0}** `[{1}]` • {2}\n\n`💤` | 대기열에 추가된 항목 **{3}**'

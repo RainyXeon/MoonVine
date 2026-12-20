@@ -1,7 +1,7 @@
 module premium
 
 import context
-import discord
+import libs.discord.core as discord
 import database.models
 
 pub fn new_remove_command() context.Command {

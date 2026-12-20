@@ -1,4 +1,4 @@
-# vdave
+# discord/dave
 
 V C bindings and prebuilt static libraries for **libdave** (Discord Audio & Video End-to-End Encryption).
 
@@ -16,7 +16,7 @@ All targets link statically (`libdave`, `mlspp`, `OpenSSL`) with zero external r
 ```v
 module main
 
-import discord.dave // or `import dave` when installed globally
+import libs.discord.dave // or `import dave` when installed globally
 
 fn main() {
 	ver := C.daveMaxSupportedProtocolVersion()

@@ -1,7 +1,7 @@
 module owner
 
 import context
-import discord
+import libs.discord.core as discord
 
 pub fn new_shutdown_command() context.Command {
 	mut command := context.Command{

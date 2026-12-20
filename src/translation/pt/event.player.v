@@ -1,8 +1,8 @@
 module pt
 
-import mv_i18n
+import libs.i18n
 
-fn get_event_player_translation() (string, mv_i18n.TranslationData) {
+fn get_event_player_translation() (string, i18n.TranslationData) {
 	return 'event.player', {
 		// INFO: Evento de Reprodução!
 		'track_title':          'Iniciando a Reprodução'

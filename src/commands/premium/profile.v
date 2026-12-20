@@ -1,7 +1,7 @@
 module premium
 
 import context
-import discord
+import libs.discord.core as discord
 import database.quick
 
 pub fn new_profile_command() context.Command {

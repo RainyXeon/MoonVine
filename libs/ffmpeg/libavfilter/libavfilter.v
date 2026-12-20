@@ -1,6 +1,6 @@
 module libavfilter
 
-import ffmpeg.libavutil
+import libs.ffmpeg.libavutil
 
 pub fn version() u32 {
 	return C.avfilter_version()

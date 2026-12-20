@@ -1,8 +1,8 @@
 module ru
 
-import mv_i18n
+import libs.i18n
 
-fn get_command_music_translation() (string, mv_i18n.TranslationData) {
+fn get_command_music_translation() (string, i18n.TranslationData) {
 	return 'command.music', {
 		// INFO: Autoplay command!
 		'autoplay_on':          '`✅` | Автомузыка **включена**!'

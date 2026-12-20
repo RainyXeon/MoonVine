@@ -1,8 +1,8 @@
 module hi
 
-import mv_i18n
+import libs.i18n
 
-fn get_event_premium_translation() (string, mv_i18n.TranslationData) {
+fn get_event_premium_translation() (string, i18n.TranslationData) {
 	return 'event.premium', {
 		'display_name': 'Display name'
 		'username':     'Username'

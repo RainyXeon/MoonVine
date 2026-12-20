@@ -1,6 +1,6 @@
 module libavcodec
 
-import ffmpeg.libavutil
+import libs.ffmpeg.libavutil
 
 #flag -I@DIR/../c/include
 

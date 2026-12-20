@@ -1,8 +1,8 @@
 module ko
 
-import mv_i18n
+import libs.i18n
 
-fn get_error_translation() (string, mv_i18n.TranslationData) {
+fn get_error_translation() (string, i18n.TranslationData) {
 	return 'error', {
 		// INFO: Invalid Number
 		'number_invalid':        '`⚠️` | 알맞은 값을 입력해주세요!'

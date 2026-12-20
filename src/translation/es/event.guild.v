@@ -1,8 +1,8 @@
 module es
 
-import mv_i18n
+import libs.i18n
 
-fn get_event_guild_translation() (string, mv_i18n.TranslationData) {
+fn get_event_guild_translation() (string, i18n.TranslationData) {
 	return 'event.guild', {
 		'joined_title':         '📥 ¡Se unió a un servidor!'
 		'leave_title':          '📥 ¡Dejó un servidor!'

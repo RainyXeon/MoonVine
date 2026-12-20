@@ -1,7 +1,7 @@
 module info
 
 import context
-import discord
+import libs.discord.core as discord
 
 pub fn new_invite_command() context.Command {
 	mut command := context.Command{

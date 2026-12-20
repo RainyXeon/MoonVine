@@ -1,8 +1,8 @@
 module vi
 
-import mv_i18n
+import libs.i18n
 
-fn get_command_filter_translation() (string, mv_i18n.TranslationData) {
+fn get_command_filter_translation() (string, i18n.TranslationData) {
 	return 'command.filter', {
 		// INFO: All filter command!
 		'filter_on':       '`✅` | Filter {0} đã được **bật**!'

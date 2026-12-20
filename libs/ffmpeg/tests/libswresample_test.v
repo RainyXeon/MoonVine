@@ -1,7 +1,7 @@
 module tests
 
-import ffmpeg.libavutil
-import ffmpeg.libswresample
+import libs.ffmpeg.libavutil
+import libs.ffmpeg.libswresample
 
 fn test_swresample_version() {
 	libavutil.silence_logs()

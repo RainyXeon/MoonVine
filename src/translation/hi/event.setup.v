@@ -1,8 +1,8 @@
 module hi
 
-import mv_i18n
+import libs.i18n
 
-fn get_event_setup_translation() (string, mv_i18n.TranslationData) {
+fn get_event_setup_translation() (string, i18n.TranslationData) {
 	return 'event.setup', {
 		// INFO: Setup handler!
 		'setup_queuemsg':         'एक वॉयस चैनल में शामिल हों और यहां गाने चलाएं जिन्हें नाम या URL का उपयोग करके!'

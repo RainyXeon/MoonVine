@@ -1,7 +1,7 @@
 module owner
 
 import context
-import discord
+import libs.discord.core as discord
 import os
 import runtime
 import time

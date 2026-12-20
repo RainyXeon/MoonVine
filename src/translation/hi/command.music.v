@@ -1,8 +1,8 @@
 module hi
 
-import mv_i18n
+import libs.i18n
 
-fn get_command_music_translation() (string, mv_i18n.TranslationData) {
+fn get_command_music_translation() (string, i18n.TranslationData) {
 	return 'command.music', {
 		// INFO: ऑटोप्ले कमांड!
 		'autoplay_on':          '`✅` | ऑटोप्ले अब **सक्षम** है!'

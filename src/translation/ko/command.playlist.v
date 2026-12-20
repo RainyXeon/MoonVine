@@ -1,8 +1,8 @@
 module ko
 
-import mv_i18n
+import libs.i18n
 
-fn get_command_playlist_translation() (string, mv_i18n.TranslationData) {
+fn get_command_playlist_translation() (string, i18n.TranslationData) {
 	return 'command.playlist', {
 		// INFO: Create command!
 		'create_created':                               '`💿` | 재생목록이 생성되었어요! **{0}** • `{1}`'

@@ -1,7 +1,7 @@
 module tests
 
-import ffmpeg.libavutil
-import ffmpeg.libavcodec
+import libs.ffmpeg.libavutil
+import libs.ffmpeg.libavcodec
 
 fn test_libavcodec_version_and_decoders() {
 	libavutil.silence_logs()

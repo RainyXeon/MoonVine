@@ -1,6 +1,6 @@
 module guild
 
-import discord
+import libs.discord.core as discord
 import utils
 
 pub fn (mut h GuildEventHandler) on_guild_delete(ev discord.GuildDeleteEvent) {

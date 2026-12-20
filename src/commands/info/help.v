@@ -1,7 +1,7 @@
 module info
 
 import context
-import discord
+import libs.discord.core as discord
 import strings
 
 pub fn new_help_command() context.Command {

@@ -1,8 +1,8 @@
 module th
 
-import mv_i18n
+import libs.i18n
 
-fn get_command_utils_translation() (string, mv_i18n.TranslationData) {
+fn get_command_utils_translation() (string, i18n.TranslationData) {
 	return 'command.utils', {
 		// INFO: Language command!
 		'lang_set':      '`📙` | ตั้งค่าภาษาเป็น **{0}**!'

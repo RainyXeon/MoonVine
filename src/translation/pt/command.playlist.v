@@ -1,8 +1,8 @@
 module pt
 
-import mv_i18n
+import libs.i18n
 
-fn get_command_playlist_translation() (string, mv_i18n.TranslationData) {
+fn get_command_playlist_translation() (string, i18n.TranslationData) {
 	return 'command.playlist', {
 		// INFO: Comando de Criar!
 		'create_created':                               '`💿` | Criada **{0}** • `{1}`'

@@ -1,8 +1,8 @@
 module hi
 
-import mv_i18n
+import libs.i18n
 
-fn get_event_message_translation() (string, mv_i18n.TranslationData) {
+fn get_event_message_translation() (string, i18n.TranslationData) {
 	return 'event.message', {
 		// INFO: Help command!
 		'intro1':   '・**{0}** एक उन्नत संगीत बॉट है जिसमें भरपूर सुविधाएं हैं!'

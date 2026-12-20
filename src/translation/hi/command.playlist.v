@@ -1,8 +1,8 @@
 module hi
 
-import mv_i18n
+import libs.i18n
 
-fn get_command_playlist_translation() (string, mv_i18n.TranslationData) {
+fn get_command_playlist_translation() (string, i18n.TranslationData) {
 	return 'command.playlist', {
 		// INFO: क्रीएट कमांड!
 		'create_created':                               '`💿` | **{0}** बना दी गई • `{1}`'

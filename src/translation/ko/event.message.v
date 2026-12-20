@@ -1,8 +1,8 @@
 module ko
 
-import mv_i18n
+import libs.i18n
 
-fn get_event_message_translation() (string, mv_i18n.TranslationData) {
+fn get_event_message_translation() (string, i18n.TranslationData) {
 	return 'event.message', {
 		// INFO: Help command!
 		'intro1':   '・**{0}** 은 다양한 기능을 갖춘 고급 음악 봇입니다!'

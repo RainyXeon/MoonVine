@@ -1,6 +1,6 @@
 module tests
 
-import ffmpeg
+import libs.ffmpeg
 
 fn test_ffmpeg_smoke_entrypoint() {
 	report := ffmpeg.smoke() or {

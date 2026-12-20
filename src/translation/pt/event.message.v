@@ -1,8 +1,8 @@
 module pt
 
-import mv_i18n
+import libs.i18n
 
-fn get_event_message_translation() (string, mv_i18n.TranslationData) {
+fn get_event_message_translation() (string, i18n.TranslationData) {
 	return 'event.message', {
 		// INFO: Comando de Ajuda!
 		'intro1':   '・**{0}** é um bot de música avançado com recursos ricos!'

@@ -1,7 +1,7 @@
 module utils
 
 import context
-import discord
+import libs.discord.core as discord
 import database.models
 
 pub fn new_language_command() context.Command {

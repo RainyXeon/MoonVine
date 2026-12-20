@@ -1,6 +1,6 @@
 module context
 
-import discord
+import libs.discord.core as discord
 import utils
 
 pub enum AccessableBy {

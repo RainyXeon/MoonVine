@@ -1,8 +1,8 @@
 module vi
 
-import mv_i18n
+import libs.i18n
 
-fn get_event_guild_translation() (string, mv_i18n.TranslationData) {
+fn get_event_guild_translation() (string, i18n.TranslationData) {
 	return 'event.guild', {
 		'joined_title':         '📥 Đã tham gia một server!'
 		'leave_title':          '📥 Đã rời một server!'

@@ -1,8 +1,8 @@
 module info
 
 import context
-import discord
-import pretty_ms
+import libs.discord.core as discord
+import libs.pretty_ms
 
 pub fn new_uptime_command() context.Command {
 	mut command := context.Command{

@@ -1,8 +1,8 @@
 module pt
 
-import mv_i18n
+import libs.i18n
 
-fn get_error_translation() (string, mv_i18n.TranslationData) {
+fn get_error_translation() (string, i18n.TranslationData) {
 	return 'error', {
 		// INFO: Número inválido
 		'number_invalid':        '`⚠️` | Por favor, forneça um número válido!'

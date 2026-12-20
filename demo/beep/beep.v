@@ -2,12 +2,12 @@ module beep
 
 import crypto.aes
 import json2
-import discord.dave
-import discord
-import ffmpeg.libavcodec
-import ffmpeg.libavformat
-import ffmpeg.libavutil
-import ffmpeg.libswresample
+import libs.discord.dave
+import libs.discord.core as discord
+import libs.ffmpeg.libavcodec
+import libs.ffmpeg.libavformat
+import libs.ffmpeg.libavutil
+import libs.ffmpeg.libswresample
 import math
 import net
 import net.websocket

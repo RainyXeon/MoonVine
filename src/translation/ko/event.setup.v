@@ -1,8 +1,8 @@
 module ko
 
-import mv_i18n
+import libs.i18n
 
-fn get_event_setup_translation() (string, mv_i18n.TranslationData) {
+fn get_event_setup_translation() (string, i18n.TranslationData) {
 	return 'event.setup', {
 		// INFO: Setup handler!
 		'setup_queuemsg':         '음성 채널에 참여하여 노래 이름 또는 URL로 노래를 대기열에 추가하세요!'
