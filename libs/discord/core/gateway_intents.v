@@ -1,5 +1,6 @@
 module core
 
+// GatewayIntent enumerates Discord Gateway intent bit flags.
 pub enum GatewayIntent as u32 {
 	guilds                        = 1 << 0
 	guild_members                 = 1 << 1 // Privileged
@@ -24,7 +25,7 @@ pub enum GatewayIntent as u32 {
 	direct_message_polls          = 1 << 25
 }
 
-// Helper methods for combining and checking intents
+// all returns a bitmask containing every defined GatewayIntent flag.
 pub fn GatewayIntent.all() u32 {
 	return u32(GatewayIntent.guilds) | u32(GatewayIntent.guild_members) | u32(GatewayIntent.guild_moderation) | u32(GatewayIntent.guild_expressions) | u32(GatewayIntent.guild_integrations) | u32(GatewayIntent.guild_webhooks) | u32(GatewayIntent.guild_invites) | u32(GatewayIntent.guild_voice_states) | u32(GatewayIntent.guild_presences) | u32(GatewayIntent.guild_messages) | u32(GatewayIntent.guild_message_reactions) | u32(GatewayIntent.guild_message_typing) | u32(GatewayIntent.direct_messages) | u32(GatewayIntent.direct_message_reactions) | u32(GatewayIntent.direct_message_typing) | u32(GatewayIntent.message_content) | u32(GatewayIntent.guild_scheduled_events) | u32(GatewayIntent.auto_moderation_configuration) | u32(GatewayIntent.auto_moderation_execution) | u32(GatewayIntent.guild_message_polls) | u32(GatewayIntent.direct_message_polls)
 }
@@ -35,6 +36,7 @@ pub fn GatewayIntent.default_non_privileged() u32 {
 	return GatewayIntent.all() & ~(u32(GatewayIntent.guild_members) | u32(GatewayIntent.guild_presences) | u32(GatewayIntent.message_content))
 }
 
+// intents_from combines the specified GatewayIntent values into a u32 bitmask.
 pub fn intents_from(intents ...GatewayIntent) u32 {
 	mut mask := u32(0)
 	for intent in intents {
@@ -43,7 +45,7 @@ pub fn intents_from(intents ...GatewayIntent) u32 {
 	return mask
 }
 
-// Merge any combination of u32 intent bitmasks (e.g. default_non_privileged() | intents_from(...))
+// merge_intents combines multiple u32 intent bitmasks with bitwise OR.
 pub fn merge_intents(masks ...u32) u32 {
 	mut combined := u32(0)
 	for mask in masks {
@@ -52,12 +54,12 @@ pub fn merge_intents(masks ...u32) u32 {
 	return combined
 }
 
-// Convenience helper: start from default_non_privileged() and add extra intents (like .message_content)
+// default_with starts from default_non_privileged and adds extra intents.
 pub fn GatewayIntent.default_with(extra ...GatewayIntent) u32 {
 	return GatewayIntent.default_non_privileged() | intents_from(...extra)
 }
 
-// Remove specific intents from an existing bitmask
+// without_intents clears the specified intents from an existing bitmask.
 pub fn without_intents(base u32, remove ...GatewayIntent) u32 {
 	return base & ~intents_from(...remove)
 }

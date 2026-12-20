@@ -2,6 +2,7 @@ module core
 
 import net.urllib
 
+// AuditLog represents the full response payload for a guild audit log query.
 pub struct AuditLog {
 pub:
 	application_commands   []ApplicationCommand
@@ -14,6 +15,7 @@ pub:
 	webhooks               []Webhook
 }
 
+// AuditLogEntry describes a single administrative action recorded in a guild audit log.
 pub struct AuditLogEntry {
 pub:
 	target_id  ?string
@@ -25,6 +27,7 @@ pub:
 	reason     ?string
 }
 
+// AuditLogChange describes a single field mutation recorded in an audit log entry.
 pub struct AuditLogChange {
 pub:
 	new_value ?string // Note: Discord sends mixed JSON types (string, int, bool, array, object) depending on key; use json2.Any if decoding raw dynamic values
@@ -32,6 +35,7 @@ pub:
 	key       string
 }
 
+// OptionalAuditEntryInfo carries action-specific extra context for an audit log entry.
 pub struct OptionalAuditEntryInfo {
 pub:
 	application_id                    ?string
@@ -48,6 +52,7 @@ pub:
 	integration_type                  ?string
 }
 
+// AuditLogQueryParams specifies filters for querying a guild's audit log.
 pub struct AuditLogQueryParams {
 pub mut:
 	user_id     ?string
@@ -56,6 +61,7 @@ pub mut:
 	limit       ?int
 }
 
+// query encodes the audit log filters into a URL query string.
 pub fn (params AuditLogQueryParams) query() string {
 	mut pairs := []string{}
 	if value := params.user_id { pairs << 'user_id=${urllib.query_escape(value)}' }

@@ -1,11 +1,13 @@
 module core
 
+// ActivityTimestamps holds Unix start and end timestamps for an activity.
 pub struct ActivityTimestamps {
 pub:
 	start ?int
 	end   ?int
 }
 
+// ActivityEmoji represents an emoji shown on a custom status activity.
 pub struct ActivityEmoji {
 pub:
 	name     string
@@ -13,12 +15,14 @@ pub:
 	animated ?bool
 }
 
+// ActivityParty describes the current party and capacity of an activity.
 pub struct ActivityParty {
 pub:
 	id   ?string
 	size ?[]int
 }
 
+// ActivityAssets defines large and small image assets and hover text for an activity.
 pub struct ActivityAssets {
 pub:
 	large_image ?string
@@ -27,6 +31,7 @@ pub:
 	small_text  ?string
 }
 
+// ActivitySecrets holds join, spectate, and match tokens for rich presence actions.
 pub struct ActivitySecrets {
 pub:
 	join     ?string
@@ -34,12 +39,14 @@ pub:
 	match_   ?string @[json: 'match']
 }
 
+// ActivityButton defines a clickable button displayed on an activity.
 pub struct ActivityButton {
 pub:
 	label string
 	url   string
 }
 
+// Activity represents a Discord user presence activity payload.
 pub struct Activity {
 pub:
 	name           string
@@ -59,6 +66,7 @@ pub:
 	buttons        ?[]ActivityButton
 }
 
+// PresenceUpdateEvent represents a PRESENCE_UPDATE gateway dispatch payload.
 pub struct PresenceUpdateEvent {
 pub:
 	user          PartialPresenceUser
@@ -68,11 +76,13 @@ pub:
 	client_status ClientStatus
 }
 
+// PartialPresenceUser identifies the user referenced in a presence update event.
 pub struct PartialPresenceUser {
 pub:
 	id string
 }
 
+// PresenceStatus enumerates Discord online status values.
 pub enum PresenceStatus {
 	online
 	dnd
@@ -80,6 +90,7 @@ pub enum PresenceStatus {
 	invisible
 }
 
+// ActivityType enumerates Discord rich presence activity type codes.
 pub enum ActivityType {
 	game      = 0
 	streaming = 1
@@ -89,6 +100,7 @@ pub enum ActivityType {
 	competing = 5
 }
 
+// PresenceActivity describes an activity entry sent in a gateway presence update.
 pub struct PresenceActivity {
 pub mut:
 	name          string
@@ -96,6 +108,7 @@ pub mut:
 	url           ?string
 }
 
+// new_presence_activity constructs a PresenceActivity with the given name and activity type.
 pub fn new_presence_activity(name string, activity_type ActivityType) PresenceActivity {
 	return PresenceActivity{
 		name:          name
@@ -103,6 +116,7 @@ pub fn new_presence_activity(name string, activity_type ActivityType) PresenceAc
 	}
 }
 
+// PresenceUpdateParams configures the bot's status and activities sent over the gateway.
 pub struct PresenceUpdateParams {
 pub mut:
 	activities []PresenceActivity
@@ -111,6 +125,7 @@ pub mut:
 	afk        bool
 }
 
+// str returns the wire string representation of status.
 pub fn (status PresenceStatus) str() string {
 	return match status {
 		.online { 'online' }

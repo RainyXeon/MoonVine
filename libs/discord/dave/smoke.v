@@ -1,5 +1,6 @@
 module dave
 
+// run_smoke_test exercises session initialization, key package generation, and passthrough encrypt/decrypt.
 pub fn run_smoke_test() ! {
 	silence_logs()
 	println('[dave:smoke] 1/6 Querying max supported protocol version...')

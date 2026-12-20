@@ -2,12 +2,14 @@ module core
 
 import json2
 
+// DiscordErrorDetail represents a single validation error item returned by Discord.
 pub struct DiscordErrorDetail {
 pub:
 	code    string
 	message string
 }
 
+// DiscordApiError represents a structured error payload returned by the Discord REST API.
 pub struct DiscordApiError {
 pub:
 	code    int
@@ -15,14 +17,17 @@ pub:
 	details map[string][]DiscordErrorDetail
 }
 
+// msg implements V's IError interface by returning the formatted error string.
 pub fn (e DiscordApiError) msg() string {
 	return e.pretty()
 }
 
+// code implements V's IError interface by returning the Discord API error code.
 pub fn (e DiscordApiError) code() int {
 	return e.code
 }
 
+// pretty formats the Discord API error and all nested field validation details.
 pub fn (e DiscordApiError) pretty() string {
 	mut lines := ['Discord API Error [${e.code}]: ${e.message}']
 	for path, errs in e.details {
@@ -34,6 +39,7 @@ pub fn (e DiscordApiError) pretty() string {
 	return lines.join('\n')
 }
 
+// parse_discord_error attempts to decode a raw HTTP response body into a DiscordApiError.
 pub fn parse_discord_error(raw string) ?DiscordApiError {
 	doc := json2.decode[json2.Any](raw) or { return none }
 	root := doc.as_map()

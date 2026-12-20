@@ -1,28 +1,15 @@
 module voice
 
-import time
 import libs.ffmpeg.libavcodec
-import libs.ffmpeg.libavformat
-import libs.ffmpeg.libavutil
-import libs.ffmpeg.libswresample
 
-enum FrameEvent {
-	frame
-	underrun
-	eof
-}
-
-struct QueuedFrame {
-	event FrameEvent
-	data  []u8
-}
-
+// MediaKind identifies the type of media source passed to play() or resolve_ffmpeg_input().
 pub enum MediaKind {
 	uri
 	file
 	data
 }
 
+// parse_media_kind parses a user-supplied source kind alias into a MediaKind.
 pub fn parse_media_kind(raw string) ?MediaKind {
 	return match raw.to_lower() {
 		'uri', 'url', 'http', 'https' { .uri }
@@ -32,6 +19,7 @@ pub fn parse_media_kind(raw string) ?MediaKind {
 	}
 }
 
+// resolve_ffmpeg_input normalizes and validates a media source string for FFmpeg input opening.
 pub fn resolve_ffmpeg_input(kind MediaKind, source string) !string {
 	trimmed := source.trim_space()
 	if trimmed == '' {
@@ -59,7 +47,6 @@ fn drain_encoded_packets(mut enc libavcodec.CodecContext, mut out_pkt libavcodec
 		if !more {
 			return true
 		}
-		// Replace this with your Packet's actual byte-slice method/field (e.g. data/size).
 		pkt_bytes := out_pkt.bytes()
 		if pkt_bytes.len > 0 && !send_fn(pkt_bytes) {
 			return false

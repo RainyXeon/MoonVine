@@ -1,12 +1,13 @@
 module ffmpeg
 
-import time
-import libs.ffmpeg.libavutil
 import libs.ffmpeg.libavcodec
-import libs.ffmpeg.libswresample
-import libs.ffmpeg.libavformat
 import libs.ffmpeg.libavfilter
+import libs.ffmpeg.libavformat
+import libs.ffmpeg.libavutil
+import libs.ffmpeg.libswresample
+import time
 
+// SmokeReport summarizes library versions and encoding stats from an in-memory FFmpeg smoke test.
 pub struct SmokeReport {
 pub:
 	libavutil_version     u32
@@ -88,6 +89,65 @@ fn build_smoke_wav(sample_rate u32, channels u16, num_samples u32) []u8 {
 		buf << u8((u16(s) >> 8) & 0xff)
 	}
 	return buf
+}
+
+struct SmokeStats {
+mut:
+	opus_packets int
+	opus_bytes   int
+	next_pts     i64
+}
+
+fn smoke_resample_to_fifo(mut swr libswresample.Resampler, filt_frame &libavutil.Frame, mut fifo libavutil.AudioFifo) ! {
+	cap := swr.out_samples(filt_frame.nb_samples()) or { 2048 }
+	mut resamp_frame := libavutil.new_audio_frame(cap, 48000, .s16, 2)!
+	defer {
+		resamp_frame.free()
+	}
+	resamp_frame.make_writable()!
+	written := swr.convert(mut resamp_frame, filt_frame)!
+	if written > 0 {
+		in_planes := [resamp_frame.data(0)]
+		fifo.write(&voidptr(in_planes.data), written)!
+	}
+}
+
+fn smoke_drain_opus_packets(mut enc libavcodec.CodecContext, mut out_pkt libavcodec.Packet, mut stats SmokeStats) ! {
+	for {
+		if !enc.receive_packet(mut out_pkt)! {
+			break
+		}
+		pkt_len := out_pkt.bytes().len
+		if pkt_len > 0 {
+			stats.opus_packets++
+			stats.opus_bytes += pkt_len
+		}
+	}
+}
+
+fn smoke_drain_fifo(mut fifo libavutil.AudioFifo, mut enc libavcodec.CodecContext, mut out_pkt libavcodec.Packet, mut stats SmokeStats) ! {
+	for fifo.size() >= 960 {
+		mut opus_in := libavutil.new_audio_frame(960, 48000, .s16, 2)!
+		opus_in.make_writable() or {
+			opus_in.free()
+			return err
+		}
+		out_planes := [opus_in.data(0)]
+		fifo.read(&voidptr(out_planes.data), 960) or {
+			opus_in.free()
+			return err
+		}
+		opus_in.set_pts(stats.next_pts)
+		stats.next_pts += 960
+
+		enc.send_frame(&opus_in) or {
+			opus_in.free()
+			return err
+		}
+		opus_in.free()
+
+		smoke_drain_opus_packets(mut enc, mut out_pkt, mut stats)!
+	}
 }
 
 // smoke verifies all 5 FFmpeg modules link cleanly and runs a full
@@ -190,10 +250,7 @@ pub fn smoke() !SmokeReport {
 		filt_frame.free()
 	}
 
-	mut opus_packets := 0
-	mut opus_bytes := 0
-	mut next_pts := i64(0)
-
+	mut stats := SmokeStats{}
 	for {
 		if !fmt.read_packet(mut in_pkt)! {
 			break
@@ -207,87 +264,26 @@ pub fn smoke() !SmokeReport {
 			if !dec.receive_frame(mut dec_frame)! {
 				break
 			}
-
 			fg.push_frame(&dec_frame)!
 			for {
 				if !fg.pull_frame(mut filt_frame)! {
 					break
 				}
-
-				cap := swr.out_samples(filt_frame.nb_samples()) or { 2048 }
-				mut resamp_frame := libavutil.new_audio_frame(cap, 48000, .s16, 2)!
-				resamp_frame.make_writable() or {
-					resamp_frame.free()
-					return err
-				}
-				written := swr.convert(mut resamp_frame, &filt_frame) or {
-					resamp_frame.free()
-					return err
-				}
-				if written > 0 {
-					in_planes := [resamp_frame.data(0)]
-					fifo.write(&voidptr(in_planes.data), written) or {
-						resamp_frame.free()
-						return err
-					}
-				}
-				resamp_frame.free()
-
-				for fifo.size() >= 960 {
-					mut opus_in := libavutil.new_audio_frame(960, 48000, .s16, 2)!
-					opus_in.make_writable() or {
-						opus_in.free()
-						return err
-					}
-					out_planes := [opus_in.data(0)]
-					fifo.read(&voidptr(out_planes.data), 960) or {
-						opus_in.free()
-						return err
-					}
-
-					opus_in.set_pts(next_pts)
-					next_pts += 960
-
-					enc.send_frame(&opus_in) or {
-						opus_in.free()
-						return err
-					}
-					opus_in.free()
-
-					for {
-						if !enc.receive_packet(mut out_pkt)! {
-							break
-						}
-						pkt_len := out_pkt.bytes().len
-						if pkt_len > 0 {
-							opus_packets++
-							opus_bytes += pkt_len
-						}
-					}
-				}
+				smoke_resample_to_fifo(mut swr, &filt_frame, mut fifo)!
+				smoke_drain_fifo(mut fifo, mut enc, mut out_pkt, mut stats)!
 			}
 		}
 	}
 
 	enc.send_frame(&libavutil.Frame{}) or {}
-	for {
-		got_opus := enc.receive_packet(mut out_pkt) or { false }
-		if !got_opus {
-			break
-		}
-		pkt_len := out_pkt.bytes().len
-		if pkt_len > 0 {
-			opus_packets++
-			opus_bytes += pkt_len
-		}
-	}
+	smoke_drain_opus_packets(mut enc, mut out_pkt, mut stats) or {}
 
-	if opus_packets < 11 {
-		return error('expected at least 11 Opus packets from 0.25s audio, got ${opus_packets}')
+	if stats.opus_packets < 11 {
+		return error('expected at least 11 Opus packets from 0.25s audio, got ${stats.opus_packets}')
 	}
 
 	elapsed := sw.elapsed().milliseconds()
-	println('[ffmpeg:smoke] OK in ${elapsed}ms (${opus_packets} Opus packets, ${opus_bytes} bytes encoded)')
+	println('[ffmpeg:smoke] OK in ${elapsed}ms (${stats.opus_packets} Opus packets, ${stats.opus_bytes} bytes encoded)')
 
 	return SmokeReport{
 		libavutil_version:     u_ver
@@ -295,7 +291,7 @@ pub fn smoke() !SmokeReport {
 		libavcodec_version:    c_ver
 		libavformat_version:   f_ver
 		libavfilter_version:   flt_ver
-		opus_packets_encoded:  opus_packets
+		opus_packets_encoded:  stats.opus_packets
 		elapsed_ms:            elapsed
 	}
 }

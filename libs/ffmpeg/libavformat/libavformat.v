@@ -1,12 +1,14 @@
 module libavformat
 
-import libs.ffmpeg.libavutil
 import libs.ffmpeg.libavcodec
+import libs.ffmpeg.libavutil
 
+// version returns the packed libavformat library version number.
 pub fn version() u32 {
 	return C.avformat_version()
 }
 
+// configuration returns the compile-time build configuration string for libavformat.
 pub fn configuration() string {
 	ptr := C.avformat_configuration()
 	if ptr == unsafe { nil } {
@@ -15,15 +17,18 @@ pub fn configuration() string {
 	return unsafe { cstring_to_vstring(ptr) }
 }
 
+// network_init initializes libavformat global networking support.
 pub fn network_init() ! {
 	res := C.avformat_network_init()
 	libavutil.check_err(res, 'avformat_network_init')!
 }
 
+// network_deinit tears down libavformat global networking support.
 pub fn network_deinit() {
 	C.avformat_network_deinit()
 }
 
+// AudioStreamInfo summarizes metadata for a selected audio stream.
 pub struct AudioStreamInfo {
 pub:
 	stream_index int
@@ -35,80 +40,35 @@ pub:
 	duration_ms  i64
 }
 
-pub struct CustomIO {
-pub mut:
-	ptr &C.AVIOContext = unsafe { nil }
-}
-
-pub fn new_custom_io(
-	buffer_size int,
-	opaque voidptr,
-	read_fn AvioReadPacketFn,
-	write_fn AvioWritePacketFn,
-	seek_fn AvioSeekFn
-) !CustomIO {
-	buf := unsafe { &u8(C.av_malloc(uint(buffer_size))) }
-	if buf == unsafe { nil } {
-		return error('av_malloc for AVIO buffer failed')
-	}
-	write_flag := if write_fn != unsafe { nil } { i32(1) } else { i32(0) }
-	avio := C.avio_alloc_context(buf,
-		i32(buffer_size),
-		write_flag,
-		opaque,
-		read_fn,
-		write_fn,
-		seek_fn)
-	if avio == unsafe { nil } {
-		C.av_free(buf)
-		return error('avio_alloc_context failed')
-	}
-	return CustomIO{
-		ptr: avio
-	}
-}
-
-pub fn (mut io CustomIO) free() {
-	if io.ptr != unsafe { nil } {
-		C.avio_context_free(&io.ptr)
-		io.ptr = unsafe { nil }
-	}
-}
-
+// FormatContext wraps an FFmpeg AVFormatContext demuxer or muxer handle.
 pub struct FormatContext {
 pub mut:
 	ptr       &C.AVFormatContext = unsafe { nil }
 	is_output bool
 }
 
+// open_input opens a media URL or file path and probes its stream metadata.
 pub fn open_input(url string) !FormatContext {
 	mut ctx := &C.AVFormatContext(unsafe { nil })
-	open_res := C.avformat_open_input(&ctx, &char(url.str), unsafe { nil }, unsafe { nil })
-	libavutil.check_err(open_res, 'avformat_open_input')!
-
-	info_res := C.avformat_find_stream_info(ctx, unsafe { nil })
-	libavutil.check_err(info_res, 'avformat_find_stream_info') or {
-		C.avformat_close_input(&ctx)
-		return err
-	}
-
-	return FormatContext{
-		ptr: ctx
-	}
+	return open_and_probe_input(mut ctx, &char(url.str), '')
 }
 
+// open_custom_input opens a demuxer backed by the provided CustomIO context and probes its stream metadata.
 pub fn open_custom_input(io &CustomIO) !FormatContext {
 	mut ctx := C.avformat_alloc_context()
 	if ctx == unsafe { nil } {
 		return error('avformat_alloc_context failed')
 	}
 	C.vff_fmt_set_pb(ctx, io.ptr, 1)
+	return open_and_probe_input(mut ctx, unsafe { nil }, ' (custom io)')
+}
 
-	open_res := C.avformat_open_input(&ctx, unsafe { nil }, unsafe { nil }, unsafe { nil })
-	libavutil.check_err(open_res, 'avformat_open_input (custom io)')!
+fn open_and_probe_input(mut ctx &C.AVFormatContext, url &char, label string) !FormatContext {
+	open_res := C.avformat_open_input(&ctx, url, unsafe { nil }, unsafe { nil })
+	libavutil.check_err(open_res, 'avformat_open_input${label}')!
 
 	info_res := C.avformat_find_stream_info(ctx, unsafe { nil })
-	libavutil.check_err(info_res, 'avformat_find_stream_info (custom io)') or {
+	libavutil.check_err(info_res, 'avformat_find_stream_info${label}') or {
 		C.avformat_close_input(&ctx)
 		return err
 	}
@@ -118,10 +78,12 @@ pub fn open_custom_input(io &CustomIO) !FormatContext {
 	}
 }
 
+// nb_streams returns the number of streams present in the container.
 pub fn (f &FormatContext) nb_streams() int {
 	return int(C.vff_fmt_nb_streams(f.ptr))
 }
 
+// duration_ms returns the container duration in milliseconds, or 0 if unknown.
 pub fn (f &FormatContext) duration_ms() i64 {
 	dur := C.vff_fmt_duration(f.ptr)
 	if dur <= 0 || dur == libavutil.av_nopts_value {
@@ -130,6 +92,7 @@ pub fn (f &FormatContext) duration_ms() i64 {
 	return dur / 1000
 }
 
+// find_best_audio_stream locates the preferred audio stream and returns its metadata.
 pub fn (f &FormatContext) find_best_audio_stream() !AudioStreamInfo {
 	mut dec := &C.AVCodec(unsafe { nil })
 	idx := C.av_find_best_stream(f.ptr, .audio, -1, -1, &dec, 0)
@@ -162,6 +125,7 @@ pub fn (f &FormatContext) find_best_audio_stream() !AudioStreamInfo {
 	}
 }
 
+// stream_codecpar returns the AVCodecParameters pointer for stream_index, if valid.
 pub fn (f &FormatContext) stream_codecpar(stream_index int) ?&C.AVCodecParameters {
 	st := C.vff_fmt_stream(f.ptr, i32(stream_index))
 	if st == unsafe { nil } {
@@ -188,7 +152,7 @@ pub fn (mut f FormatContext) read_packet(mut pkt libavcodec.Packet) !bool {
 	return false
 }
 
-// seek_ms seeks the given audio stream to `position_ms`.
+// seek_ms seeks the given audio stream to position_ms.
 pub fn (mut f FormatContext) seek_ms(stream_index int, position_ms i64) ! {
 	st := C.vff_fmt_stream(f.ptr, i32(stream_index))
 	if st == unsafe { nil } {
@@ -201,6 +165,7 @@ pub fn (mut f FormatContext) seek_ms(stream_index int, position_ms i64) ! {
 	C.avformat_flush(f.ptr)
 }
 
+// close releases the underlying AVFormatContext and sets ptr to nil.
 pub fn (mut f FormatContext) close() {
 	if f.ptr != unsafe { nil } {
 		if f.is_output {

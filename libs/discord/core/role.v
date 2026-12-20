@@ -1,5 +1,6 @@
 module core
 
+// Role represents a Discord guild role and its permissions.
 pub struct Role {
 pub:
 	id            string
@@ -17,6 +18,7 @@ pub:
 	flags         int
 }
 
+// RoleColors represents primary, secondary, and tertiary role colors.
 pub struct RoleColors {
 pub:
 	primary_color   int
@@ -24,6 +26,7 @@ pub:
 	tertiary_color  ?int
 }
 
+// RoleTags contains metadata identifying special bot, integration, or subscriber roles.
 pub struct RoleTags {
 pub:
 	bot_id                  ?string
@@ -34,6 +37,7 @@ pub:
 	guild_connections       ?bool
 }
 
+// RoleEditParams configures updates to an existing guild role.
 pub struct RoleEditParams {
 pub mut:
 	name          ?string
@@ -45,6 +49,7 @@ pub mut:
 	mentionable   ?bool
 }
 
+// RoleCreateParams configures creation of a new guild role.
 pub struct RoleCreateParams {
 pub mut:
 	name          ?string

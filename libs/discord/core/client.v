@@ -7,6 +7,7 @@ import x.json2
 import rand.seed
 import rand.wyrand
 
+// LobbyMemberInput describes a member entry when creating or modifying a Discord lobby.
 pub struct LobbyMemberInput {
 pub mut:
 	id       string
@@ -14,6 +15,7 @@ pub mut:
 	flags    ?int // e.g., 1 << 0 (CAN_LINK_LOBBY)
 }
 
+// CreateLobbyParams configures a new Discord lobby creation request.
 pub struct CreateLobbyParams {
 pub mut:
 	metadata             ?map[string]string
@@ -21,6 +23,7 @@ pub mut:
 	idle_timeout_seconds ?int // 5 to 604800 seconds (7 days)
 }
 
+// ModifyLobbyParams configures updates to an existing Discord lobby.
 pub struct ModifyLobbyParams {
 pub mut:
 	metadata             ?map[string]string
@@ -28,6 +31,7 @@ pub mut:
 	idle_timeout_seconds ?int
 }
 
+// Client is the top-level Discord REST and Gateway client holding sub-clients and event handlers.
 @[heap]
 pub struct Client {
 	api_base_url string = 'https://discord.com/api'
@@ -54,6 +58,7 @@ pub mut:
 	ws              &websocket.Client     = unsafe { nil }
 }
 
+// new_class_bot_client initializes a Client with all REST sub-clients attached.
 pub fn new_class_bot_client() &Client {
 	mut bc := &Client{}
 	bc.application = new_application_client(bc)
@@ -69,24 +74,29 @@ pub fn new_class_bot_client() &Client {
 	return bc
 }
 
+// api_url returns the versioned Discord REST API base URL.
 pub fn (this Client) api_url() string {
 	return '${this.api_base_url}/v${this.api_version}'
 }
 
+// api_base overrides the REST API base URL used for subsequent requests.
 pub fn (mut this Client) api_base(url string) &Client {
 	this.base_url = url.trim_right('/')
 	return this
 }
 
+// intents configures the Gateway intents bitmask used during IDENTIFY.
 pub fn (mut this Client) intents(intents u32) &Client {
 	this.gateway_intents = intents
 	return this
 }
 
+// login configures bot token authentication for REST and Gateway requests.
 pub fn (mut this Client) login(token string) &Client {
 	return this.setup_auth(token, false)
 }
 
+// login_user configures user Bearer token authentication for REST-only requests.
 pub fn (mut this Client) login_user(token string) &Client {
 	return this.setup_auth(token, true)
 }
@@ -97,6 +107,7 @@ fn (mut this Client) setup_auth(token string, is_user bool) &Client {
 	return this
 }
 
+// connect opens the Gateway connection and loops with exponential backoff on reconnectable disconnects.
 pub fn (mut this Client) connect() !&Client {
 	this.gateway = new_gateway(this, this.gateway_intents)
 	this.gateway.listener.events = this.events
@@ -160,6 +171,7 @@ pub fn (mut this Client) connect() !&Client {
 	return this
 }
 
+// connect_once opens a single Gateway connection session without automatic reconnection.
 pub fn (mut this Client) connect_once() ! {
 	this.connect_gateway_once()!
 	spawn this.start_heartbeat_loop()
@@ -231,11 +243,13 @@ fn (mut this Client) start_heartbeat_loop() {
 	this.gateway.listener.emit_debug('Heartbeat loop stopped (state: ${this.gateway.get_state()})')
 }
 
+// fetch_lobby retrieves a Discord lobby by ID.
 pub fn (this &Client) fetch_lobby(lobby_id string) !Lobby {
 	res := this.raw_request(.get, '/lobbies/${lobby_id}', http.FetchConfig{})!
 	return decode_response[Lobby](res)
 }
 
+// create_lobby creates a new Discord lobby.
 pub fn (this &Client) create_lobby(data CreateLobbyParams) !Lobby {
 	res := this.raw_request(.post, '/lobbies', http.FetchConfig{
 		data: json2.encode(data)
@@ -243,6 +257,7 @@ pub fn (this &Client) create_lobby(data CreateLobbyParams) !Lobby {
 	return decode_response[Lobby](res)
 }
 
+// edit_lobby modifies an existing Discord lobby.
 pub fn (this &Client) edit_lobby(lobby_id string, data ModifyLobbyParams) !Lobby {
 	res := this.raw_request(.patch, '/lobbies/${lobby_id}', http.FetchConfig{
 		data: json2.encode(data)
@@ -250,11 +265,13 @@ pub fn (this &Client) edit_lobby(lobby_id string, data ModifyLobbyParams) !Lobby
 	return decode_response[Lobby](res)
 }
 
+// delete_lobby deletes a Discord lobby by ID.
 pub fn (this &Client) delete_lobby(lobby_id string) ! {
 	res := this.raw_request(.delete, '/lobbies/${lobby_id}', http.FetchConfig{})!
 	check_response(res)!
 }
 
+// emit_debug dispatches a debug log message to all registered on_debug handlers.
 pub fn (this &Client) emit_debug(msg string) {
 	if this.events.on_debug.len > 0 {
 		ev := GatewayDebugEvent{
@@ -270,6 +287,7 @@ fn (this &Client) emit_http_debug(msg string) {
 	this.emit_debug('[HTTP]: ${msg}')
 }
 
+// raw_request sends an authenticated HTTP request to a Discord API route and logs timing/status via debug handlers.
 pub fn (mut this Client) raw_request(method http.Method, route string, override_config http.FetchConfig) !http.Response {
 	if this.token.len == 0 {
 		this.emit_http_debug('Request aborted (${method.str().to_upper()} ${route}): BOT_TOKEN_NOT_FOUND')
@@ -320,6 +338,7 @@ pub fn (mut this Client) raw_request(method http.Method, route string, override_
 	return res
 }
 
+// merge_fetch_config merges override fields, headers, and cookies onto base.
 pub fn merge_fetch_config(base http.FetchConfig, override http.FetchConfig) !http.FetchConfig {
 	mut merged_cookies := base.cookies.clone()
 	for k, v in override.cookies {

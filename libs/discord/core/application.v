@@ -4,6 +4,7 @@ import net.http
 import json2
 import sync
 
+// Application represents a Discord application returned by the API.
 pub struct Application {
 pub:
 	bot_public                        bool
@@ -28,17 +29,20 @@ pub:
 	verify_key                        string
 }
 
+// IntegrationTypeConfig holds OAuth2 installation configuration for an integration type.
 pub struct IntegrationTypeConfig {
 pub:
 	oauth2_install_params ?OAuth2InstallParams
 }
 
+// OAuth2InstallParams defines default OAuth2 scopes and permissions for installing an application.
 pub struct OAuth2InstallParams {
 pub:
 	scopes      []string
 	permissions string
 }
 
+// ApplicationUser represents an application owner or team member user summary.
 pub struct ApplicationUser {
 pub:
 	avatar        ?string
@@ -48,6 +52,7 @@ pub:
 	username      string
 }
 
+// Team represents a Discord developer team that owns an application.
 pub struct Team {
 pub:
 	name          string
@@ -57,6 +62,7 @@ pub:
 	members       []TeamMember
 }
 
+// TeamMember represents a member belonging to a Discord developer team.
 pub struct TeamMember {
 pub:
 	membership_state int
@@ -65,6 +71,7 @@ pub:
 	user             User
 }
 
+// ActivityInstance describes an active Embedded App SDK activity instance.
 pub struct ActivityInstance {
 pub:
 	application_id string
@@ -74,6 +81,7 @@ pub:
 	users          []string
 }
 
+// ActivityLocation identifies where an activity instance is running.
 pub struct ActivityLocation {
 pub:
 	id         string
@@ -82,6 +90,7 @@ pub:
 	guild_id   ?string // Optional because guild_id is omitted when kind is "pc" (private/DM channel)
 }
 
+// EditCurrentApplicationParams configures updates to the authenticated application.
 pub struct EditCurrentApplicationParams {
 pub mut:
 	custom_install_url                ?string
@@ -99,12 +108,14 @@ pub mut:
 	event_webhooks_types              ?[]string
 }
 
+// InstallParams specifies default OAuth2 scopes and permissions for an application install link.
 pub struct InstallParams {
 pub mut:
 	scopes      []string
 	permissions string
 }
 
+// ApplicationCommand represents a registered global or guild application command.
 pub struct ApplicationCommand {
 pub:
 	id                         string
@@ -126,6 +137,7 @@ pub:
 	handler                    ?int
 }
 
+// ApplicationCommandOption defines a parameter, subcommand, or subcommand group on a command.
 pub struct ApplicationCommandOption {
 pub:
 	option_type               int @[json: 'type']
@@ -145,6 +157,7 @@ pub mut:
 	options ?[]ApplicationCommandOption
 }
 
+// ApplicationCommandOptionChoice defines a selectable choice for a command option.
 pub struct ApplicationCommandOptionChoice {
 pub:
 	name               string
@@ -152,6 +165,7 @@ pub:
 	value              string // Can be string, int, or double in Discord JSON
 }
 
+// ApplicationRoleConnection represents a user's linked role connection for an application.
 pub struct ApplicationRoleConnection {
 pub:
 	platform_name     ?string
@@ -159,6 +173,7 @@ pub:
 	metadata          map[string]json2.Any
 }
 
+// ApplicationRoleConnectionMetadata defines a linked role metadata record for an application.
 pub struct ApplicationRoleConnectionMetadata {
 pub:
 	id                        string
@@ -178,6 +193,7 @@ pub enum ApplicationRoleConnectionMetadataType {
 	number   = 4
 }
 
+// EditApplicationRoleConnectionMetadata configures a linked role metadata definition update.
 pub struct EditApplicationRoleConnectionMetadata {
 pub mut:
 	type                      int @[json: 'type']
@@ -188,6 +204,7 @@ pub mut:
 	description_localizations ?map[string]string
 }
 
+// ApplicationClient manages the application cache and REST endpoints under /applications.
 @[heap]
 pub struct ApplicationClient {
 pub:
@@ -198,6 +215,7 @@ pub mut:
 	bc    &Client
 }
 
+// get_cached returns the cached Application payload in a thread-safe manner.
 pub fn (mut c ApplicationClient) get_cached() ?Application {
 	c.mutex.rlock()
 	defer {
@@ -206,6 +224,7 @@ pub fn (mut c ApplicationClient) get_cached() ?Application {
 	return c.cache
 }
 
+// set_cached updates the cached Application payload in a thread-safe manner.
 pub fn (mut c ApplicationClient) set_cached(app ?Application) {
 	c.mutex.@lock()
 	defer {
@@ -214,11 +233,13 @@ pub fn (mut c ApplicationClient) set_cached(app ?Application) {
 	c.cache = app
 }
 
+// new_application_client constructs an ApplicationClient attached to bc.
 pub fn new_application_client(bc &Client) &ApplicationClient {
 	mut app := &ApplicationClient{ bc: bc }
 	return app
 }
 
+// fetch retrieves the current application from /applications/@me and updates the cache.
 pub fn (mut this ApplicationClient) fetch() !Application {
 	res := this.bc.raw_request(.get, '${this.endpoint}/@me', http.FetchConfig{}) or {
 		return err
@@ -231,6 +252,7 @@ pub fn (mut this ApplicationClient) fetch() !Application {
 	return json_data
 }
 
+// edit updates the current application via /applications/@me and updates the cache.
 pub fn (mut this ApplicationClient) edit(data EditCurrentApplicationParams) !Application {
 	res := this.bc.raw_request(.patch, '${this.endpoint}/@me', http.FetchConfig{ data: json2.encode(data) }) or {
 		return err
@@ -243,6 +265,7 @@ pub fn (mut this ApplicationClient) edit(data EditCurrentApplicationParams) !App
 	return json_data
 }
 
+// fetch_activity_instance retrieves an active activity instance by ID for the current application.
 pub fn (mut this ApplicationClient) fetch_activity_instance(instance_id string) !ActivityInstance {
 	mut application_data := this.get_cached()
 
@@ -276,7 +299,7 @@ pub fn (this &ApplicationClient) edit_role_connection_metadata(application_id st
 	return decode_response_list[ApplicationRoleConnectionMetadata](res)
 }
 
-// fetch_application_role_connection is the endpoint alias on the application
+// fetch_user_role_connection is the endpoint alias on the application
 // resource for application-centric SDK usage.
 pub fn (this &ApplicationClient) fetch_user_role_connection() !ApplicationRoleConnection {
 	mut user_me := this.bc.users.me
@@ -284,27 +307,33 @@ pub fn (this &ApplicationClient) fetch_user_role_connection() !ApplicationRoleCo
 	return user_me.fetch_application_role_connection(application.id)
 }
 
+// ApplicationClientIdentityProfile exposes current-user identity and role connection helpers.
 pub struct ApplicationClientIdentityProfile {
 pub mut:
 	users &UserClient
 }
 
+// new_application_client_identity_profile constructs an identity profile helper backed by users.
 pub fn new_application_client_identity_profile(users &UserClient) &ApplicationClientIdentityProfile {
 	return &ApplicationClientIdentityProfile{ users: users }
 }
 
+// fetch retrieves the authenticated user's identity profile.
 pub fn (this &ApplicationClientIdentityProfile) fetch() !User {
 	return this.users.me.fetch_identity_profile()
 }
 
+// fetch_connections lists external account connections for the authenticated user.
 pub fn (this &ApplicationClientIdentityProfile) fetch_connections() ![]Connection {
 	return this.users.me.fetch_connections()
 }
 
+// fetch_role_connection retrieves the authenticated user's role connection for application_id.
 pub fn (this &ApplicationClientIdentityProfile) fetch_role_connection(application_id string) !ApplicationRoleConnection {
 	return this.users.me.fetch_application_role_connection(application_id)
 }
 
+// set_role_connection updates the authenticated user's role connection for application_id.
 pub fn (this &ApplicationClientIdentityProfile) set_role_connection(application_id string, connection ApplicationRoleConnection) !ApplicationRoleConnection {
 	return this.users.me.set_application_role_connection(application_id, connection)
 }

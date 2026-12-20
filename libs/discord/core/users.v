@@ -5,6 +5,7 @@ import json2
 import libs.lru_cache
 import sync
 
+// User represents a Discord user account.
 pub struct User {
 pub:
 	id                     string
@@ -28,17 +29,20 @@ pub:
 	primary_guild          ?UserPrimaryGuild
 }
 
+// AvatarDecorationData describes a user's avatar decoration asset and SKU.
 pub struct AvatarDecorationData {
 pub:
 	asset  string
 	sku_id string
 }
 
+// Collectibles holds profile collectible items equipped by a user.
 pub struct Collectibles {
 pub:
 	nameplate ?Nameplate
 }
 
+// Nameplate describes a user's equipped profile nameplate collectible.
 pub struct Nameplate {
 pub:
 	sku_id  string
@@ -47,6 +51,7 @@ pub:
 	palette string
 }
 
+// UserPrimaryGuild describes the guild tag and badge displayed on a user's profile.
 pub struct UserPrimaryGuild {
 pub:
 	identity_guild_id ?string
@@ -55,6 +60,7 @@ pub:
 	badge             ?string
 }
 
+// Connection represents an external account linked to a Discord user.
 pub struct Connection {
 pub:
 	id            string
@@ -69,6 +75,7 @@ pub:
 	visibility    int
 }
 
+// EditUserMeParams configures updates to the authenticated user's profile.
 pub struct EditUserMeParams {
 pub mut:
 	username ?string
@@ -76,6 +83,7 @@ pub mut:
 	banner   ?ImageData
 }
 
+// UserClient manages the user cache and REST operations under /users.
 @[heap]
 pub struct UserClient {
 pub:
@@ -87,6 +95,7 @@ pub mut:
 	bc               &Client
 }
 
+// upsert stores user in the cache and refreshes me if the IDs match.
 pub fn (mut u UserClient) upsert(user User) {
 	u.cache.set(user.id, user)
 	if me := u.me.get_cached() {
@@ -96,6 +105,7 @@ pub fn (mut u UserClient) upsert(user User) {
 	}
 }
 
+// new_user_client constructs a UserClient attached to bc.
 pub fn new_user_client(bc &Client) &UserClient {
 	mut users := &UserClient{
 		bc: bc
@@ -106,10 +116,12 @@ pub fn new_user_client(bc &Client) &UserClient {
 	return users
 }
 
+// get returns a cached user by ID, if present.
 pub fn (mut this UserClient) get(user_id string) ?User {
 	return this.cache.get(user_id)
 }
 
+// fetch returns a cached user if available, otherwise fetches it from Discord.
 pub fn (mut this UserClient) fetch(user_id string) !User {
 	if cached := this.cache.get(user_id) {
 		return cached
@@ -117,6 +129,7 @@ pub fn (mut this UserClient) fetch(user_id string) !User {
 	return this.fetch_force(user_id)
 }
 
+// fetch_force fetches a user from Discord and updates the cache.
 pub fn (mut this UserClient) fetch_force(user_id string) !User {
 	res := this.bc.raw_request(.get, '${this.endpoint}/${user_id}', http.FetchConfig{})!
 	user := decode_response[User](res)!
@@ -124,6 +137,7 @@ pub fn (mut this UserClient) fetch_force(user_id string) !User {
 	return user
 }
 
+// create_dm opens a 1-on-1 DM channel with recipient_id, returning a cached one if present.
 pub fn (mut this UserClient) create_dm(recipient_id string) !Channel {
 	// Return an existing cached 1-on-1 DM channel if already open
 	this.bc.channels.cache.mutex.rlock()
@@ -157,6 +171,7 @@ pub fn (mut this UserClient) create_dm(recipient_id string) !Channel {
 	return ch
 }
 
+// leave_guild leaves guild_id and evicts related guild, channel, and member cache entries.
 pub fn (mut this UserClient) leave_guild(guild_id string) ! {
 	res := this.bc.raw_request(.delete, '${this.endpoint}/@me/guilds/${guild_id}', http.FetchConfig{})!
 	check_response(res)!
@@ -165,6 +180,7 @@ pub fn (mut this UserClient) leave_guild(guild_id string) ! {
 	this.bc.guilds.delete_members_by_guild(guild_id)
 }
 
+// UserClientCurrent caches and manages REST operations for the authenticated user (/users/@me).
 pub struct UserClientCurrent {
 pub mut:
 	cache ?User
@@ -173,6 +189,7 @@ pub mut:
 	mutex sync.RwMutex
 }
 
+// get_cached returns the cached authenticated user in a thread-safe manner.
 pub fn (mut c UserClientCurrent) get_cached() ?User {
 	c.mutex.rlock()
 	defer {
@@ -181,6 +198,7 @@ pub fn (mut c UserClientCurrent) get_cached() ?User {
 	return c.cache
 }
 
+// set_cached updates the cached authenticated user in a thread-safe manner.
 pub fn (mut c UserClientCurrent) set_cached(user ?User) {
 	c.mutex.@lock()
 	defer {
@@ -189,6 +207,7 @@ pub fn (mut c UserClientCurrent) set_cached(user ?User) {
 	c.cache = user
 }
 
+// fetch returns the cached authenticated user if available, otherwise fetches /users/@me.
 pub fn (mut this UserClientCurrent) fetch() !User {
 	if cached := this.get_cached() {
 		return cached
@@ -196,6 +215,7 @@ pub fn (mut this UserClientCurrent) fetch() !User {
 	return this.fetch_force()
 }
 
+// fetch_force fetches /users/@me from Discord and updates the cache.
 pub fn (mut this UserClientCurrent) fetch_force() !User {
 	res := this.users.bc.raw_request(.get, '${this.users.endpoint}/@me', http.FetchConfig{})!
 	user := decode_response[User](res)!
@@ -204,6 +224,7 @@ pub fn (mut this UserClientCurrent) fetch_force() !User {
 	return user
 }
 
+// fetch_connections lists the authenticated user's linked connections using a user OAuth2 token.
 pub fn (mut this UserClientCurrent) fetch_connections() ![]Connection {
 	if !this.users.bc.user_token {
 		return error('USER_OAUTH_TOKEN_REQUIRED')
@@ -214,6 +235,7 @@ pub fn (mut this UserClientCurrent) fetch_connections() ![]Connection {
 	return decode_response_list[Connection](res)
 }
 
+// edit updates the authenticated user's profile using a user OAuth2 token.
 pub fn (mut this UserClientCurrent) edit(data EditUserMeParams) !User {
 	if !this.users.bc.user_token {
 		return error('USER_OAUTH_TOKEN_REQUIRED')

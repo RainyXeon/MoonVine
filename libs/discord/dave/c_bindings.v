@@ -41,12 +41,13 @@ pub struct C.DAVECommitResult {}
 
 pub struct C.DAVEWelcomeResult {}
 
-// Enums (match dave.h values)
+// MediaType identifies the media stream kind and matches libdave's DAVEMediaType enum.
 pub enum MediaType as u8 {
 	audio = 0
 	video = 1
 }
 
+// Codec identifies the media codec for SSRC assignment and matches libdave's DAVECodec enum.
 pub enum Codec as u8 {
 	unknown = 0
 	opus    = 1
@@ -57,6 +58,7 @@ pub enum Codec as u8 {
 	av1     = 6
 }
 
+// DecryptorResultCode represents the outcome of a libdave decryption call.
 pub enum DecryptorResultCode as u8 {
 	success             = 0
 	decryption_failure  = 1
@@ -65,6 +67,7 @@ pub enum DecryptorResultCode as u8 {
 	missing_cryptor     = 4
 }
 
+// LoggingSeverity classifies log messages emitted by libdave's log sink callback.
 pub enum LoggingSeverity as i32 {
 	verbose = 0
 	info    = 1
@@ -73,10 +76,16 @@ pub enum LoggingSeverity as i32 {
 	none    = 4
 }
 
-// Callback signatures
+// DAVEMLSFailureCallback receives MLS failure notifications from libdave.
 pub type DAVEMLSFailureCallback = fn (source &char, reason &char, user_data voidptr)
+
+// DAVEEncryptorProtocolVersionChangedCallback is invoked when the encryptor protocol version changes.
 pub type DAVEEncryptorProtocolVersionChangedCallback = fn (user_data voidptr)
+
+// DAVEDecryptorTransitionCallback is invoked when the decryptor completes a key ratchet transition.
 pub type DAVEDecryptorTransitionCallback = fn (user_data voidptr)
+
+// DAVELogSinkCallback receives log events emitted by libdave.
 pub type DAVELogSinkCallback = fn (severity LoggingSeverity, file &char, line i32, message &char)
 
 // --- Logs ---

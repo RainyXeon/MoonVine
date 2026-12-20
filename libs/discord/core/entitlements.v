@@ -4,6 +4,7 @@ import net.http
 import json2
 import net.urllib
 
+// SKU represents a purchasable Discord store SKU belonging to an application.
 pub struct SKU {
 pub:
 	id             string
@@ -17,6 +18,7 @@ pub:
 	premium        ?bool
 }
 
+// Entitlement represents a user's or guild's access grant to an application SKU.
 pub struct Entitlement {
 pub:
 	id             string
@@ -31,6 +33,7 @@ pub:
 	consumed       ?bool
 }
 
+// EntitlementQueryParams specifies filters for listing an application's entitlements.
 pub struct EntitlementQueryParams {
 pub mut:
 	user_id            ?string
@@ -42,11 +45,13 @@ pub mut:
 	guild_subscription ?bool
 }
 
+// EntitlementConsumeResponse identifies a consumed one-time purchase entitlement.
 pub struct EntitlementConsumeResponse {
 pub:
 	id string
 }
 
+// CreateTestEntitlementParams configures creation of a test entitlement for development.
 pub struct CreateTestEntitlementParams {
 pub:
 	sku_id     string
@@ -54,6 +59,7 @@ pub:
 	owner_type int
 }
 
+// EntitlementClient provides REST methods for SKUs, entitlements, and subscriptions.
 @[heap]
 pub struct EntitlementClient {
 pub:
@@ -62,15 +68,18 @@ pub mut:
 	bc &Client
 }
 
+// new_entitlement_client constructs an EntitlementClient attached to bc.
 pub fn new_entitlement_client(bc &Client) &EntitlementClient {
 	return &EntitlementClient{ bc: bc }
 }
 
+// fetch lists entitlements for application_id matching params.
 pub fn (this &EntitlementClient) fetch(application_id string, params EntitlementQueryParams) ![]Entitlement {
 	res := this.bc.raw_request(.get, '${this.endpoint}/${application_id}/entitlements${params.query()}', http.FetchConfig{})!
 	return decode_response_list[Entitlement](res)
 }
 
+// query encodes entitlement query filters into a URL query string.
 pub fn (params EntitlementQueryParams) query() string {
 	mut pairs := []string{}
 	if value := params.user_id { pairs << 'user_id=${urllib.query_escape(value)}' }
@@ -98,16 +107,19 @@ pub fn (this &EntitlementClient) fetch_subscriptions(application_id string, sku_
 	return decode_response_list[Subscription](res)
 }
 
+// consume marks a one-time purchase entitlement as consumed.
 pub fn (this &EntitlementClient) consume(application_id string, entitlement_id string) ! {
 	res := this.bc.raw_request(.post, '${this.endpoint}/${application_id}/entitlements/${entitlement_id}/consume', http.FetchConfig{})!
 	check_response(res)!
 }
 
+// delete_test_entitlement deletes a test entitlement from application_id.
 pub fn (this &EntitlementClient) delete_test_entitlement(application_id string, entitlement_id string) ! {
 	res := this.bc.raw_request(.delete, '${this.endpoint}/${application_id}/entitlements/${entitlement_id}', http.FetchConfig{})!
 	check_response(res)!
 }
 
+// create_test_entitlement creates a test entitlement for application_id.
 pub fn (this &EntitlementClient) create_test_entitlement(application_id string, params CreateTestEntitlementParams) !Entitlement {
 	res := this.bc.raw_request(.post, '${this.endpoint}/${application_id}/entitlements', http.FetchConfig{
 		data: json2.encode(params)

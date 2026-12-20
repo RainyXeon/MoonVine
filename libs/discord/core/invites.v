@@ -3,6 +3,7 @@ module core
 import net.http
 import json2
 
+// Invite represents a Discord invite code and its target metadata.
 pub struct Invite {
 pub:
 	code                       string
@@ -25,6 +26,7 @@ pub:
 	is_friend                  ?bool
 }
 
+// PartialInviteGuild summarizes the guild referenced by an invite response.
 pub struct PartialInviteGuild {
 pub:
 	id                         string
@@ -40,6 +42,7 @@ pub:
 	premium_subscription_count ?int
 }
 
+// CreateInviteParams configures creation of a channel invite.
 pub struct CreateInviteParams {
 pub mut:
 	max_age                  ?int
@@ -52,6 +55,7 @@ pub mut:
 	target_embedded_activity ?string
 }
 
+// InviteClient provides REST methods for invites and guild template creation.
 @[heap]
 pub struct InviteClient {
 pub:
@@ -60,15 +64,18 @@ pub mut:
 	bc &Client
 }
 
+// new_invite_client constructs an InviteClient attached to bc.
 pub fn new_invite_client(bc &Client) &InviteClient {
 	return &InviteClient{ bc: bc }
 }
 
+// fetch retrieves an invite by code.
 pub fn (this &InviteClient) fetch(code string) !Invite {
 	res := this.bc.raw_request(.get, '${this.endpoint}/${code}', http.FetchConfig{})!
 	return decode_response[Invite](res)
 }
 
+// delete revokes and deletes an invite by code.
 pub fn (this &InviteClient) delete(code string) !Invite {
 	res := this.bc.raw_request(.delete, '${this.endpoint}/${code}', http.FetchConfig{})!
 	return decode_response[Invite](res)
@@ -80,6 +87,7 @@ pub fn (this &InviteClient) fetch_template(code string) !GuildTemplate {
 	return decode_response[GuildTemplate](res)
 }
 
+// create_from_template creates a new guild from an existing guild template code.
 pub fn (this &InviteClient) create_from_template(template_code string, name string, icon ?string) !Guild {
 	mut data := {
 		'name': name

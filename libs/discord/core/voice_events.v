@@ -1,5 +1,6 @@
 module core
 
+// VoiceStateEvent represents a VOICE_STATE_UPDATE gateway dispatch payload.
 pub struct VoiceStateEvent {
 pub:
 	guild_id                   ?string
@@ -17,6 +18,7 @@ pub:
 	request_to_speak_timestamp ?string
 }
 
+// VoiceServerEvent represents a VOICE_SERVER_UPDATE gateway dispatch payload.
 pub struct VoiceServerEvent {
 pub:
 	token    string
@@ -24,6 +26,7 @@ pub:
 	endpoint ?string
 }
 
+// VoiceChannelEffectSendEvent represents a voice channel soundboard or emoji effect event.
 pub struct VoiceChannelEffectSendEvent {
 pub:
 	guild_id     ?string
@@ -34,6 +37,7 @@ pub:
 	sound_volume ?f64
 }
 
+// SoundboardSoundsUpdateEvent represents updated soundboard sounds for a guild.
 pub struct SoundboardSoundsUpdateEvent {
 pub:
 	guild_id          string

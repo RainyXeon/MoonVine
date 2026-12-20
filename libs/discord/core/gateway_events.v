@@ -1,6 +1,6 @@
 module core
 
-// Typed event handlers (add more event fields here anytime as needed)
+// GatewayEvents holds typed callback slices for Discord Gateway events.
 pub struct GatewayEvents {
 pub mut:
 	on_disconnect                             []fn (GatewayDisconnectEvent)
@@ -88,11 +88,13 @@ pub mut:
 	on_raw_dispatch                           []GatewayDispatchHandler
 }
 
+// HelloEvent represents the Gateway Hello (opcode 10) heartbeat interval payload.
 pub struct HelloEvent {
 pub:
 	heartbeat_interval int
 }
 
+// ReadyEvent represents the READY gateway dispatch payload received after identifying.
 pub struct ReadyEvent {
 pub:
 	v                  int
@@ -103,17 +105,20 @@ pub:
 	application        Application
 }
 
+// UnavailableGuild represents a placeholder guild entry sent in READY or outage events.
 pub struct UnavailableGuild {
 pub:
 	id          string
 	unavailable ?bool
 }
 
+// ResumedEvent represents the RESUMED gateway dispatch payload.
 pub struct ResumedEvent {
 pub:
 	trace []string @[json: '_trace']
 }
 
+// ClientStatus reports a user's online status per client platform.
 pub struct ClientStatus {
 pub:
 	desktop ?string
@@ -121,12 +126,14 @@ pub:
 	web     ?string
 }
 
+// WebhooksUpdateEvent represents a WEBHOOKS_UPDATE gateway dispatch payload.
 pub struct WebhooksUpdateEvent {
 pub:
 	guild_id   string
 	channel_id string
 }
 
+// RateLimitedEvent represents a gateway RATE_LIMITED dispatch payload.
 pub struct RateLimitedEvent {
 pub:
 	opcode      int
@@ -134,12 +141,14 @@ pub:
 	meta        RateLimitMeta
 }
 
+// RateLimitMeta carries optional context for a rate-limited gateway opcode.
 pub struct RateLimitMeta {
 pub:
 	guild_id ?string
 	nonce    ?string
 }
 
+// GatewayDisconnectEvent describes a closed gateway WebSocket session.
 pub struct GatewayDisconnectEvent {
 pub:
 	code      int
@@ -147,6 +156,7 @@ pub:
 	resumable bool
 }
 
+// GatewayReconnectEvent describes a gateway reconnection or resume attempt.
 pub struct GatewayReconnectEvent {
 pub:
 	attempt    int
@@ -154,6 +164,7 @@ pub:
 	session_id string
 }
 
+// GatewayDebugEvent wraps a diagnostic message emitted by the gateway client.
 pub struct GatewayDebugEvent {
 pub:
 	message string

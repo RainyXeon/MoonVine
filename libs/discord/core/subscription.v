@@ -2,6 +2,7 @@ module core
 
 import net.urllib
 
+// Subscription represents a recurring Discord application subscription.
 pub struct Subscription {
 pub:
 	id                   string
@@ -15,6 +16,7 @@ pub:
 	country              ?string
 }
 
+// SubscriptionQueryParams specifies pagination filters for listing subscriptions.
 pub struct SubscriptionQueryParams {
 pub mut:
 	before ?string
@@ -22,6 +24,7 @@ pub mut:
 	limit  ?int
 }
 
+// query encodes subscription pagination filters into a URL query string.
 pub fn (params SubscriptionQueryParams) query() string {
 	mut pairs := []string{}
 	if value := params.before { pairs << 'before=${urllib.query_escape(value)}' }

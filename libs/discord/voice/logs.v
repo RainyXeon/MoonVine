@@ -1,9 +1,9 @@
 module voice
 
-import os
-import time
 import strings
+import time
 
+// VoiceLogLevel classifies the severity of a VoiceLogEvent.
 pub enum VoiceLogLevel {
 	dbg
 	info
@@ -11,6 +11,7 @@ pub enum VoiceLogLevel {
 	err
 }
 
+// VoiceLogEvent represents a structured log entry emitted by a VoiceConnection.
 pub struct VoiceLogEvent {
 pub:
 	level      VoiceLogLevel
@@ -21,6 +22,7 @@ pub:
 	ts_ms      i64
 }
 
+// VoiceLogHandler receives structured log events from a VoiceConnection.
 pub type VoiceLogHandler = fn (VoiceLogEvent)
 
 fn sanitize_log_msg(msg string) string {

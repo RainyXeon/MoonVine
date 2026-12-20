@@ -1,5 +1,6 @@
 module core
 
+// MessageDeleteEvent represents a MESSAGE_DELETE gateway dispatch payload.
 pub struct MessageDeleteEvent {
 pub:
 	id         string
@@ -7,6 +8,7 @@ pub:
 	guild_id   ?string
 }
 
+// MessageDeleteBulkEvent represents a MESSAGE_DELETE_BULK gateway dispatch payload.
 pub struct MessageDeleteBulkEvent {
 pub:
 	ids        []string
@@ -14,6 +16,7 @@ pub:
 	guild_id   ?string
 }
 
+// MessageReactionEvent represents a MESSAGE_REACTION_ADD gateway dispatch payload.
 pub struct MessageReactionEvent {
 pub:
 	user_id           ?string
@@ -28,6 +31,7 @@ pub:
 	reaction_type     ?int @[json: 'type']
 }
 
+// MessageReactionRemoveAllEvent represents a MESSAGE_REACTION_REMOVE_ALL gateway dispatch payload.
 pub struct MessageReactionRemoveAllEvent {
 pub:
 	channel_id string
@@ -35,6 +39,7 @@ pub:
 	guild_id   ?string
 }
 
+// MessageReactionRemoveEmojiEvent represents a MESSAGE_REACTION_REMOVE_EMOJI gateway dispatch payload.
 pub struct MessageReactionRemoveEmojiEvent {
 pub:
 	channel_id string
@@ -43,6 +48,7 @@ pub:
 	emoji      Emoji
 }
 
+// MessagePollVoteEvent represents a MESSAGE_POLL_VOTE_ADD gateway dispatch payload.
 pub struct MessagePollVoteEvent {
 pub:
 	user_id    string
@@ -52,6 +58,7 @@ pub:
 	answer_id  int
 }
 
+// MessageReactionRemoveEvent represents a MESSAGE_REACTION_REMOVE gateway dispatch payload.
 pub struct MessageReactionRemoveEvent {
 pub:
 	user_id    ?string
@@ -62,6 +69,7 @@ pub:
 	member     ?GuildMember
 }
 
+// MessagePollVoteRemoveEvent represents a MESSAGE_POLL_VOTE_REMOVE gateway dispatch payload.
 pub struct MessagePollVoteRemoveEvent {
 pub:
 	user_id    string

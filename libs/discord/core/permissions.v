@@ -2,6 +2,7 @@ module core
 
 import strconv
 
+// PermissionFlagsBits enumerates Discord bitwise permission flags.
 pub enum PermissionFlagsBits as u64 {
 	create_instant_invite               = u64(1) << 0
 	kick_members                        = u64(1) << 1

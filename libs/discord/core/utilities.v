@@ -1,18 +1,22 @@
 module core
 
-import os
 import encoding.base64
 import json2
 import net.http
+import net.urllib
+import os
 
+// ImageData is a base64-encoded data URI accepted by Discord image fields.
 pub type ImageData = string
 
+// ImageFormat identifies the image encoding used when constructing ImageData from raw bytes.
 pub enum ImageFormat {
 	png
 	jpeg
 	gif
 }
 
+// from_file reads an image file from path and encodes it as a Discord data URI.
 pub fn ImageData.from_file(path string) !ImageData {
 	bytes := os.read_bytes(path)!
 	ext := os.file_ext(path).to_lower()
@@ -26,6 +30,7 @@ pub fn ImageData.from_file(path string) !ImageData {
 	return ImageData('data:${mime};base64,${encoded}')
 }
 
+// from_bytes encodes raw image bytes with the specified format into a Discord data URI.
 pub fn ImageData.from_bytes(bytes []u8, format ImageFormat) ImageData {
 	mime := match format {
 		.png { 'image/png' }
@@ -64,6 +69,7 @@ pub fn decode_response_list[T](res http.Response) ![]T {
 	}
 }
 
+// AvatarOptions configures the generated URL format and size for display_avatar_url.
 @[params]
 pub struct AvatarOptions {
 pub:
@@ -72,6 +78,7 @@ pub:
 	dynamic bool = true
 }
 
+// display_avatar_url builds a Discord CDN URL for a user's avatar or default embed avatar.
 pub fn display_avatar_url(user_id string, avatar_hash string, opts AvatarOptions) string {
 	base_url := 'https://cdn.discordapp.com'
 
@@ -87,4 +94,16 @@ pub fn display_avatar_url(user_id string, avatar_hash string, opts AvatarOptions
 	}
 
 	return '${base_url}/avatars/${user_id}/${avatar_hash}.${ext}?size=${opts.size}'
+}
+
+fn audit_reason_header(reason ?string) !http.Header {
+	mut header := http.new_header()
+	if value := reason {
+		header.add_custom('X-Audit-Log-Reason', urllib.query_escape(value))!
+	}
+	return header
+}
+
+fn build_query(pairs []string) string {
+	return if pairs.len > 0 { '?${pairs.join('&')}' } else { '' }
 }
