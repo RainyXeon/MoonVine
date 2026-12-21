@@ -168,7 +168,7 @@ fn (mut conn VoiceConnection) start_heartbeat(mut ws websocket.Client) {
 			hb := json_heartbeat(time.now().unix_milli(), conn.last_seq)
 			ws.write_string(hb) or {
 				conn.ws_closed = true
-				conn.log_at(.warn, 'heartbeat write failed: ${err}')
+				conn.handle_unexpected_close('heartbeat write failed: ${err}')
 				break
 			}
 		}

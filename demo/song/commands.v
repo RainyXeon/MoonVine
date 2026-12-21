@@ -105,7 +105,7 @@ fn handle_eq_command(mut app Bot, mut client discord.Client, msg discord.Message
 			existing.clear_eq()
 			client.channels.send_message(msg.channel_id, content: 'EQ cleared.') or {}
 		} else {
-			existing.set_eq(expr)
+			existing.set_eq(expr, true)
 			client.channels.send_message(msg.channel_id, content: 'EQ queued: `${expr}`.') or {}
 		}
 	} else {

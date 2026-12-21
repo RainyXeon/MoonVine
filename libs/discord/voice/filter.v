@@ -45,10 +45,17 @@ pub fn (mut s AudioFilterState) set_volume(expr string) {
 }
 
 // set_eq queues an FFmpeg equalizer filter expression to append after volume.
-pub fn (mut s AudioFilterState) set_eq(expr string) {
+// When replace is false (default), it merges expr into the existing eq_expr.
+// When replace is true, it explicitly replaces eq_expr with expr.
+pub fn (mut s AudioFilterState) set_eq(expr string, replace bool) {
+	trimmed := expr.trim_space()
 	s.mtx.@lock()
 	defer { s.mtx.unlock() }
-	s.eq_expr = expr
+	if replace || s.eq_expr.trim_space() == '' {
+		s.eq_expr = trimmed
+	} else if trimmed != '' {
+		s.eq_expr = merge_filter_exprs(s.eq_expr, trimmed)
+	}
 	s.eq_dirty = true
 }
 
@@ -85,13 +92,101 @@ pub fn (mut s AudioFilterState) take_pending() (bool, string, bool, string) {
 
 // build_voice_filter_descr combines volume and optional EQ expressions into an FFmpeg filtergraph string.
 pub fn build_voice_filter_descr(vol_expr string, eq_expr string) string {
-	vol := if vol_expr.trim_space() == '' { '1.0' } else { vol_expr.trim_space() }
+	vol := vol_expr.trim_space()
 	eq := eq_expr.trim_space()
-	mut parts := ['volume=${vol}']
+	mut parts := []string{}
+	if vol != '' && vol != '1.0' {
+		parts << 'volume=${vol}'
+	}
 	if eq != '' {
 		parts << eq
 	}
+	if parts.len == 0 {
+		return 'anull'
+	}
 	return parts.join(',')
+}
+
+// split_filter_chain splits an FFmpeg filtergraph string on top-level commas.
+pub fn split_filter_chain(chain string) []string {
+	mut parts := []string{}
+	mut start := 0
+	mut depth := 0
+	mut in_quotes := false
+	mut quote_ch := u8(0)
+
+	for i := 0; i < chain.len; i++ {
+		ch := chain[i]
+		if in_quotes {
+			if ch == quote_ch && (i == 0 || chain[i - 1] != `\\`) {
+				in_quotes = false
+			}
+			continue
+		}
+		if ch == `'` || ch == `"` {
+			in_quotes = true
+			quote_ch = ch
+			continue
+		}
+		if ch == `(` {
+			depth++
+		} else if ch == `)` && depth > 0 {
+			depth--
+		} else if ch == `,` && depth == 0 {
+			seg := chain[start..i].trim_space()
+			if seg != '' {
+				parts << seg
+			}
+			start = i + 1
+		}
+	}
+	tail := chain[start..].trim_space()
+	if tail != '' {
+		parts << tail
+	}
+	return parts
+}
+
+fn filter_stage_name(expr string) string {
+	trimmed := expr.trim_space()
+	if trimmed == '' {
+		return ''
+	}
+	eq_idx := trimmed.index('=') or { return trimmed }
+	colon_idx := trimmed.index(':') or { -1 }
+	if colon_idx >= 0 && colon_idx < eq_idx {
+		return trimmed[..colon_idx].trim_space()
+	}
+	return trimmed[..eq_idx].trim_space()
+}
+
+// merge_filter_exprs merges target stages into base, replacing matching stage names in-place.
+pub fn merge_filter_exprs(base string, target string) string {
+	tgt := target.trim_space()
+	if tgt == '' {
+		return base.trim_space()
+	}
+	mut stages := split_filter_chain(base)
+	tgt_stages := split_filter_chain(tgt)
+
+	for t_stage in tgt_stages {
+		t_name := filter_stage_name(t_stage)
+		if t_name == '' {
+			continue
+		}
+		mut replaced := false
+		for i, s in stages {
+			if filter_stage_name(s) == t_name {
+				stages[i] = t_stage
+				replaced = true
+				break
+			}
+		}
+		if !replaced {
+			stages << t_stage
+		}
+	}
+	return stages.join(',')
 }
 
 fn (mut conn VoiceConnection) ensure_filter_ctrl() &AudioFilterState {
@@ -107,10 +202,10 @@ pub fn (mut conn VoiceConnection) set_volume(expr string) {
 	ctrl.set_volume(expr)
 }
 
-// set_eq queues a live EQ filter expression on the connection.
-pub fn (mut conn VoiceConnection) set_eq(expr string) {
+// set_eq queues a live EQ filter expression on the connection (merged by default, or replaced when replace=true).
+pub fn (mut conn VoiceConnection) set_eq(expr string, replace bool) {
 	mut ctrl := conn.ensure_filter_ctrl()
-	ctrl.set_eq(expr)
+	ctrl.set_eq(expr, replace)
 }
 
 // clear_eq clears the active or queued EQ filter while preserving volume.

@@ -5,13 +5,16 @@ import libs.discord.dave
 import net
 import net.websocket
 import time
+import sync
 
 // VoiceEventKind identifies lifecycle and playback events emitted by a VoiceConnection.
 pub enum VoiceEventKind {
 	ready
-	disconnected
+	stream_started
 	stream_eof
 	stream_error
+	disconnected
+	closed
 }
 
 // VoiceEvent describes a lifecycle or stream event emitted by a VoiceConnection.
@@ -45,6 +48,7 @@ pub mut:
 	connected      bool
 	on_event       ?VoiceEventHandler
 mut:
+	close_mtx            sync.Mutex
 	closed               bool
 	filter_ctrl          &AudioFilterState = unsafe { nil }
 	ws                   &websocket.Client = unsafe { nil }
@@ -106,6 +110,26 @@ fn (conn &VoiceConnection) emit(kind VoiceEventKind, err_msg string) {
 	}
 }
 
+fn (mut conn VoiceConnection) is_closed_safe() bool {
+	conn.close_mtx.@lock()
+	defer { conn.close_mtx.unlock() }
+	return conn.closed
+}
+
+// handle_unexpected_close idempotently tears down a live connection and emits disconnected.
+pub fn (mut conn VoiceConnection) handle_unexpected_close(reason string) {
+	conn.close_mtx.@lock()
+	if conn.closed {
+		conn.close_mtx.unlock()
+		return
+	}
+	conn.close_mtx.unlock()
+
+	conn.log_at(.warn, 'unexpected voice close: ${reason}')
+	conn.close()
+	conn.emit(.disconnected, reason)
+}
+
 // connect opens the voice WebSocket, starts listening for gateway events, and blocks until ready or closed.
 pub fn (mut conn VoiceConnection) connect() ! {
 	if isnil(conn.ws) {
@@ -113,25 +137,39 @@ pub fn (mut conn VoiceConnection) connect() ! {
 	}
 	cfg := conn.cfg
 	mut ws := conn.ws
+	mut is_ready := false
 
 	mut closed_signal := chan string{cap: 1}
-	notify_closed := fn [mut closed_signal] (reason string) {
-		select {
-			closed_signal <- reason {
-			}
-			else {
-			}
+	on_ws_lost := fn [mut conn, mut closed_signal, mut is_ready] (msg string, code int) {
+		conn.ws_closed = true
+		if conn.is_closed_safe() {
+			return
 		}
+		if !is_ready {
+			select {
+				closed_signal <- msg {
+				}
+				else {
+				}
+			}
+			return
+		}
+		if code == 1000 && conn.stopped {
+			conn.close()
+			conn.emit(.closed, msg)
+			return
+		}
+		conn.handle_unexpected_close(msg)
 	}
 
-	ws.on_close(fn [mut conn, notify_closed] (mut client websocket.Client, code int, reason string) ! {
+	ws.on_close(fn [mut conn, on_ws_lost] (mut client websocket.Client, code int, reason string) ! {
 		conn.ws_closed = true
 		state := rlock client.client_state {
 			client.client_state
 		}
 		msg := 'ws closed code=${code} reason="${reason}" state=${state} last_seq=${conn.last_seq}'
 		conn.log_at(.warn, msg)
-		notify_closed(msg)
+		on_ws_lost(msg, code)
 	})
 
 	ws.on_error(fn [mut conn] (mut client websocket.Client, err string) ! {
@@ -152,7 +190,7 @@ pub fn (mut conn VoiceConnection) connect() ! {
 	conn.log_at(.info, 'connecting to ${conn.ws_url}')
 	ws.connect()!
 
-	spawn fn [mut ws, mut conn, notify_closed] () {
+	spawn fn [mut ws, mut conn, on_ws_lost] () {
 		ws.listen() or {
 			conn.ws_closed = true
 			state := rlock ws.client_state {
@@ -160,12 +198,13 @@ pub fn (mut conn VoiceConnection) connect() ! {
 			}
 			msg := 'ws.listen() failed: "${err}" state=${state} last_seq=${conn.last_seq}'
 			conn.log_at(.err, msg)
-			notify_closed(msg)
+			on_ws_lost(msg, -1)
 		}
 	}()
 
 	select {
 		_ := <-conn.ready_signal {
+			is_ready = true
 			conn.log_at(.info, 'voice ready')
 			return
 		}
@@ -190,13 +229,16 @@ pub fn (mut conn VoiceConnection) mark_ready() {
 
 // close stops any active media stream and closes the voice WebSocket and UDP socket.
 pub fn (mut conn VoiceConnection) close() {
+	conn.close_mtx.@lock()
 	if conn.closed {
+		conn.close_mtx.unlock()
 		return
 	}
 	conn.closed = true
 	conn.stopped = true
 	conn.connected = false
 	conn.ws_closed = true
+	conn.close_mtx.unlock()
 	conn.log_at(.warn, 'close() called')
 	if conn.active_ctrl != unsafe { nil } {
 		conn.active_ctrl.stop()

@@ -151,6 +151,7 @@ pub fn (mut conn VoiceConnection) start_media_stream(mut ws websocket.Client, ki
 
 	conn.set_speaking(mut ws, 1)
 	conn.log_at(.info, 'spawning single stream loop for kind=${kind}')
+	conn.emit(.stream_started, '')
 
 	spawn fn [mut conn, mut ws, ctrl, kind, source] () {
 		conn.run_media_stream(mut ws, ctrl, kind, source)
@@ -173,6 +174,11 @@ fn (mut conn VoiceConnection) run_media_stream(mut ws websocket.Client, ctrl &St
 		conn.stream_started = false
 		if conn.active_ctrl == ctrl {
 			conn.active_ctrl = unsafe { nil }
+		}
+		match exit_reason {
+			'eof' { conn.emit(.stream_eof, '') }
+			'stopped', 'send_stopped' {}
+			else { conn.emit(.stream_error, exit_reason) }
 		}
 	}
 
