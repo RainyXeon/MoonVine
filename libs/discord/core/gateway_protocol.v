@@ -8,6 +8,7 @@ pub:
 	op       int
 	event    string
 	sequence ?int
+pub mut:
 	data     json2.Any
 }
 

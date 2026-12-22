@@ -32,6 +32,39 @@ pub fn (mut c Cache[K, V]) reduce[U](initial U, callback fn (acc U, key K, val V
 	return acc
 }
 
+pub fn (mut c Cache[K, V]) keys() []K {
+	c.mutex.rlock()
+	defer {
+		c.mutex.runlock()
+	}
+	return c.data.keys()
+}
+
+pub fn (mut c Cache[K, V]) values() []V {
+	c.mutex.rlock()
+	defer {
+		c.mutex.runlock()
+	}
+	return c.data.values()
+}
+
+pub fn (mut c Cache[K, V]) key_filter(filter fn (key K) bool) [](K, V) {
+	c.mutex.rlock()
+	defer {
+		c.mutex.runlock()
+	}
+
+	mut res := [][K.V]{}
+
+	for k, v in c.data {
+		if filter(k) {
+			res << [k, v]
+		}
+	}
+
+	return res
+}
+
 pub fn (mut c Cache[K, V]) get(key K) ?V {
 	c.mutex.@lock()
 	defer {

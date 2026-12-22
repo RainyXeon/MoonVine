@@ -188,16 +188,19 @@ fn resolve_mode_lang(app context.App, lang string) ModeLang {
 }
 
 // 4. Unified response methods using `match` on the sum type
-pub fn (mut c CommandInvocation) send(params discord.CreateMessageParams) ! {
+pub fn (mut c CommandInvocation) send(params discord.CreateMessageParams) !string {
 	match c.source {
 		discord.InteractionCreateEvent {
 			c.source.reply(params)!
+			return c.source.id
 		}
 		discord.Message {
-			c.reply_msg = c.source.reply(params)!
+			msg := c.source.reply(params)!
+			c.reply_msg = msg
+			c.reply_state = .sent
+			return msg.id
 		}
 	}
-	c.reply_state = .sent
 }
 
 pub fn (mut c CommandInvocation) follow_up(params discord.CreateMessageParams) !discord.Message {
@@ -233,24 +236,32 @@ pub fn (mut c CommandInvocation) defer_reply() ! {
 	c.reply_state = .deferred
 }
 
-pub fn (mut c CommandInvocation) edit_reply(params discord.EditMessageParams) ! {
+pub fn (mut c CommandInvocation) edit_reply(params discord.EditMessageParams) !string {
 	if c.reply_state == .none {
 		return error('Cannot edit reply before send() or defer_reply()')
 	}
 	match c.source {
 		discord.InteractionCreateEvent {
 			c.source.edit_reply(params)!
+			c.reply_state = .sent
+			// If libs/discord.core's edit_reply returns ?string / Message, return that id instead.
+			if msg := c.reply_msg {
+				return msg.id
+			}
+			return c.source.id
 		}
 		discord.Message {
 			mut msg := c.reply_msg or { return error('Missing tracked reply message') }
-			// Explicitly clear "thinking..." text if replacing with embeds only
 			mut clean_params := params
 			if embeds := clean_params.embeds {
 				if embeds.len > 0 && (clean_params.content or { '' }).len == 0 {
 					clean_params.content = ''
 				}
 			}
-			c.reply_msg = msg.edit(clean_params)!
+			updated := msg.edit(clean_params)!
+			c.reply_msg = updated
+			c.reply_state = .sent
+			return updated.id
 		}
 	}
 }

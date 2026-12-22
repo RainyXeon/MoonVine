@@ -5,6 +5,8 @@ import json2
 import net.http
 import net.urllib
 import os
+import time
+import strings
 
 // ImageData is a base64-encoded data URI accepted by Discord image fields.
 pub type ImageData = string
@@ -106,4 +108,14 @@ fn audit_reason_header(reason ?string) !http.Header {
 
 fn build_query(pairs []string) string {
 	return if pairs.len > 0 { '?${pairs.join('&')}' } else { '' }
+}
+
+pub fn set_timeout(callback fn (), delay time.Duration) &time.Timer {
+	mut timer := time.new_timer(delay)
+	spawn fn [mut timer, callback] () {
+		if _ := <-timer.c {
+			callback()
+		}
+	}()
+	return timer
 }

@@ -44,6 +44,7 @@ mut:
 	gateway_endpoint string
 pub mut:
 	events          GatewayEvents
+	components      ComponentsClient
 	application     &ApplicationClient    = unsafe { nil }
 	users           &UserClient           = unsafe { nil }
 	channels        &ChannelClient        = unsafe { nil }
@@ -60,7 +61,9 @@ pub mut:
 
 // new_class_bot_client initializes a Client with all REST sub-clients attached.
 pub fn new_class_bot_client() &Client {
-	mut bc := &Client{}
+	mut bc := &Client{
+		components: ComponentsClient{}
+	}
 	bc.application = new_application_client(bc)
 	bc.users = new_user_client(bc)
 	bc.channels = new_channel_client(bc)

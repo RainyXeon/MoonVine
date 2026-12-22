@@ -33,7 +33,21 @@ fn dev_execute(mut app context.App, mut invocation context.CommandInvocation) !b
 	row := discord.action_row([
 		discord.link_button('Github (RainyXeon)', 'https://github.com/RainyXeon')
 		discord.link_button('Support Server', 'https://discord.gg/xff4e2WvVy')
+		discord.button(discord.ButtonStyle.primary, 'Demo Trigger Event', 'activate')
 	])
+
+	// msg_id := invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed], components: [row] })!
+
+	// collector := app.client.components.create_button_collector(
+	// 	msg_id,
+	// 	discord.ComponentType.button,
+	// 	-1,
+	// 	fn (ix discord.InteractionCreateEvent) !bool { return true })
+
+	// collector.on_collect(fn (ix discord.InteractionCreateEvent) ! {
+	// 	ix.defer_update()!
+	// 	ix.follow_up(discord.CreateMessageParams{ content: 'Hallo' })
+	// })
 
 	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed], components: [row] })!
 	return true

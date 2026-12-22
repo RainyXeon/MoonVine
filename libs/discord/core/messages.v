@@ -213,44 +213,6 @@ pub:
 	target_message_id              ?string
 }
 
-// MessageComponent represents an interactive message or Components V2 layout element.
-pub struct MessageComponent {
-pub:
-	component_type int @[json: 'type']
-	id             ?int
-	custom_id      ?string
-	disabled       ?bool
-	style          ?int
-	label          ?string
-	emoji          ?Emoji
-	url            ?string
-	sku_id         ?string
-	options        ?[]SelectOption
-	channel_types  ?[]int
-	placeholder    ?string
-	default_values ?[]SelectDefaultValue
-	min_values     ?int
-	max_values     ?int
-	min_length     ?int
-	max_length     ?int
-	required       ?bool
-	value          ?string
-	components     ?[]MessageComponent
-	// Components V2 fields
-	items        ?[]MediaGalleryItem
-	media        ?UnfurledMediaItem
-	description  ?string
-	spoiler      ?bool
-	accessory    ?&MessageComponent
-	content      ?string
-	divider      ?bool
-	spacing      ?int
-	accent_color ?int
-	file         ?UnfurledMediaItem
-	name         ?string
-	size         ?int
-}
-
 // MessageCall describes a voice or video call associated with a DM message.
 pub struct MessageCall {
 pub:
@@ -342,54 +304,4 @@ pub mut:
 pub struct MessageReactionUsers {
 pub:
 	users []User
-}
-
-// ComponentType enumerates Discord interactive message component type codes.
-pub enum ComponentType {
-	action_row         = 1
-	button             = 2
-	string_select      = 3
-	text_input         = 4
-	user_select        = 5
-	role_select        = 6
-	mentionable_select = 7
-	channel_select     = 8
-}
-
-// ButtonStyle enumerates Discord button visual style codes.
-pub enum ButtonStyle {
-	primary   = 1
-	secondary = 2
-	success   = 3
-	danger    = 4
-	link      = 5
-	premium   = 6
-}
-
-// action_row constructs an action row component containing components.
-pub fn action_row(components []MessageComponent) MessageComponent {
-	return MessageComponent{
-		component_type: int(ComponentType.action_row)
-		components:     components
-	}
-}
-
-// button constructs a non-link button component with the given style, label, and custom_id.
-pub fn button(style ButtonStyle, label string, custom_id string) MessageComponent {
-	return MessageComponent{
-		component_type: int(ComponentType.button)
-		style:          int(style)
-		label:          label
-		custom_id:      custom_id
-	}
-}
-
-// link_button constructs a link button component opening url.
-pub fn link_button(label string, url string) MessageComponent {
-	return MessageComponent{
-		component_type: int(ComponentType.button)
-		style:          int(ButtonStyle.link)
-		label:          label
-		url:            url
-	}
 }

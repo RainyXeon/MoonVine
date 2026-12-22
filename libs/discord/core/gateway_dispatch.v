@@ -583,7 +583,27 @@ fn (mut listener GatewayClientListener) handle_guild_role_delete(dispatch Gatewa
 }
 
 fn (mut listener GatewayClientListener) handle_interaction_create(dispatch GatewayDispatch) ! {
-	mut interaction := dispatch.decode[InteractionCreateEvent]()!
+	mut patched_dispatch := dispatch
+	mut root := patched_dispatch.data.as_map()
+
+	if data_any := root['data'] {
+		mut data_map := data_any.as_map().clone()
+		if id_any := data_map['id'] {
+			// Normalize int/i64/u64/f64 to string inside the json2.Any map
+			id_str := match id_any {
+				string { id_any }
+				i64, u64, int { id_any.str() }
+				f64 { u64(id_any).str() }
+				else { id_any.str() }
+			}
+			data_map['id'] = json2.Any(id_str)
+			root['data'] = json2.Any(data_map)
+			patched_dispatch.data = json2.Any(root)
+		}
+	}
+
+	// 2. Now decode works even when button interactions send `data.id` as an int!
+	mut interaction := patched_dispatch.decode[InteractionCreateEvent]()!
 	interaction.client = listener.gateway.client
 	if mut msg := interaction.message {
 		msg.client = listener.gateway.client
@@ -596,6 +616,34 @@ fn (mut listener GatewayClientListener) handle_interaction_create(dispatch Gatew
 	} else if user := interaction.user {
 		listener.gateway.client.users.upsert(user)
 	}
+
+	mut target_msg_id := ''
+	if msg := interaction.message {
+		if deep_interaction := msg.interaction_metadata {
+			target_msg_id = deep_interaction.id
+		}
+	}
+
+	if target_msg_id != '' {
+		if collector := listener.gateway.client.components.cache.get(target_msg_id) {
+			collector.end_events_mtx.lock()
+			is_stopped := collector.stopped
+			collector.end_events_mtx.@unlock()
+
+			if !is_stopped {
+				collector.collect_events_mtx.lock()
+				callbacks := collector.collect_events.clone()
+				collector.collect_events_mtx.@unlock()
+
+				for cb in callbacks {
+					spawn fn (cb ComponentsCollectorFunction, ix discord.InteractionCreateEvent) {
+						cb(ix) or { eprintln('[components] collector callback error: ${err}') }
+					}(cb, interaction)
+				}
+			}
+		}
+	}
+
 	listener.dispatch_event(listener.events.on_interaction_create, interaction)
 }
 
