@@ -1,0 +1,132 @@
+module lunalink
+
+// PlayerHandle binds a Node and guild ID together for concise player operations.
+pub struct PlayerHandle {
+pub:
+	guild_id string
+pub mut:
+	node &Node
+}
+
+// player returns a PlayerHandle scoped to guild_id on this node.
+pub fn (mut n Node) player(guild_id string) PlayerHandle {
+	return PlayerHandle{
+		node:     n
+		guild_id: guild_id
+	}
+}
+
+// get fetches the current Player state from Lavalink.
+pub fn (mut p PlayerHandle) get() !Player {
+	return p.node.get_player(p.guild_id)
+}
+
+// play starts playing an encoded track string.
+pub fn (mut p PlayerHandle) play(encoded_track string, opts PlayOptions) !Player {
+	return p.node.play(p.guild_id, encoded_track, opts)
+}
+
+// play_identifier starts playing a track identifier or URL directly.
+pub fn (mut p PlayerHandle) play_identifier(identifier string, opts PlayOptions) !Player {
+	return p.node.play_identifier(p.guild_id, identifier, opts)
+}
+
+// stop stops current track playback.
+pub fn (mut p PlayerHandle) stop() !Player {
+	return p.node.stop(p.guild_id)
+}
+
+// pause pauses or resumes playback.
+pub fn (mut p PlayerHandle) pause(paused bool) !Player {
+	return p.node.pause(p.guild_id, paused)
+}
+
+// set_volume updates player volume (0-1000).
+pub fn (mut p PlayerHandle) set_volume(volume int) !Player {
+	return p.node.set_volume(p.guild_id, volume)
+}
+
+// seek jumps playback to position_ms milliseconds.
+pub fn (mut p PlayerHandle) seek(position_ms i64) !Player {
+	return p.node.seek(p.guild_id, position_ms)
+}
+
+// set_filters replaces the player's active audio filters.
+pub fn (mut p PlayerHandle) set_filters(filters Filters) !Player {
+	return p.node.set_filters(p.guild_id, filters)
+}
+
+// update_voice forwards Discord voice state and server credentials to Lavalink.
+pub fn (mut p PlayerHandle) update_voice(voice VoiceState) !Player {
+	return p.node.update_voice(p.guild_id, voice)
+}
+
+// update applies a raw UpdatePlayerParams patch to this player.
+pub fn (mut p PlayerHandle) update(params UpdatePlayerParams) !Player {
+	return p.node.update_player(p.guild_id, params)
+}
+
+// destroy destroys this player on Lavalink.
+pub fn (mut p PlayerHandle) destroy() ! {
+	p.node.destroy_player(p.guild_id)!
+}
+
+// queue returns the guild Queue attached to this player's Node.
+pub fn (mut p PlayerHandle) queue() &Queue {
+	return p.node.queue(p.guild_id)
+}
+
+// enqueue appends track to the guild queue and starts playback immediately if nothing is playing.
+pub fn (mut p PlayerHandle) enqueue(track Track, requester string) !QueueTrack {
+	mut q := p.queue()
+	qt := q.add(track, requester)
+	if q.get_current() == none {
+		if next_qt := q.next() {
+			p.play(next_qt.track.encoded, PlayOptions{})!
+		}
+	}
+	return qt
+}
+
+// enqueue_many appends multiple tracks to the guild queue and starts playback immediately if idle.
+pub fn (mut p PlayerHandle) enqueue_many(tracks []Track, requester string) ![]QueueTrack {
+	mut q := p.queue()
+	added := q.add_many(tracks, requester)
+	if added.len > 0 && q.get_current() == none {
+		if next_qt := q.next() {
+			p.play(next_qt.track.encoded, PlayOptions{})!
+		}
+	}
+	return added
+}
+
+// QueueStep holds the optional track selected by PlayerHandle.skip or PlayerHandle.back.
+pub struct QueueStep {
+pub:
+	track ?QueueTrack
+}
+
+// skip advances the queue and plays the next track, or stops the player if the queue becomes empty.
+pub fn (mut p PlayerHandle) skip() !QueueStep {
+	mut q := p.queue()
+	if next_qt := q.next() {
+		p.play(next_qt.track.encoded, PlayOptions{})!
+		return QueueStep{
+			track: next_qt
+		}
+	}
+	p.stop()!
+	return QueueStep{}
+}
+
+// back steps to the previous track in history and starts playing it, if one exists.
+pub fn (mut p PlayerHandle) back() !QueueStep {
+	mut q := p.queue()
+	if prev_qt := q.back() {
+		p.play(prev_qt.track.encoded, PlayOptions{})!
+		return QueueStep{
+			track: prev_qt
+		}
+	}
+	return QueueStep{}
+}

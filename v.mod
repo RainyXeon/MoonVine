@@ -4,7 +4,7 @@ Module {
 	version: '0.0.1-experimental'
 	autofix_version: 'Not implemented yet'
 	license: 'Apache-2.0'
-	codename: 'Lychee'
+	codename: 'Apricot'
 	base_url: 'src'
 	dependencies: []
 }
