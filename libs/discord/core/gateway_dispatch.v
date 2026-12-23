@@ -13,6 +13,7 @@ pub mut:
 	dispatch_queue         chan GatewayTask
 	workers_active         bool
 	worker_mutex           sync.Mutex
+	events_mutex           sync.RwMutex
 	guild_state_mutex      sync.Mutex
 	pending_startup_guilds map[string]bool
 	unavailable_guilds     map[string]bool

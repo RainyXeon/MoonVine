@@ -2,6 +2,7 @@ module core
 
 import net.http
 import net.websocket
+import sync
 import time
 import x.json2
 import rand.seed
@@ -42,6 +43,10 @@ mut:
 	user_token       bool
 	base_url         string
 	gateway_endpoint string
+	events_mutex     sync.RwMutex
+	next_listener_id u64 = 1
+	last_listener    u64
+	listener_ids     map[string][]u64
 pub mut:
 	events          GatewayEvents
 	components      ComponentsClient

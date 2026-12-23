@@ -41,6 +41,7 @@ mut:
 	auto_advance_queue bool
 	stats              StatsEvent
 	queues             map[string]&Queue
+	client             &Client           = unsafe { nil }
 	ws                 &websocket.Client = unsafe { nil }
 	mutex              sync.RwMutex
 }
@@ -220,66 +221,102 @@ pub fn (mut n Node) on_queue_next(handler fn (QueueNextEvent)) &Node {
 	return n
 }
 
+fn (mut n Node) get_client() &Client {
+	n.mutex.rlock()
+	defer {
+		n.mutex.runlock()
+	}
+	return n.client
+}
+
 fn (mut n Node) emit_queue_add(ev QueueAddEvent) {
 	n.mutex.rlock()
 	handlers := n.queue_events.on_add.clone()
+	mut client := n.client
 	n.mutex.runlock()
 	for handler in handlers {
 		handler(ev)
+	}
+	if !isnil(client) {
+		client.emit_queue_add(mut n, ev)
 	}
 }
 
 fn (mut n Node) emit_queue_remove(ev QueueRemoveEvent) {
 	n.mutex.rlock()
 	handlers := n.queue_events.on_remove.clone()
+	mut client := n.client
 	n.mutex.runlock()
 	for handler in handlers {
 		handler(ev)
+	}
+	if !isnil(client) {
+		client.emit_queue_remove(mut n, ev)
 	}
 }
 
 fn (mut n Node) emit_queue_clear(ev QueueClearEvent) {
 	n.mutex.rlock()
 	handlers := n.queue_events.on_clear.clone()
+	mut client := n.client
 	n.mutex.runlock()
 	for handler in handlers {
 		handler(ev)
+	}
+	if !isnil(client) {
+		client.emit_queue_clear(mut n, ev)
 	}
 }
 
 fn (mut n Node) emit_queue_shuffle(ev QueueShuffleEvent) {
 	n.mutex.rlock()
 	handlers := n.queue_events.on_shuffle.clone()
+	mut client := n.client
 	n.mutex.runlock()
 	for handler in handlers {
 		handler(ev)
+	}
+	if !isnil(client) {
+		client.emit_queue_shuffle(mut n, ev)
 	}
 }
 
 fn (mut n Node) emit_queue_loop(ev QueueLoopEvent) {
 	n.mutex.rlock()
 	handlers := n.queue_events.on_loop.clone()
+	mut client := n.client
 	n.mutex.runlock()
 	for handler in handlers {
 		handler(ev)
+	}
+	if !isnil(client) {
+		client.emit_queue_loop(mut n, ev)
 	}
 }
 
 fn (mut n Node) emit_queue_empty(ev QueueEmptyEvent) {
 	n.mutex.rlock()
 	handlers := n.queue_events.on_empty.clone()
+	mut client := n.client
 	n.mutex.runlock()
 	for handler in handlers {
 		handler(ev)
+	}
+	if !isnil(client) {
+		client.emit_queue_empty(mut n, ev)
 	}
 }
 
 fn (mut n Node) emit_queue_next(ev QueueNextEvent) {
 	n.mutex.rlock()
 	handlers := n.queue_events.on_next.clone()
+	mut client := n.client
 	n.mutex.runlock()
 	for handler in handlers {
 		handler(ev)
+	}
+	if !isnil(client) {
+		client.emit_queue_next(mut n, ev)
 	}
 }
 
@@ -518,12 +555,17 @@ fn node_on_close(mut _ws websocket.Client, code int, reason string, ref voidptr)
 	mut n := unsafe { &Node(ref) }
 	n.mutex.@lock()
 	n.connected = false
+	mut client := n.client
 	n.mutex.unlock()
+	ev := DisconnectEvent{
+		code:   code
+		reason: reason
+	}
 	for handler in n.events.on_disconnect {
-		handler(DisconnectEvent{
-			code:   code
-			reason: reason
-		})
+		handler(ev)
+	}
+	if !isnil(client) {
+		client.emit_disconnect(mut n, ev)
 	}
 }
 
@@ -535,6 +577,10 @@ fn node_on_error(mut _ws websocket.Client, err string, ref voidptr) ! {
 fn (mut n Node) handle_frame(raw string) {
 	for handler in n.events.on_raw {
 		handler(raw)
+	}
+	mut client := n.get_client()
+	if !isnil(client) {
+		client.emit_raw(mut n, raw)
 	}
 	ev := n.driver.decode_ws_event(raw) or {
 		n.emit_error('${err}')
@@ -549,10 +595,16 @@ fn (mut n Node) handle_frame(raw string) {
 			for handler in n.events.on_ready {
 				handler(ev)
 			}
+			if !isnil(client) {
+				client.emit_ready(mut n, ev)
+			}
 		}
 		PlayerUpdateEvent {
 			for handler in n.events.on_player_update {
 				handler(ev)
+			}
+			if !isnil(client) {
+				client.emit_player_update(mut n, ev)
 			}
 		}
 		StatsEvent {
@@ -562,15 +614,24 @@ fn (mut n Node) handle_frame(raw string) {
 			for handler in n.events.on_stats {
 				handler(ev)
 			}
+			if !isnil(client) {
+				client.emit_stats(mut n, ev)
+			}
 		}
 		TrackStartEvent {
 			for handler in n.events.on_track_start {
 				handler(ev)
 			}
+			if !isnil(client) {
+				client.emit_track_start(mut n, ev)
+			}
 		}
 		TrackEndEvent {
 			for handler in n.events.on_track_end {
 				handler(ev)
+			}
+			if !isnil(client) {
+				client.emit_track_end(mut n, ev)
 			}
 			if n.is_queue_autoplay() && ev.reason.may_start_next() {
 				if mut q := n.get_queue(ev.guild_id) {
@@ -586,15 +647,24 @@ fn (mut n Node) handle_frame(raw string) {
 			for handler in n.events.on_track_exception {
 				handler(ev)
 			}
+			if !isnil(client) {
+				client.emit_track_exception(mut n, ev)
+			}
 		}
 		TrackStuckEvent {
 			for handler in n.events.on_track_stuck {
 				handler(ev)
 			}
+			if !isnil(client) {
+				client.emit_track_stuck(mut n, ev)
+			}
 		}
 		WebSocketClosedEvent {
 			for handler in n.events.on_websocket_closed {
 				handler(ev)
+			}
+			if !isnil(client) {
+				client.emit_websocket_closed(mut n, ev)
 			}
 		}
 		IgnoredEvent {}
@@ -602,10 +672,15 @@ fn (mut n Node) handle_frame(raw string) {
 }
 
 fn (mut n Node) emit_error(message string) {
+	ev := ErrorEvent{
+		message: message
+	}
 	for handler in n.events.on_error {
-		handler(ErrorEvent{
-			message: message
-		})
+		handler(ev)
+	}
+	mut client := n.get_client()
+	if !isnil(client) {
+		client.emit_error(mut n, ev)
 	}
 }
 

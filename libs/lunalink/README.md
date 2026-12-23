@@ -7,13 +7,82 @@ A lightweight, driver-based Lavalink wrapper written in V for MoonVine (`libs/lu
 - Lavalink v4 WebSocket client (`/v4/websocket`) with automatic reconnect and optional session resuming
 - Typed node events (`on_ready`, `on_player_update`, `on_stats`, `on_track_start`, `on_track_end`, `on_track_exception`, `on_track_stuck`, `on_websocket_closed`, `on_disconnect`, `on_error`, `on_raw`)
 - Rainlink-inspired `Driver` interface for supporting Lavalink v3, NodeLink, or custom WS/REST audio servers
+- Centralized `Client` manager that tracks nodes, guild players, and voice credentials, passes `node` and/or `player` to every event, and supports dropping individual listeners, entire events, players, and nodes from memory
 - Pluggable `RestTransport` and `WsOpenFn` hooks for logging, proxies, custom dialers, and testing
 - Thread-safe guild `Queue` system with history, loop modes (`.off`, `.track`, `.queue`), shuffle, skip/back, autoplay on `TrackEndEvent`, and both per-queue and node-level events
 - Lavalink v4 REST client (`load_tracks`, `decode_track`, `decode_tracks`, `get_players`, `get_player`, `update_player`, `destroy_player`, `update_session`, `get_info`, `get_version`, `get_stats`)
 - Ergonomic `Node` and `PlayerHandle` playback helpers
 - Complete `vdoc` coverage on all public types, constants, functions, and methods
 
-## Full Example Implementation (Discord Bot + Queue + Events)
+## Centralized `Client` (Multi-Node + Player/Event Tracking & Dropping)
+
+Use `Client` when you want one manager to track nodes, guild players, voice credentials, and droppable event listeners across your bot:
+
+```v
+import libs.lunalink
+import time
+
+fn main() {
+	mut client := lunalink.new_client('YOUR_BOT_USER_ID')
+	client.enable_queue_autoplay(true)
+
+	// Register one or more nodes (including custom drivers)
+	client.add_node(lunalink.NodeConfig{
+		name:     'main'
+		host:     '127.0.0.1'
+		port:     2333
+		password: 'youshallnotpass'
+	})
+	// client.add_node_with_driver(v3_cfg, LavalinkV3Driver{})
+
+	// Node events include `ev.node`
+	ready_id := client.on_ready(fn (ev lunalink.ClientReadyEvent) {
+		mut node := ev.node
+		println('[${node.config.name}] ready sid=${ev.event.session_id}')
+		node.configure_resuming(true, 60) or { eprintln(err) }
+	})
+
+	// Player & Queue events include BOTH `ev.node` and `ev.player`
+	client.on_track_start(fn (ev lunalink.ClientTrackStartEvent) {
+		println('[${ev.node.config.name}/${ev.player.guild_id}] playing ${ev.event.track.info.title}')
+	})
+	client.on_track_exception(fn (ev lunalink.ClientTrackExceptionEvent) {
+		mut player := ev.player
+		eprintln('Track error in ${player.guild_id}, skipping...')
+		player.skip() or { eprintln(err) }
+	})
+	client.on_queue_next(fn (ev lunalink.ClientQueueNextEvent) {
+		println('Queue next in ${ev.player.guild_id}: ${ev.event.current.track.info.title}')
+	})
+
+	client.connect_all() or { panic(err) }
+	time.sleep(500 * time.millisecond)
+
+	// Feed Discord voice updates directly into Client
+	// client.update_voice_state(guild_id, user_id, session_id, channel_id)
+	// client.update_voice_server(guild_id, token, endpoint)
+
+	// Create a player on the least-loaded connected node (pass '' for best_node)
+	mut player := client.create_player('GUILD_ID', '') or { panic(err) }
+	if mut node := client.best_node() {
+		res := node.load_tracks('ytsearch:bad apple') or { panic(err) }
+		if track := res.first_track() {
+			player.enqueue(track, 'REQUESTER_ID') or { eprintln(err) }
+		}
+	}
+
+	// Free memory when events, players, or nodes are no longer needed:
+	client.drop_listener(ready_id)        // drop a single listener by ID
+	client.drop_event(.raw)               // drop all listeners for one event kind
+	client.drop_all_events()              // drop every listener across all events
+	client.destroy_player('GUILD_ID') or {} // remote destroy + erase player, queue, and voice state
+	// client.drop_player('GUILD_ID')     // local-only erase from memory
+	client.remove_node('main')            // detach, close WS, and drop all players on that node
+	client.close()                        // full shutdown and memory cleanup
+}
+```
+
+## Full Example Implementation (Single Node + Discord Bot + Queue + Events)
 
 ```v
 module main

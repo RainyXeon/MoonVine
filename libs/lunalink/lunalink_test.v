@@ -526,3 +526,94 @@ fn test_node_queue_autoplay_and_player_handle() {
 	node.remove_queue('g-1')
 	assert node.get_queue('g-1') == none
 }
+
+@[heap]
+struct ClientCapture {
+mut:
+	ready_node_name string
+	started_node    string
+	started_guild   string
+	queue_next_cnt  int
+	raw_cnt         int
+}
+
+fn test_client_events_tracking_and_dropping() {
+	mut client := new_client('bot-42')
+	client.enable_queue_autoplay(true)
+
+	mut drv1 := &AutoPlayCaptureDriver{}
+	mut node1 := client.add_node_with_driver(NodeConfig{
+		name: 'primary'
+		host: '127.0.0.1'
+		port: 2333
+	}, drv1)
+	assert client.node_count() == 1
+	assert (client.best_node() or { panic('missing node') }).config.name == 'primary'
+
+	mut cap := &ClientCapture{}
+	ready_id := client.on_ready(fn [mut cap] (ev ClientReadyEvent) {
+		cap.ready_node_name = ev.node.config.name
+	})
+	client.on_track_start(fn [mut cap] (ev ClientTrackStartEvent) {
+		cap.started_node = ev.node.config.name
+		cap.started_guild = ev.player.guild_id
+		// Verify we can call methods directly on both node and player
+		assert ev.node.driver_id() == 'mock/autoplay'
+		mut player := ev.player
+		assert player.queue().guild_id == ev.event.guild_id
+	})
+	client.on_queue_next(fn [mut cap] (_ev ClientQueueNextEvent) {
+		cap.queue_next_cnt++
+	})
+	raw_id := client.on_raw(fn [mut cap] (_ev ClientRawEvent) {
+		cap.raw_cnt++
+	})
+	assert client.listener_count() == 4
+	assert client.event_listener_count(.ready) == 1
+
+	// Fire ready and track start
+	node1.dispatch_raw('{"op":"ready","resumed":false,"sessionId":"s-1"}')
+	assert cap.ready_node_name == 'primary'
+	assert cap.raw_cnt == 1
+
+	mut p := client.create_player('guild-9', '') or { panic(err) }
+	assert client.player_count() == 1
+	p.enqueue(make_test_track('1', 'Track One', 1500), 'u1') or { panic(err) }
+	assert cap.queue_next_cnt == 1
+
+	t_json := '{"encoded":"ENC_1","info":{"identifier":"1","isSeekable":true,"author":"Artist","length":1500,"isStream":false,"position":0,"title":"Track One","sourceName":"youtube"}}'
+	node1.dispatch_raw('{"op":"event","type":"TrackStartEvent","guildId":"guild-9","track":${t_json}}')
+	assert cap.started_node == 'primary'
+	assert cap.started_guild == 'guild-9'
+
+	// Drop single listener ID -> stops firing
+	assert cap.raw_cnt == 2
+	assert client.drop_listener(raw_id)
+	assert !client.drop_listener(raw_id)
+	assert client.event_listener_count(.raw) == 0
+	node1.dispatch_raw('{"op":"ready","resumed":false,"sessionId":"s-1"}')
+	assert cap.raw_cnt == 2
+
+	// Drop entire event kind
+	client.drop_event(.ready)
+	assert client.event_listener_count(.ready) == 0
+	assert !client.drop_listener(ready_id)
+
+	// Drop player erases tracking and queue
+	client.drop_player('guild-9')
+	assert client.player_count() == 0
+	assert client.get_player('guild-9') == none
+	assert node1.get_queue('guild-9') == none
+
+	// Remove node detaches client so stale events stop firing
+	cap.started_node = ''
+	assert client.remove_node('primary')
+	assert client.node_count() == 0
+	node1.dispatch_raw('{"op":"event","type":"TrackStartEvent","guildId":"guild-9","track":${t_json}}')
+	assert cap.started_node == ''
+
+	// drop_all_events releases all remaining listeners
+	client.drop_all_events()
+	assert client.listener_count() == 0
+	client.close()
+}
