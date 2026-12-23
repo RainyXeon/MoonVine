@@ -802,9 +802,13 @@ pub fn (mut c Client) drop_event(kind ClientEventKind) {
 		.player_update { c.player_update_listeners = []ListenerEntry[ClientPlayerUpdateEvent]{} }
 		.track_start { c.track_start_listeners = []ListenerEntry[ClientTrackStartEvent]{} }
 		.track_end { c.track_end_listeners = []ListenerEntry[ClientTrackEndEvent]{} }
-		.track_exception { c.track_exception_listeners = []ListenerEntry[ClientTrackExceptionEvent]{} }
+		.track_exception {
+			c.track_exception_listeners = []ListenerEntry[ClientTrackExceptionEvent]{}
+		}
 		.track_stuck { c.track_stuck_listeners = []ListenerEntry[ClientTrackStuckEvent]{} }
-		.websocket_closed { c.websocket_closed_listeners = []ListenerEntry[ClientWebSocketClosedEvent]{} }
+		.websocket_closed {
+			c.websocket_closed_listeners = []ListenerEntry[ClientWebSocketClosedEvent]{}
+		}
 		.queue_add { c.queue_add_listeners = []ListenerEntry[ClientQueueAddEvent]{} }
 		.queue_remove { c.queue_remove_listeners = []ListenerEntry[ClientQueueRemoveEvent]{} }
 		.queue_clear { c.queue_clear_listeners = []ListenerEntry[ClientQueueClearEvent]{} }

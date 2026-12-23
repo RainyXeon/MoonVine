@@ -2,13 +2,13 @@ module context
 
 import libs.lru_cache
 import libs.discord.core as discord
-import configs
+import src.configs
 import log
 import time
 import libs.i18n
-import database
+import src.database
 import libs.ratelimits
-import database.models
+import src.database.models
 
 @[heap]
 pub struct App {

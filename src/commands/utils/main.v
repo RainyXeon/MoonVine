@@ -1,6 +1,6 @@
 module utils
 
-import context
+import src.context
 
 pub fn initialize(mut app context.App) {
 	app.add_commands('Utils', [

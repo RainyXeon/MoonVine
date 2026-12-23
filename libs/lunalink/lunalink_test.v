@@ -420,7 +420,7 @@ fn test_queue_operations_and_events() {
 @[heap]
 struct AutoPlayCaptureDriver {
 mut:
-	played []string
+	played  []string
 	stopped int
 }
 

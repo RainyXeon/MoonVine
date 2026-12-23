@@ -1,7 +1,7 @@
 module quick
 
-import context
-import database.models
+import src.context
+import src.database.models
 
 pub fn get_guild_prefix(mut app context.App, guild_id string) string {
 	if guild_id.len == 0 {

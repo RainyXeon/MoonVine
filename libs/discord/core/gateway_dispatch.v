@@ -1,6 +1,7 @@
 module core
 
 import sync
+import json2
 
 // GatewayClientListener owns the gateway event worker pool, guild tracking state, and dispatch routing.
 @[heap]
@@ -622,6 +623,8 @@ fn (mut listener GatewayClientListener) handle_interaction_create(dispatch Gatew
 	if msg := interaction.message {
 		if deep_interaction := msg.interaction_metadata {
 			target_msg_id = deep_interaction.id
+		} else {
+			target_msg_id = msg.id
 		}
 	}
 

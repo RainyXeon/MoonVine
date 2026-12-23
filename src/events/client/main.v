@@ -1,6 +1,6 @@
 module client
 
-import context
+import src.context
 
 pub struct ClientEventHandler {
 pub mut:

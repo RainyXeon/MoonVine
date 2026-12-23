@@ -1,8 +1,8 @@
 module init
 
-import context
-import database
-import database.models
+import src.context
+import src.database
+import src.database.models
 
 pub struct Database {
 pub mut:

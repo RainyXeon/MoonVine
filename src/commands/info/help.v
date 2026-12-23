@@ -1,6 +1,6 @@
 module info
 
-import context
+import src.context
 import libs.discord.core as discord
 import strings
 

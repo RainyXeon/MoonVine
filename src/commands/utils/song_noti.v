@@ -1,8 +1,8 @@
 module utils
 
-import context
+import src.context
 import libs.discord.core as discord
-import database.models
+import src.database.models
 
 pub fn new_song_noti_command() context.Command {
 	mut command := context.Command{

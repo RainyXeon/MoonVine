@@ -3,14 +3,14 @@ module translation
 import libs.i18n
 
 // INFO: importing languages
-import translation.en
-import translation.es
-import translation.hi
-import translation.ko
-import translation.pt
-import translation.ru
-import translation.th
-import translation.vi
+import src.translation.en
+import src.translation.es
+import src.translation.hi
+import src.translation.ko
+import src.translation.pt
+import src.translation.ru
+import src.translation.th
+import src.translation.vi
 
 pub fn get_translation() i18n.TranslationLanguage {
 	mut data_map := i18n.TranslationLanguage{}

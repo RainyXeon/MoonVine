@@ -9,7 +9,7 @@ pub:
 	event    string
 	sequence ?int
 pub mut:
-	data     json2.Any
+	data json2.Any
 }
 
 // decode unmarshals the dispatch event's JSON data payload into type T.

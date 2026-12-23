@@ -1,8 +1,8 @@
 module init
 
 import time
-import database
-import database.models
+import src.database
+import src.database.models
 
 pub struct PremiumSchedule {
 pub mut:

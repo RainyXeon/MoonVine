@@ -72,12 +72,13 @@ pub fn action_row(components []MessageComponent) MessageComponent {
 }
 
 // button constructs a non-link button component with the given style, label, and custom_id.
-pub fn button(style ButtonStyle, label string, custom_id string) MessageComponent {
+pub fn button(style ButtonStyle, label string, custom_id string, disabled bool) MessageComponent {
 	return MessageComponent{
 		component_type: int(ComponentType.button)
 		style:          int(style)
 		label:          label
 		custom_id:      custom_id
+		disabled:       disabled
 	}
 }
 
@@ -159,7 +160,7 @@ fn (mut this ComponentsClient) stop_collector_instance(mut comp ComponentsCollec
 }
 
 pub type ComponentsCollectorFunction = fn (ix discord.InteractionCreateEvent) !
-pub type ComponentsEndEventsFunction = fn ()
+pub type ComponentsEndEventsFunction = fn () !
 
 // Clear references immediately so GC can reclaim callback closures
 pub struct ComponentsCollector {

@@ -1,8 +1,8 @@
 module premium
 
-import context
+import src.context
 import libs.discord.core as discord
-import database.models
+import src.database.models
 import time
 import utils
 

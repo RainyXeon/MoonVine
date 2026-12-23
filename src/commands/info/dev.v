@@ -1,6 +1,6 @@
 module info
 
-import context
+import src.context
 import libs.discord.core as discord
 
 pub fn new_dev_command() context.Command {
@@ -33,22 +33,25 @@ fn dev_execute(mut app context.App, mut invocation context.CommandInvocation) !b
 	row := discord.action_row([
 		discord.link_button('Github (RainyXeon)', 'https://github.com/RainyXeon')
 		discord.link_button('Support Server', 'https://discord.gg/xff4e2WvVy')
-		discord.button(discord.ButtonStyle.primary, 'Demo Trigger Event', 'activate')
+		discord.button(discord.ButtonStyle.primary, 'Demo Trigger Event', 'activate', false)
 	])
 
-	// msg_id := invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed], components: [row] })!
+	msg_id := invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed], components: [row] })!
 
-	// collector := app.client.components.create_button_collector(
-	// 	msg_id,
-	// 	discord.ComponentType.button,
-	// 	-1,
-	// 	fn (ix discord.InteractionCreateEvent) !bool { return true })
+	println(msg_id)
 
-	// collector.on_collect(fn (ix discord.InteractionCreateEvent) ! {
-	// 	ix.defer_update()!
-	// 	ix.follow_up(discord.CreateMessageParams{ content: 'Hallo' })
-	// })
+	collector := app.client.components.create_button_collector(msg_id,
+		discord.ComponentType.button,
+		-1,
+		fn (ix discord.InteractionCreateEvent) !bool { return true })
 
-	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed], components: [row] })!
+	collector.on_collect(fn [mut invocation] (ix discord.InteractionCreateEvent) ! {
+		ix.defer_update()!
+		invocation.follow_up(content: 'Hallo')!
+	})
+
 	return true
+
+	// invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed], components: [row] })!
+	// return true
 }

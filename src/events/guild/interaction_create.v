@@ -1,8 +1,8 @@
 module guild
 
 import libs.discord.core as discord
-import context
-import database.quick
+import src.context
+import src.database.quick
 
 pub fn (mut h GuildEventHandler) on_interaction_create(interaction discord.InteractionCreateEvent) {
 	// INFO: Preparing data with null handling

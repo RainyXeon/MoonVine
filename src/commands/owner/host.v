@@ -1,6 +1,6 @@
 module owner
 
-import context
+import src.context
 import libs.discord.core as discord
 import os
 import runtime

@@ -1,6 +1,6 @@
 module info
 
-import context
+import src.context
 import libs.discord.core as discord
 
 pub fn new_ping_command() context.Command {

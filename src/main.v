@@ -1,13 +1,13 @@
 module main
 
-import context
+import src.context
 import libs.discord.core as discord
-import configs
+import src.configs
 import log
 import time
 import libs.i18n
-import translation
-import init
+import src.translation
+import src.init
 import libs.discord.dave
 import libs.ffmpeg
 import os

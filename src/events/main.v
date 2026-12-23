@@ -1,8 +1,8 @@
 module events
 
-import context
-import events.client as client_events
-import events.guild as guild_events
+import src.context
+import src.events.client as client_events
+import src.events.guild as guild_events
 
 pub fn initialize(mut app context.App) {
 	app.log_debug('[Initialize]: [Event]: Starting to register events...')

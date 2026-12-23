@@ -1,8 +1,8 @@
 module guild
 
 import libs.discord.core as discord
-import context
-import database.quick
+import src.context
+import src.database.quick
 import v.vmod
 import utils
 

@@ -44,16 +44,16 @@ pub fn (c NodeConfig) effective_client_name() string {
 pub struct TrackInfo {
 pub:
 	identifier  string
-	is_seekable bool   @[json: 'isSeekable']
+	is_seekable bool @[json: 'isSeekable']
 	author      string
 	length      i64
-	is_stream   bool   @[json: 'isStream']
+	is_stream   bool @[json: 'isStream']
 	position    i64
 	title       string
 	uri         ?string
 	artwork_url ?string @[json: 'artworkUrl']
 	isrc        ?string
-	source_name string  @[json: 'sourceName']
+	source_name string @[json: 'sourceName']
 }
 
 // Track represents a Lavalink v4 encoded track and its decoded metadata.
@@ -109,7 +109,7 @@ pub struct VoiceState {
 pub mut:
 	token      string
 	endpoint   string
-	session_id string @[json: 'sessionId']
+	session_id string  @[json: 'sessionId']
 	channel_id ?string @[json: 'channelId']
 }
 
@@ -174,14 +174,14 @@ pub mut:
 // Distortion configures audio distortion parameters.
 pub struct Distortion {
 pub mut:
-	sin_offset  ?f64 @[json: 'sinOffset']
-	sin_scale   ?f64 @[json: 'sinScale']
-	cos_offset  ?f64 @[json: 'cosOffset']
-	cos_scale   ?f64 @[json: 'cosScale']
-	tan_offset  ?f64 @[json: 'tanOffset']
-	tan_scale   ?f64 @[json: 'tanScale']
-	offset      ?f64
-	scale       ?f64
+	sin_offset ?f64 @[json: 'sinOffset']
+	sin_scale  ?f64 @[json: 'sinScale']
+	cos_offset ?f64 @[json: 'cosOffset']
+	cos_scale  ?f64 @[json: 'cosScale']
+	tan_offset ?f64 @[json: 'tanOffset']
+	tan_scale  ?f64 @[json: 'tanScale']
+	offset     ?f64
+	scale      ?f64
 }
 
 // ChannelMix mixes left and right stereo audio channels.
@@ -202,16 +202,16 @@ pub mut:
 // Filters holds Lavalink v4 audio filters applied to a player.
 pub struct Filters {
 pub mut:
-	volume       ?f64
-	equalizer    ?[]EqualizerBand
-	karaoke      ?Karaoke
-	timescale    ?Timescale
-	tremolo      ?Tremolo
-	vibrato      ?Vibrato
-	rotation     ?Rotation
-	distortion   ?Distortion
-	channel_mix  ?ChannelMix @[json: 'channelMix']
-	low_pass     ?LowPass    @[json: 'lowPass']
+	volume      ?f64
+	equalizer   ?[]EqualizerBand
+	karaoke     ?Karaoke
+	timescale   ?Timescale
+	tremolo     ?Tremolo
+	vibrato     ?Vibrato
+	rotation    ?Rotation
+	distortion  ?Distortion
+	channel_mix ?ChannelMix @[json: 'channelMix']
+	low_pass    ?LowPass    @[json: 'lowPass']
 }
 
 // Player represents the current state of a guild player returned by Lavalink v4.
@@ -343,7 +343,7 @@ pub:
 	git             GitInfo
 	jvm             string
 	lavaplayer      string
-	source_managers []string     @[json: 'sourceManagers']
+	source_managers []string @[json: 'sourceManagers']
 	filters         []string
 	plugins         []PluginInfo
 }

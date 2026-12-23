@@ -1,6 +1,6 @@
 module init
 
-import context
+import src.context
 import libs.discord.core as discord
 import net.http
 import json2

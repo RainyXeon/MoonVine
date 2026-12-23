@@ -1,8 +1,8 @@
 module init
 
-import context
-import commands
-import events
+import src.context
+import src.commands
+import src.events
 
 pub fn initialize(mut app context.App) ! {
 	commands.initialize(mut app)

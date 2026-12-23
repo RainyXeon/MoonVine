@@ -1,8 +1,8 @@
 module premium
 
-import context
+import src.context
 import libs.discord.core as discord
-import database.quick
+import src.database.quick
 
 pub fn new_profile_command() context.Command {
 	mut command := context.Command{

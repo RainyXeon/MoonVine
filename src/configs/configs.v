@@ -1,7 +1,7 @@
 module configs
 
 import yaml
-import database as db
+import src.database as db
 import os
 
 pub struct BotConfig {
@@ -39,6 +39,33 @@ pub:
 	global_log  string
 }
 
+pub struct PlayerEmojisConfig {
+pub mut:
+	play     string = '▶️'
+	pause    string = '⏸️'
+	loop     string = '🔁'
+	shuffle  string = '🔀'
+	stop     string = '⏹️'
+	skip     string = '⏩'
+	previous string = '⏪'
+	voldown  string = '🔉'
+	volup    string = '🔊'
+	queue    string = '📋'
+	delete   string = '🗑'
+}
+
+pub struct GlobalEmojisConfig {
+pub mut:
+	arrow_next     string = '➡'
+	arrow_previous string = '⬅'
+}
+
+pub struct EmojisConfig {
+pub mut:
+	player PlayerEmojisConfig
+	global GlobalEmojisConfig
+}
+
 pub struct Config {
 pub:
 	bot             BotConfig
@@ -46,6 +73,7 @@ pub:
 	message_content MessageContent
 	utils           Utils
 	log_channel     LogChannel
+	emojis          EmojisConfig
 }
 
 const default_config_yaml = "bot:
@@ -74,6 +102,23 @@ log_channel:
 	premium_log: ''
 	guild_log: ''
 	global_log: ''
+
+emojis:
+  player:
+    play: '▶️'
+    pause: '⏸️'
+    loop: '🔁'
+    shuffle: '🔀'
+    stop: '⏹️'
+    skip: '⏩'
+    previous: '⏪'
+    voldown: '🔉'
+    volup: '🔊'
+    queue: '📋'
+    delete: '🗑'
+  global:
+    arrow_next: '➡'
+    arrow_previous: '⬅'
 "
 
 pub fn reader() !Config {

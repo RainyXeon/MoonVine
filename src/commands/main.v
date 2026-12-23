@@ -1,10 +1,10 @@
 module commands
 
-import context
-import commands.info
-import commands.utils
-import commands.owner
-import commands.premium
+import src.context
+import src.commands.info
+import src.commands.utils
+import src.commands.owner
+import src.commands.premium
 
 pub fn initialize(mut app context.App) {
 	app.log_debug('[Initialize]: [Bot Command]: Starting to register commands...')

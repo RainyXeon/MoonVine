@@ -36,7 +36,7 @@ fn (r RestClient) request(method http.Method, path string, body string) !http.Re
 }
 
 struct RawLoadResult {
-	load_type string    @[json: 'loadType']
+	load_type string @[json: 'loadType']
 	data      json2.Any
 }
 
