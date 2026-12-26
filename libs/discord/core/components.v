@@ -95,7 +95,7 @@ pub fn link_button(label string, url string) MessageComponent {
 pub struct ComponentsClient {
 pub mut:
 	cache lru_cache.Cache[string, &ComponentsCollector] = lru_cache.Cache[string, &ComponentsCollector]{
-		max_values: lru_cache.unlimited_cache_entries
+		max_entries: lru_cache.unlimited_cache_entries
 	}
 }
 
@@ -103,9 +103,9 @@ pub fn (mut this ComponentsClient) create_button_collector(
 	message_id string,
 	component_type ComponentType,
 	ttl_ms i64,
-	filter fn (ix discord.InteractionCreateEvent) !bool
-) &ComponentsCollector {
-	this.stop_button_collector(message_id)
+	filter fn (ix InteractionCreateEvent) !bool
+) !&ComponentsCollector {
+	this.stop_button_collector(message_id)!
 
 	mut data := &ComponentsCollector{
 		message_id:     message_id
@@ -118,20 +118,20 @@ pub fn (mut this ComponentsClient) create_button_collector(
 
 	if ttl_ms > 0 {
 		set_timeout(fn [mut this, mut data] () {
-			this.stop_collector_instance(mut data)
+			this.stop_collector_instance(mut data) or {}
 		}, ttl_ms)
 	}
 
 	return data
 }
 
-pub fn (mut this ComponentsClient) stop_button_collector(message_id string) {
+pub fn (mut this ComponentsClient) stop_button_collector(message_id string) ! {
 	mut comp := this.cache.get(message_id) or { return }
-	this.stop_collector_instance(mut comp)
+	this.stop_collector_instance(mut comp)!
 }
 
 // Internal stop tied to a specific collector instance
-fn (mut this ComponentsClient) stop_collector_instance(mut comp ComponentsCollector) {
+fn (mut this ComponentsClient) stop_collector_instance(mut comp ComponentsCollector) ! {
 	comp.end_events_mtx.lock()
 	if comp.stopped {
 		comp.end_events_mtx.@unlock()
@@ -155,11 +155,11 @@ fn (mut this ComponentsClient) stop_collector_instance(mut comp ComponentsCollec
 	}
 
 	for _, ev_function in callbacks {
-		ev_function()
+		ev_function()!
 	}
 }
 
-pub type ComponentsCollectorFunction = fn (ix discord.InteractionCreateEvent) !
+pub type ComponentsCollectorFunction = fn (ix InteractionCreateEvent) !
 pub type ComponentsEndEventsFunction = fn () !
 
 // Clear references immediately so GC can reclaim callback closures
@@ -171,7 +171,7 @@ pub:
 	message_id         string
 	component_type     ComponentType
 	ttl_ms             i64
-	filter             fn (ix discord.InteractionCreateEvent) !bool
+	filter             fn (ix InteractionCreateEvent) !bool = fn (ix InteractionCreateEvent) !bool { return true }
 	collect_events_mtx sync.Mutex
 	end_events_mtx     sync.Mutex
 pub mut:

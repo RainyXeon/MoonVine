@@ -6,7 +6,6 @@ import net.http
 import net.urllib
 import os
 import time
-import strings
 
 // ImageData is a base64-encoded data URI accepted by Discord image fields.
 pub type ImageData = string

@@ -5,6 +5,6 @@ Module {
 	autofix_version: 'Not implemented yet'
 	license: 'Apache-2.0'
 	codename: 'angeltrumpet'
-	base_url: 'src'
+	base_url: 'app'
 	dependencies: []
 }
