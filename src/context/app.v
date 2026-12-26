@@ -9,6 +9,7 @@ import libs.i18n
 import src.database
 import libs.ratelimits
 import src.database.models
+import libs.lunalink
 
 @[heap]
 pub struct App {
@@ -21,8 +22,10 @@ pub:
 pub mut:
 	client   &discord.Client = unsafe { nil }
 	db       database.Database
-	commands AppCommand = AppCommand{}
-	cache    AppCache   = AppCache{}
+	commands AppCommand       = AppCommand{}
+	cache    AppCache         = AppCache{}
+	lunalink &lunalink.Client = lunalink.new_client()
+	avaliable_node lru_cache.Cache[string, lunalink.Node] = lru_cache.Cache[string, lunalink.Node]{}
 }
 
 pub struct AppCache {

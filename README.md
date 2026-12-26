@@ -64,7 +64,7 @@ Comming soon after finish the library
 
 ## License
 
-This project is licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)** — see the [LICENSE](./LICENSE) file for details.
+This project is licensed under the **Apache 2.0 License (Apache-2.0)** — see the [LICENSE](./LICENSE) file for details.
 
 ### Sub-Libraries & Modules
 The `libs/` directory contains standalone libraries, each governed by its own respective license located within its directory:

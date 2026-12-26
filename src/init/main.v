@@ -12,6 +12,7 @@ pub fn initialize(mut app context.App) ! {
 	}
 	app.log_debug('[Initialize]: [Schedule]: [Premium]: Starting scheduler in the background...')
 	new_premium_schedule(mut app.db).start()
+	new_lunalink(mut app)!
 	new_interaction_command(mut app).initialize() or {
 		return error('[Initialize]: [Interaction Command]: Error: ${err}')
 	}

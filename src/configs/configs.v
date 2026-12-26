@@ -3,6 +3,7 @@ module configs
 import yaml
 import src.database as db
 import os
+import libs.lunalink
 
 pub struct BotConfig {
 pub:
@@ -66,9 +67,29 @@ pub mut:
 	global GlobalEmojisConfig
 }
 
+pub struct PlayerNodesConfig {
+pub mut:
+	name                   string = 'main'
+	host                   string = '127.0.0.1'
+	port                   int    = 2333
+	password               string = 'youshallnotpass'
+	secure                 bool
+	client_name            string = lunalink.default_client_name
+	reconnect_delay_ms     int    = lunalink.default_reconnect_delay_ms
+	max_reconnect_attempts int    = lunalink.default_max_reconnect_attempts
+	resume_session_id      string
+	driver                 string = 'lavalink@v4'
+}
+
+pub struct PlayerConfig {
+pub:
+	nodes []PlayerNodesConfig
+}
+
 pub struct Config {
 pub:
 	bot             BotConfig
+	player          PlayerConfig
 	database        db.DbConfig
 	message_content MessageContent
 	utils           Utils
@@ -84,6 +105,15 @@ const default_config_yaml = "bot:
   language: 'en'
   debug_mode: false
 	verbose_mode: false
+
+player:
+	nodes:
+    - host: 'IP'
+      port: 2333
+      name: 'Name'
+      password: 'Password'
+      secure: false
+      driver: 'lavalink@v4'
 
 database:
   driver: 'sqlite'

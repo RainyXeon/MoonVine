@@ -12,7 +12,7 @@ pub fn new_lavalink_v4_driver() LavalinkV4Driver {
 
 // id returns the unique identifier for the Lavalink v4 driver.
 pub fn (_ LavalinkV4Driver) id() string {
-	return 'lavalink/v4'
+	return 'lavalink@v4'
 }
 
 // ws_url returns the Lavalink v4 WebSocket endpoint URL.

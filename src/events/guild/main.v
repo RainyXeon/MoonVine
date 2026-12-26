@@ -186,6 +186,16 @@ fn database_not_running(mut app context.App) {
 
 type RateLimitTarget = discord.Message | discord.InteractionCreateEvent
 
+fn delete_message_later(msg discord.Message, delay time.Duration) {
+	time.sleep(delay)
+	msg.delete() or {}
+}
+
+fn delete_interaction_reply_later(target discord.InteractionCreateEvent, delay time.Duration) {
+	time.sleep(delay)
+	target.delete_reply() or {}
+}
+
 fn ratelimit_reply(mut app context.App, target RateLimitTarget, guild_id string, ratelimit ratelimits.RateLimitCheck, bot_language string) {
 	delay := time.Duration(app.configs.utils.delete_msg_timeout) * time.millisecond
 
@@ -216,9 +226,7 @@ fn ratelimit_reply(mut app context.App, target RateLimitTarget, guild_id string,
 				return
 			}
 			if !is_interactive_music_exist || interactive_music.channel_id != target.channel_id {
-				utils.set_timeout(fn [msg] () {
-					msg.delete() or {}
-				}, delay)
+				spawn delete_message_later(msg, delay)
 			}
 		}
 		discord.InteractionCreateEvent {
@@ -228,9 +236,7 @@ fn ratelimit_reply(mut app context.App, target RateLimitTarget, guild_id string,
 			}
 			if !is_interactive_music_exist
 				|| interactive_music.channel_id != (target.channel_id or { '' }) {
-				utils.set_timeout(fn [target] () {
-					target.delete_reply() or {}
-				}, delay)
+				spawn delete_interaction_reply_later(target, delay)
 			}
 		}
 	}

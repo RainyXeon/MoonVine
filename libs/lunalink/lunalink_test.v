@@ -175,7 +175,7 @@ fn test_custom_rest_transport_with_v4_driver() {
 	}, '12345')
 	node.set_rest_transport(mock)
 
-	assert node.driver_id() == 'lavalink/v4'
+	assert node.driver_id() == 'lavalink@v4'
 	res := node.load_tracks('ytsearch:test') or { panic(err) }
 	assert res.load_type == .empty
 	assert mock.last_method == .get
@@ -538,7 +538,7 @@ mut:
 }
 
 fn test_client_events_tracking_and_dropping() {
-	mut client := new_client('bot-42')
+	mut client := new_client(user_id: 'bot-42')
 	client.enable_queue_autoplay(true)
 
 	mut drv1 := &AutoPlayCaptureDriver{}

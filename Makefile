@@ -5,7 +5,7 @@ CFLAGS := -O3 -flto -DNDEBUG -fomit-frame-pointer -fno-plt
 LDFLAGS := -s
 SRC := .
 
-.PHONY: all build run check format exp exp_run demo
+.PHONY: all build run check format exp exp_run demo 
 
 all: format check build
 

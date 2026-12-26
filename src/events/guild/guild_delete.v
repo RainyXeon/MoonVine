@@ -9,11 +9,11 @@ pub fn (mut h GuildEventHandler) on_guild_delete(ev discord.GuildDeleteEvent) {
 	}
 
 	guild := ev.guild or {
-		h.app.log_info('[Event]: [Guild Delete]: Left uncached guild: ${ev.id}')
+		h.app.log_info('[Discord I-SDK]: [Event]: Left uncached guild: ${ev.id}')
 		return
 	}
 
-	h.app.log_info("[Event]: [Guild Delete]: Left guild: '${guild.name}' (${guild.id}) — ${guild.member_count} members")
+	h.app.log_info("[Discord I-SDK]: [Event]: Left guild: '${guild.name}' (${guild.id}) — ${guild.member_count} members")
 
 	log_channel_id := h.app.configs.log_channel.guild_log
 	if log_channel_id.len == 0 {

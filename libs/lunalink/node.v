@@ -24,10 +24,10 @@ pub mut:
 @[heap]
 pub struct Node {
 pub:
-	config  NodeConfig
-	user_id string
-	rest    RestClient
+	config NodeConfig
+	rest   RestClient
 pub mut:
+	user_id      string
 	driver       Driver        = new_lavalink_v4_driver()
 	transport    RestTransport = DefaultRestTransport{}
 	ws_open      ?WsOpenFn
@@ -91,6 +91,23 @@ pub fn (mut n Node) set_ws_open(hook WsOpenFn) &Node {
 	n.ws_open = hook
 	n.mutex.unlock()
 	return n
+}
+
+// set_user_id updates the Discord bot user ID used in WebSocket handshake headers and returns n for chaining.
+pub fn (mut n Node) set_user_id(user_id string) &Node {
+	n.mutex.@lock()
+	n.user_id = user_id
+	n.mutex.unlock()
+	return n
+}
+
+// get_user_id returns the configured Discord bot user ID in a thread-safe manner.
+pub fn (mut n Node) get_user_id() string {
+	n.mutex.rlock()
+	defer {
+		n.mutex.runlock()
+	}
+	return n.user_id
 }
 
 // set_session_id updates the stored session ID (useful for custom WS loops or session resuming).
@@ -429,7 +446,7 @@ pub fn (mut n Node) is_resumed() bool {
 
 // connect opens the WebSocket connection to Lavalink and listens on a background thread.
 pub fn (mut n Node) connect() ! {
-	if n.user_id == '' {
+	if n.get_user_id() == '' {
 		return error('USER_ID_REQUIRED')
 	}
 	n.mutex.@lock()
@@ -442,7 +459,7 @@ pub fn (mut n Node) connect() ! {
 
 // connect_blocking opens the WebSocket connection to Lavalink and blocks while listening.
 pub fn (mut n Node) connect_blocking() ! {
-	if n.user_id == '' {
+	if n.get_user_id() == '' {
 		return error('USER_ID_REQUIRED')
 	}
 	n.mutex.@lock()

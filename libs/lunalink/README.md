@@ -23,7 +23,10 @@ import libs.lunalink
 import time
 
 fn main() {
-	mut client := lunalink.new_client('YOUR_BOT_USER_ID')
+	// user_id is optional at init; set it later (e.g. inside Discord READY) via client.set_user_id(id).
+	// You can also pass it up front: lunalink.new_client(user_id: 'YOUR_BOT_USER_ID')
+	mut client := lunalink.new_client()
+	client.set_user_id('YOUR_BOT_USER_ID')
 	client.enable_queue_autoplay(true)
 
 	// Register one or more nodes (including custom drivers)
@@ -237,7 +240,7 @@ fn main() {
 	q.shuffle()
 	println('Queued: ${q.len()} tracks, total=${q.total_duration_ms()}ms')
 
-	// Playback controls
+	// Playback controlsPlayerNodesConfig
 	player.set_volume(80) or { eprintln(err) }
 	player.pause(true) or { eprintln(err) }
 	player.pause(false) or { eprintln(err) }

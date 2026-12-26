@@ -17,11 +17,11 @@ pub fn (mut h GuildEventHandler) on_guild_join(guild discord.Guild) {
 			h.app.log_error('${err}')
 			return
 		}
-		h.app.log_info("[Event]: [Guild Create]: Blocked guild '${guild.name}' from joining due to blacklist restriction")
+		h.app.log_info("[Discord I-SDK]: [Event]: Blocked guild '${guild.name}' from joining due to blacklist restriction")
 		return
 	}
 
-	h.app.log_info("[Event]: [Guild Create]: Joined guild '${guild.name}' @ (${guild.id})")
+	h.app.log_info("[Discord I-SDK]: [Event]: Joined guild '${guild.name}' @ (${guild.id})")
 
 	language := h.app.configs.bot.language
 	prefix := h.app.configs.message_content.commands.prefix

@@ -2,14 +2,13 @@ module utils
 
 import time
 
-pub fn set_timeout(callback fn (), delay time.Duration) &time.Timer {
-	mut timer := time.new_timer(delay)
-	spawn fn [mut timer, callback] () {
-		if _ := <-timer.c {
-			callback()
-		}
-	}()
-	return timer
+pub fn set_timeout(callback fn (), delay time.Duration) {
+	spawn run_timeout(callback, delay)
+}
+
+fn run_timeout(callback fn (), delay time.Duration) {
+	time.sleep(delay)
+	callback()
 }
 
 pub fn snowflake_timestamp_ms(id string) i64 {

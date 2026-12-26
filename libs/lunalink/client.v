@@ -207,10 +207,17 @@ fn clone_handlers[T](entries []ListenerEntry[T]) []fn (T) {
 	return out
 }
 
+// ClientOptions configures optional initial settings for new_client.
+@[params]
+pub struct ClientOptions {
+pub:
+	user_id string
+}
+
 // Client centralizes node tracking, guild player tracking, voice credentials, and droppable event listeners.
 @[heap]
 pub struct Client {
-pub:
+pub mut:
 	user_id string
 mut:
 	nodes_map          map[string]&Node
@@ -240,11 +247,31 @@ mut:
 	queue_next_listeners       []ListenerEntry[ClientQueueNextEvent]
 }
 
-// new_client constructs a centralized Client for the given Discord bot user_id.
-pub fn new_client(user_id string) &Client {
+// new_client constructs a centralized Client; user_id is optional initially and can be set later via set_user_id.
+pub fn new_client(opts ClientOptions) &Client {
 	return &Client{
-		user_id: user_id
+		user_id: opts.user_id
 	}
+}
+
+// set_user_id sets the Discord bot user ID on c and propagates it to all currently attached nodes.
+pub fn (mut c Client) set_user_id(user_id string) &Client {
+	c.mutex.@lock()
+	c.user_id = user_id
+	c.mutex.unlock()
+	for mut node in c.nodes() {
+		node.set_user_id(user_id)
+	}
+	return c
+}
+
+// get_user_id returns the configured Discord bot user ID in a thread-safe manner.
+pub fn (mut c Client) get_user_id() string {
+	c.mutex.rlock()
+	defer {
+		c.mutex.runlock()
+	}
+	return c.user_id
 }
 
 fn (mut c Client) alloc_listener_id() u64 {
@@ -255,13 +282,13 @@ fn (mut c Client) alloc_listener_id() u64 {
 
 // add_node creates, registers, and attaches a Lavalink v4 Node to c.
 pub fn (mut c Client) add_node(config NodeConfig) &Node {
-	mut node := new_node(config, c.user_id)
+	mut node := new_node(config, c.get_user_id())
 	return c.attach_node(mut node)
 }
 
 // add_node_with_driver creates, registers, and attaches a Node using a custom Driver.
 pub fn (mut c Client) add_node_with_driver(config NodeConfig, driver Driver) &Node {
-	mut node := new_node_with_driver(config, c.user_id, driver)
+	mut node := new_node_with_driver(config, c.get_user_id(), driver)
 	return c.attach_node(mut node)
 }
 
@@ -269,12 +296,16 @@ pub fn (mut c Client) add_node_with_driver(config NodeConfig, driver Driver) &No
 pub fn (mut c Client) attach_node(mut node Node) &Node {
 	c.mutex.@lock()
 	autoplay := c.auto_advance_queue
+	uid := c.user_id
 	c.nodes_map[node.config.name] = node
 	c.mutex.unlock()
 
 	node.mutex.@lock()
 	node.client = c
 	node.auto_advance_queue = autoplay
+	if node.user_id == '' && uid != '' {
+		node.user_id = uid
+	}
 	node.mutex.unlock()
 	return node
 }
@@ -334,7 +365,11 @@ pub fn (mut c Client) best_node() ?&Node {
 }
 
 // connect_all connects every registered node WebSocket in the background.
+// Returns USER_ID_REQUIRED if user_id has not been set on the client.
 pub fn (mut c Client) connect_all() ! {
+	if c.get_user_id() == '' {
+		return error('USER_ID_REQUIRED')
+	}
 	for mut n in c.nodes() {
 		n.connect()!
 	}
@@ -444,8 +479,13 @@ pub fn (mut c Client) destroy_player(guild_id string) ! {
 }
 
 // update_voice_state records a bot VOICE_STATE_UPDATE and forwards credentials once complete.
-pub fn (mut c Client) update_voice_state(guild_id string, user_id string, session_id string, channel_id ?string) {
-	if user_id != c.user_id {
+// Returns USER_ID_REQUIRED if user_id has not been set on the client.
+pub fn (mut c Client) update_voice_state(guild_id string, user_id string, session_id string, channel_id ?string) ! {
+	bot_id := c.get_user_id()
+	if bot_id == '' {
+		return error('USER_ID_REQUIRED')
+	}
+	if user_id != bot_id {
 		return
 	}
 	c.mutex.@lock()
