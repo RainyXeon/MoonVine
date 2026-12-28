@@ -9,7 +9,7 @@ pub fn new_language_command() context.Command {
 		name:              ['language']
 		description:       'Change the language for the bot'
 		category:          'Utils'
-		accessableby:      [context.AccessableBy.manager]
+		accessableby:      [.manager]
 		usage:             '<language>'
 		aliases:           ['lang']
 		audio:             false

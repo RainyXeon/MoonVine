@@ -9,7 +9,7 @@ pub fn new_prefix_command() context.Command {
 		name:              ['prefix']
 		description:       'Change the prefix for the bot'
 		category:          'Utils'
-		accessableby:      [context.AccessableBy.manager]
+		accessableby:      [.manager]
 		usage:             '<input>'
 		aliases:           ['setprefix']
 		audio:             false

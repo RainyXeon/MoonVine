@@ -617,3 +617,96 @@ fn test_client_events_tracking_and_dropping() {
 	assert client.listener_count() == 0
 	client.close()
 }
+
+@[heap]
+struct ClosedCapture {
+mut:
+	node_reason      string
+	node_attempts    int
+	client_node_name string
+	client_closed    bool
+	client_nodes_len int
+	client_players   int
+	error_count      int
+}
+
+fn test_node_closed_event_removes_node_players_and_queues() {
+	mut client := new_client(user_id: 'bot-42')
+	mut drv := &AutoPlayCaptureDriver{}
+	mut node := client.add_node_with_driver(NodeConfig{
+		name:                   'primary'
+		host:                   '127.0.0.1'
+		port:                   2333
+		max_reconnect_attempts: 3
+	}, drv)
+
+	mut p := client.create_player('guild-1', 'primary') or { panic(err) }
+	p.queue().add(make_test_track('1', 'Track One', 1500), 'u1')
+	client.update_voice_server('guild-1', 'tok', 'ep')
+	assert client.node_count() == 1
+	assert client.player_count() == 1
+	assert node.get_queue('guild-1') != none
+
+	mut cap := &ClosedCapture{}
+	node.on_closed(fn [mut cap] (ev ClosedEvent) {
+		cap.node_reason = ev.reason
+		cap.node_attempts = ev.attempts
+	})
+	closed_id := client.on_closed(fn [mut client, mut cap] (ev ClientClosedEvent) {
+		cap.client_node_name = ev.node.config.name
+		cap.client_closed = ev.node.is_closed()
+		cap.client_nodes_len = client.node_count()
+		cap.client_players = client.player_count()
+	})
+	client.on_error(fn [mut cap] (_ev ErrorEvent) {
+		cap.error_count++
+	})
+	assert client.event_listener_count(.closed) == 1
+
+	node.handle_reconnect_exhausted(3)
+
+	assert cap.error_count == 1
+	assert cap.node_attempts == 3
+	assert cap.node_reason == 'Reached max reconnect attempts (3)'
+	assert cap.client_node_name == 'primary'
+	assert cap.client_closed
+	assert cap.client_nodes_len == 0
+	assert cap.client_players == 0
+	assert node.is_closed()
+	assert client.get_node('primary') == none
+	assert client.get_player('guild-1') == none
+	assert node.get_queue('guild-1') == none
+	assert client.drop_listener(closed_id)
+	assert client.event_listener_count(.closed) == 0
+	client.close()
+}
+
+fn test_player_custom_data_safemap() {
+	mut client := new_client(user_id: 'bot-42')
+	mut drv := &AutoPlayCaptureDriver{}
+	mut node := client.add_node_with_driver(NodeConfig{
+		name: 'primary'
+	}, drv)
+
+	mut p1 := client.create_player('guild-1', 'primary') or { panic(err) }
+	p1.set_data('text_channel_id', '999888')
+	p1.set_data('volume_boost', 2)
+	p1.set_data('announce', true)
+
+	// Another PlayerHandle for the same guild sees the exact same thread-safe data
+	mut p2 := client.get_player('guild-1') or { panic('missing player') }
+	assert p2.has_data('text_channel_id')
+	assert (p2.get_data('text_channel_id') or { panic('missing') }) == PlayerDataValue('999888')
+	assert (p2.get_data('volume_boost') or { panic('missing') }) == PlayerDataValue(2)
+	assert (p2.get_data('announce') or { panic('missing') }) == PlayerDataValue(true)
+	assert p2.data().len() == 3
+
+	p2.delete_data('volume_boost')
+	assert !p1.has_data('volume_boost')
+	assert p1.data().len() == 2
+
+	// drop_player cleans up custom data
+	client.drop_player('guild-1')
+	assert node.get_player_data('guild-1') == none
+	client.close()
+}

@@ -76,6 +76,41 @@ pub fn (mut p PlayerHandle) queue() &Queue {
 	return p.node.queue(p.guild_id)
 }
 
+// data returns the thread-safe custom data SafeMap for this guild player.
+pub fn (mut p PlayerHandle) data() &SafeMap[string, PlayerDataValue] {
+	return p.node.player_data(p.guild_id)
+}
+
+// set_data stores a custom value under key on this guild player's thread-safe data map.
+pub fn (mut p PlayerHandle) set_data(key string, val PlayerDataValue) {
+	mut d := p.data()
+	d.set(key, val)
+}
+
+// get_data returns the custom value stored under key for this guild player, or none if missing.
+pub fn (mut p PlayerHandle) get_data(key string) ?PlayerDataValue {
+	mut d := p.node.get_player_data(p.guild_id) or { return none }
+	return d.get(key)
+}
+
+// has_data reports whether key exists in this guild player's custom data map.
+pub fn (mut p PlayerHandle) has_data(key string) bool {
+	mut d := p.node.get_player_data(p.guild_id) or { return false }
+	return d.has(key)
+}
+
+// delete_data removes key from this guild player's custom data map.
+pub fn (mut p PlayerHandle) delete_data(key string) {
+	if mut d := p.node.get_player_data(p.guild_id) {
+		d.delete(key)
+	}
+}
+
+// clear_data removes all custom values stored for this guild player.
+pub fn (mut p PlayerHandle) clear_data() {
+	p.node.remove_player_data(p.guild_id)
+}
+
 // enqueue appends track to the guild queue and starts playback immediately if nothing is playing.
 pub fn (mut p PlayerHandle) enqueue(track Track, requester string) !QueueTrack {
 	mut q := p.queue()

@@ -5,7 +5,7 @@ A lightweight, driver-based Lavalink wrapper written in V for MoonVine (`libs/lu
 ## Features
 
 - Lavalink v4 WebSocket client (`/v4/websocket`) with automatic reconnect and optional session resuming
-- Typed node events (`on_ready`, `on_player_update`, `on_stats`, `on_track_start`, `on_track_end`, `on_track_exception`, `on_track_stuck`, `on_websocket_closed`, `on_disconnect`, `on_error`, `on_raw`)
+- Typed node events (`on_ready`, `on_player_update`, `on_stats`, `on_track_start`, `on_track_end`, `on_track_exception`, `on_track_stuck`, `on_websocket_closed`, `on_disconnect`, `on_closed`, `on_error`, `on_raw`)
 - Rainlink-inspired `Driver` interface for supporting Lavalink v3, NodeLink, or custom WS/REST audio servers
 - Centralized `Client` manager that tracks nodes, guild players, and voice credentials, passes `node` and/or `player` to every event, and supports dropping individual listeners, entire events, players, and nodes from memory
 - Pluggable `RestTransport` and `WsOpenFn` hooks for logging, proxies, custom dialers, and testing
@@ -43,6 +43,10 @@ fn main() {
 		mut node := ev.node
 		println('[${node.config.name}] ready sid=${ev.event.session_id}')
 		node.configure_resuming(true, 60) or { eprintln(err) }
+	})
+	client.on_closed(fn (ev lunalink.ClientClosedEvent) {
+		// Emitted after all reconnect attempts fail; the node and its players are already removed.
+		eprintln('[${ev.node.config.name}] closed after ${ev.event.attempts} attempt(s): ${ev.event.reason}')
 	})
 
 	// Player & Queue events include BOTH `ev.node` and `ev.player`
@@ -168,6 +172,9 @@ fn main() {
 	})
 	node.on_websocket_closed(fn (ev lunalink.WebSocketClosedEvent) {
 		eprintln('[VoiceWS] closed in ${ev.guild_id}: ${ev.code} ${ev.reason} (remote=${ev.by_remote})')
+	})
+	node.on_closed(fn (ev lunalink.ClosedEvent) {
+		eprintln('[Lavalink] closed after ${ev.attempts} attempt(s): ${ev.reason}')
 	})
 	node.on_error(fn (ev lunalink.ErrorEvent) {
 		eprintln('[Lavalink] error: ${ev.message}')

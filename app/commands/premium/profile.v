@@ -9,7 +9,7 @@ pub fn new_profile_command() context.Command {
 		name:              ['pm', 'profile']
 		description:       'View premium profile from user or guild!'
 		category:          'Premium'
-		accessableby:      [context.AccessableBy.member]
+		accessableby:      [.member]
 		usage:             '<type> <id>'
 		aliases:           []
 		audio:             false

@@ -10,7 +10,7 @@ pub fn new_info_command() context.Command {
 		name:              ['info']
 		description:       'Shows the information of the Bot'
 		category:          'Info'
-		accessableby:      [context.AccessableBy.member]
+		accessableby:      [.member]
 		usage:             ''
 		aliases:           []
 		audio:             false

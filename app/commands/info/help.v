@@ -9,7 +9,7 @@ pub fn new_help_command() context.Command {
 		name:              ['help']
 		description:       'Shows the uptime information of the Bot'
 		category:          'Info'
-		accessableby:      [context.AccessableBy.member]
+		accessableby:      [.member]
 		usage:             '<command_name>'
 		aliases:           ['h']
 		audio:             false

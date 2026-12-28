@@ -7,6 +7,7 @@ pub enum ClientEventKind {
 	ready
 	stats
 	disconnect
+	closed
 	error
 	raw
 	player_update
@@ -46,6 +47,14 @@ pub mut:
 	node &Node
 pub:
 	event DisconnectEvent
+}
+
+// ClientClosedEvent wraps a ClosedEvent together with the Node that was closed.
+pub struct ClientClosedEvent {
+pub mut:
+	node &Node
+pub:
+	event ClosedEvent
 }
 
 // ClientErrorEvent wraps an ErrorEvent together with the Node that emitted it.
@@ -230,6 +239,7 @@ mut:
 	ready_listeners            []ListenerEntry[ClientReadyEvent]
 	stats_listeners            []ListenerEntry[ClientStatsEvent]
 	disconnect_listeners       []ListenerEntry[ClientDisconnectEvent]
+	closed_listeners           []ListenerEntry[ClientClosedEvent]
 	error_listeners            []ListenerEntry[ClientErrorEvent]
 	raw_listeners              []ListenerEntry[ClientRawEvent]
 	player_update_listeners    []ListenerEntry[ClientPlayerUpdateEvent]
@@ -397,6 +407,7 @@ pub fn (mut c Client) remove_node(name string) bool {
 
 	for gid in dropped_guilds {
 		node.remove_queue(gid)
+		node.remove_player_data(gid)
 	}
 	node.mutex.@lock()
 	node.client = unsafe { nil }
@@ -418,7 +429,7 @@ pub fn (mut c Client) create_player(guild_id string, node_name string) !PlayerHa
 	voice := c.voices[guild_id] or { VoiceState{} }
 	c.mutex.unlock()
 
-	if voice.ready() && node.get_session_id() != '' {
+	if voice.ready() && (voice.channel_id or { '' }) != '' && node.get_session_id() != '' {
 		node.update_voice(guild_id, voice)!
 	}
 	return node.player(guild_id)
@@ -463,6 +474,7 @@ pub fn (mut c Client) drop_player(guild_id string) {
 
 	if !isnil(node) {
 		node.remove_queue(guild_id)
+		node.remove_player_data(guild_id)
 	}
 }
 
@@ -501,7 +513,7 @@ pub fn (mut c Client) update_voice_state(guild_id string, user_id string, sessio
 	}
 	c.mutex.unlock()
 
-	if state.ready() && !isnil(node) && node.get_session_id() != '' {
+	if state.ready() && (state.channel_id or { '' }) != '' && !isnil(node) && node.get_session_id() != '' {
 		node.update_voice(guild_id, state) or {
 			node.emit_error('Voice state forward failed for guild ${guild_id}: ${err}')
 		}
@@ -524,7 +536,7 @@ pub fn (mut c Client) update_voice_server(guild_id string, token string, endpoin
 	}
 	c.mutex.unlock()
 
-	if state.ready() && !isnil(node) && node.get_session_id() != '' {
+	if state.ready() && (state.channel_id or { '' }) != '' && !isnil(node) && node.get_session_id() != '' {
 		node.update_voice(guild_id, state) or {
 			node.emit_error('Voice server forward failed for guild ${guild_id}: ${err}')
 		}
@@ -585,6 +597,20 @@ pub fn (mut c Client) on_disconnect(handler fn (ClientDisconnectEvent)) u64 {
 	}
 	id := c.alloc_listener_id()
 	c.disconnect_listeners << ListenerEntry[ClientDisconnectEvent]{
+		id:      id
+		handler: handler
+	}
+	return id
+}
+
+// on_closed registers a closed listener on c and returns its droppable listener ID.
+pub fn (mut c Client) on_closed(handler fn (ClientClosedEvent)) u64 {
+	c.mutex.@lock()
+	defer {
+		c.mutex.unlock()
+	}
+	id := c.alloc_listener_id()
+	c.closed_listeners << ListenerEntry[ClientClosedEvent]{
 		id:      id
 		handler: handler
 	}
@@ -810,6 +836,7 @@ pub fn (mut c Client) drop_listener(id u64) bool {
 	return remove_listener_by_id(mut c.ready_listeners, id)
 		|| remove_listener_by_id(mut c.stats_listeners, id)
 		|| remove_listener_by_id(mut c.disconnect_listeners, id)
+		|| remove_listener_by_id(mut c.closed_listeners, id)
 		|| remove_listener_by_id(mut c.error_listeners, id)
 		|| remove_listener_by_id(mut c.raw_listeners, id)
 		|| remove_listener_by_id(mut c.player_update_listeners, id)
@@ -837,6 +864,7 @@ pub fn (mut c Client) drop_event(kind ClientEventKind) {
 		.ready { c.ready_listeners = []ListenerEntry[ClientReadyEvent]{} }
 		.stats { c.stats_listeners = []ListenerEntry[ClientStatsEvent]{} }
 		.disconnect { c.disconnect_listeners = []ListenerEntry[ClientDisconnectEvent]{} }
+		.closed { c.closed_listeners = []ListenerEntry[ClientClosedEvent]{} }
 		.error { c.error_listeners = []ListenerEntry[ClientErrorEvent]{} }
 		.raw { c.raw_listeners = []ListenerEntry[ClientRawEvent]{} }
 		.player_update { c.player_update_listeners = []ListenerEntry[ClientPlayerUpdateEvent]{} }
@@ -868,6 +896,7 @@ pub fn (mut c Client) drop_all_events() {
 	c.ready_listeners = []ListenerEntry[ClientReadyEvent]{}
 	c.stats_listeners = []ListenerEntry[ClientStatsEvent]{}
 	c.disconnect_listeners = []ListenerEntry[ClientDisconnectEvent]{}
+	c.closed_listeners = []ListenerEntry[ClientClosedEvent]{}
 	c.error_listeners = []ListenerEntry[ClientErrorEvent]{}
 	c.raw_listeners = []ListenerEntry[ClientRawEvent]{}
 	c.player_update_listeners = []ListenerEntry[ClientPlayerUpdateEvent]{}
@@ -895,6 +924,7 @@ pub fn (mut c Client) event_listener_count(kind ClientEventKind) int {
 		.ready { c.ready_listeners.len }
 		.stats { c.stats_listeners.len }
 		.disconnect { c.disconnect_listeners.len }
+		.closed { c.closed_listeners.len }
 		.error { c.error_listeners.len }
 		.raw { c.raw_listeners.len }
 		.player_update { c.player_update_listeners.len }
@@ -920,7 +950,7 @@ pub fn (mut c Client) listener_count() int {
 		c.mutex.runlock()
 	}
 	return c.ready_listeners.len + c.stats_listeners.len + c.disconnect_listeners.len +
-		c.error_listeners.len + c.raw_listeners.len + c.player_update_listeners.len +
+		c.closed_listeners.len + c.error_listeners.len + c.raw_listeners.len +
 		c.track_start_listeners.len + c.track_end_listeners.len +
 		c.track_exception_listeners.len + c.track_stuck_listeners.len +
 		c.websocket_closed_listeners.len + c.queue_add_listeners.len +
@@ -978,6 +1008,19 @@ fn (mut c Client) emit_disconnect(mut node Node, ev DisconnectEvent) {
 	handlers := clone_handlers(c.disconnect_listeners)
 	c.mutex.runlock()
 	wrapped := ClientDisconnectEvent{
+		node:  node
+		event: ev
+	}
+	for handler in handlers {
+		handler(wrapped)
+	}
+}
+
+fn (mut c Client) emit_closed(mut node Node, ev ClosedEvent) {
+	c.mutex.rlock()
+	handlers := clone_handlers(c.closed_listeners)
+	c.mutex.runlock()
+	wrapped := ClientClosedEvent{
 		node:  node
 		event: ev
 	}

@@ -26,7 +26,6 @@ pub fn (mut h GuildEventHandler) on_guild_join(guild discord.Guild) {
 	language := h.app.configs.bot.language
 	prefix := h.app.configs.message_content.commands.prefix
 	manifest := vmod.decode(@VMOD_FILE) or { vmod.Manifest{} }
-	autofix_version := (manifest.unknown['autofix_version'] or { ['N/A'] })[0]
 	codename := (manifest.unknown['codename'] or { ['N/A'] })[0]
 
 	owner := h.app.client.users.fetch(guild.owner_id) or {
@@ -61,7 +60,6 @@ pub fn (mut h GuildEventHandler) on_guild_join(guild discord.Guild) {
       ${h.app.i18n.get(language, 'event.message', 'help2', '`${prefix}info` or `/info`')}
       ${h.app.i18n.get(language, 'event.message', 'ver', manifest.version)}
       ${h.app.i18n.get(language, 'event.message', 'djs', discord.metadata_version_string)}
-      ${h.app.i18n.get(language, 'event.message', 'lavalink', autofix_version)}
       ${h.app.i18n.get(language, 'event.message', 'codename', codename)}
 		'.trim_indent())
 		.set_color(h.app.configs.bot.embed_color) or {

@@ -5,6 +5,7 @@ import app.commands.info
 import app.commands.utils
 import app.commands.owner
 import app.commands.premium
+import app.commands.music
 
 pub fn initialize(mut app context.App) {
 	app.log_debug('[Initialize]: [Bot Command]: Starting to register commands...')
@@ -14,6 +15,7 @@ pub fn initialize(mut app context.App) {
 		utils.initialize,
 		owner.initialize,
 		premium.initialize,
+		music.initialize
 	]
 
 	for init_fn in initializers {

@@ -8,7 +8,7 @@ pub fn new_ping_command() context.Command {
 		name:              ['ping']
 		description:       'Shows the ping information of the Bot'
 		category:          'Info'
-		accessableby:      [context.AccessableBy.member]
+		accessableby:      [.member]
 		usage:             ''
 		aliases:           []
 		audio:             false

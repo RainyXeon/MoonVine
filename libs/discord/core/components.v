@@ -171,7 +171,9 @@ pub:
 	message_id         string
 	component_type     ComponentType
 	ttl_ms             i64
-	filter             fn (ix InteractionCreateEvent) !bool = fn (ix InteractionCreateEvent) !bool { return true }
+	filter             fn (ix InteractionCreateEvent) !bool = fn (ix InteractionCreateEvent) !bool {
+		return true
+	}
 	collect_events_mtx sync.Mutex
 	end_events_mtx     sync.Mutex
 pub mut:

@@ -9,7 +9,7 @@ pub fn new_remove_command() context.Command {
 		name:              ['pm', 'remove']
 		description:       'Remove premium from user or guild!'
 		category:          'Premium'
-		accessableby:      [context.AccessableBy.admin]
+		accessableby:      [.admin]
 		usage:             '<type> <id>'
 		aliases:           ['prm']
 		audio:             false

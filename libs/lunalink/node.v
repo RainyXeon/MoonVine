@@ -16,6 +16,7 @@ pub mut:
 	on_track_stuck      []fn (TrackStuckEvent)
 	on_websocket_closed []fn (WebSocketClosedEvent)
 	on_disconnect       []fn (DisconnectEvent)
+	on_closed           []fn (ClosedEvent)
 	on_error            []fn (ErrorEvent)
 	on_raw              []fn (string)
 }
@@ -41,6 +42,7 @@ mut:
 	auto_advance_queue bool
 	stats              StatsEvent
 	queues             map[string]&Queue
+	player_data_map    map[string]&SafeMap[string, PlayerDataValue]
 	client             &Client           = unsafe { nil }
 	ws                 &websocket.Client = unsafe { nil }
 	mutex              sync.RwMutex
@@ -163,6 +165,59 @@ pub fn (mut n Node) remove_queue(guild_id string) {
 		existing.parent = unsafe { nil }
 	}
 	n.queues.delete(guild_id)
+	n.mutex.unlock()
+}
+
+// clear_queues detaches and deletes all guild queues on this node.
+pub fn (mut n Node) clear_queues() {
+	n.mutex.@lock()
+	for _, mut existing in n.queues {
+		existing.parent = unsafe { nil }
+	}
+	n.queues = map[string]&Queue{}
+	n.mutex.unlock()
+}
+
+// player_data returns the thread-safe custom data map for guild_id, creating it if missing.
+pub fn (mut n Node) player_data(guild_id string) &SafeMap[string, PlayerDataValue] {
+	n.mutex.@lock()
+	defer {
+		n.mutex.unlock()
+	}
+	if existing := n.player_data_map[guild_id] {
+		return existing
+	}
+	mut store := &SafeMap[string, PlayerDataValue]{}
+	n.player_data_map[guild_id] = store
+	return store
+}
+
+// get_player_data returns the existing custom data map for guild_id, or none if none exists.
+pub fn (mut n Node) get_player_data(guild_id string) ?&SafeMap[string, PlayerDataValue] {
+	n.mutex.rlock()
+	defer {
+		n.mutex.runlock()
+	}
+	return n.player_data_map[guild_id] or { return none }
+}
+
+// remove_player_data deletes the custom data map for guild_id.
+pub fn (mut n Node) remove_player_data(guild_id string) {
+	n.mutex.@lock()
+	if mut existing := n.player_data_map[guild_id] {
+		existing.clear()
+	}
+	n.player_data_map.delete(guild_id)
+	n.mutex.unlock()
+}
+
+// clear_player_data clears and deletes all guild custom data maps on this node.
+pub fn (mut n Node) clear_player_data() {
+	n.mutex.@lock()
+	for _, mut existing in n.player_data_map {
+		existing.clear()
+	}
+	n.player_data_map = map[string]&SafeMap[string, PlayerDataValue]{}
 	n.mutex.unlock()
 }
 
@@ -396,6 +451,12 @@ pub fn (mut n Node) on_disconnect(handler fn (DisconnectEvent)) &Node {
 	return n
 }
 
+// on_closed registers a handler invoked when the node gives up reconnecting after exhausting max_reconnect_attempts.
+pub fn (mut n Node) on_closed(handler fn (ClosedEvent)) &Node {
+	n.events.on_closed << handler
+	return n
+}
+
 // on_error registers a handler invoked on WebSocket, decode, or reconnect errors.
 pub fn (mut n Node) on_error(handler fn (ErrorEvent)) &Node {
 	n.events.on_error << handler
@@ -539,7 +600,7 @@ fn (mut n Node) run_loop(mut initial_ws websocket.Client) {
 		}
 		max_attempts := n.config.max_reconnect_attempts
 		if max_attempts > 0 && attempts >= max_attempts {
-			n.emit_error('Reached max reconnect attempts (${max_attempts})')
+			n.handle_reconnect_exhausted(max_attempts)
 			break
 		}
 		attempts++
@@ -557,6 +618,34 @@ fn (mut n Node) run_loop(mut initial_ws websocket.Client) {
 			continue
 		}
 		attempts = 0
+	}
+}
+
+fn (mut n Node) handle_reconnect_exhausted(attempts int) {
+	reason := 'Reached max reconnect attempts (${attempts})'
+	n.emit_error(reason)
+
+	n.mutex.@lock()
+	n.closed = true
+	n.connected = false
+	mut client := n.client
+	n.mutex.unlock()
+
+	n.clear_queues()
+	n.clear_player_data()
+	if !isnil(client) {
+		client.remove_node(n.config.name)
+	}
+
+	ev := ClosedEvent{
+		reason:   reason
+		attempts: attempts
+	}
+	for handler in n.events.on_closed {
+		handler(ev)
+	}
+	if !isnil(client) {
+		client.emit_closed(mut n, ev)
 	}
 }
 

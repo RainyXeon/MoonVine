@@ -8,7 +8,7 @@ pub fn new_shutdown_command() context.Command {
 		name:              ['shutdown']
 		description:       'Shuts down the client!'
 		category:          'Owner'
-		accessableby:      [context.AccessableBy.owner]
+		accessableby:      [.owner]
 		usage:             ''
 		aliases:           []
 		audio:             false

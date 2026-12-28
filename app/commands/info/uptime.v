@@ -9,7 +9,7 @@ pub fn new_uptime_command() context.Command {
 		name:              ['uptime']
 		description:       'Shows the uptime information of the Bot'
 		category:          'Info'
-		accessableby:      [context.AccessableBy.member]
+		accessableby:      [.member]
 		usage:             ''
 		aliases:           []
 		audio:             false

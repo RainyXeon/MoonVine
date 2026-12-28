@@ -3,6 +3,7 @@ module guild
 import libs.discord.core as discord
 import app.context
 import app.database.quick
+import app.utils
 
 pub fn (mut h GuildEventHandler) on_interaction_create(interaction discord.InteractionCreateEvent) {
 	// INFO: Preparing data with null handling
@@ -99,8 +100,27 @@ pub fn (mut h GuildEventHandler) on_interaction_create(interaction discord.Inter
 	}
 
 	// INFO: Check availability
+	if command.audio && h.app.lunalink.node_count() == 0 {
+		interaction.reply(discord.CreateMessageParams{
+			content: ' '
+			embeds:  [
+				discord.Embed{}
+					.set_description(h.app.i18n.get(bot_language, 'error', 'bl_user', bot_id))
+					.set_color(h.app.configs.bot.embed_color) or {
+					h.app.log_error('${err}')
+					return
+				},
+			]
+		}) or {
+			h.app.log_error('${err}')
+			return
+		}
+		return
+	}
+
+
 	if command.same_voice_check {
-		user_in_voice, user_same_voice := check_user_voice(mut h.app.client, guild_id, user_id)
+		user_in_voice, user_same_voice := utils.check_user_voice(mut h.app.client, guild_id, user_id)
 		if !(user_in_voice && user_same_voice) {
 			interaction.reply(discord.CreateMessageParams{
 				content: ' '

@@ -11,7 +11,7 @@ pub fn new_redeem_command() context.Command {
 		name:              ['pm', 'redeem']
 		description:       'Redeem your premium!'
 		category:          'Premium'
-		accessableby:      [context.AccessableBy.member]
+		accessableby:      [.member]
 		usage:             '<type> <code>'
 		aliases:           []
 		audio:             false

@@ -8,6 +8,8 @@ pub fn (mut h GuildEventHandler) on_guild_delete(ev discord.GuildDeleteEvent) {
 		return
 	}
 
+	h.app.lunalink.destroy_player(ev.id) or {}
+
 	guild := ev.guild or {
 		h.app.log_info('[Discord I-SDK]: [Event]: Left uncached guild: ${ev.id}')
 		return
@@ -20,7 +22,7 @@ pub fn (mut h GuildEventHandler) on_guild_delete(ev discord.GuildDeleteEvent) {
 		return
 	}
 
-	event_channel := h.app.client.channels.cache.get(log_channel_id) or {
+	event_channel := h.app.client.channels.fetch(log_channel_id) or {
 		h.app.client.channels.fetch(log_channel_id) or {
 			h.app.log_debug('${err}')
 			return

@@ -9,7 +9,7 @@ pub fn new_blacklist_command() context.Command {
 		name:              ['blacklist']
 		description:       'Blacklist specific users from using bot.'
 		category:          'Owner'
-		accessableby:      [context.AccessableBy.owner]
+		accessableby:      [.owner]
 		usage:             ''
 		aliases:           []
 		audio:             false

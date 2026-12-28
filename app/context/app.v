@@ -25,7 +25,6 @@ pub mut:
 	commands       AppCommand                             = AppCommand{}
 	cache          AppCache                               = AppCache{}
 	lunalink       &lunalink.Client                       = lunalink.new_client()
-	avaliable_node lru_cache.Cache[string, lunalink.Node] = lru_cache.Cache[string, lunalink.Node]{}
 }
 
 pub struct AppCache {

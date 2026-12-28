@@ -12,7 +12,7 @@ pub fn new_generate_command() context.Command {
 		name:              ['pm', 'generate']
 		description:       'Generate a premium code!'
 		category:          'Premium'
-		accessableby:      [context.AccessableBy.admin]
+		accessableby:      [.admin]
 		usage:             '<type> <number>'
 		aliases:           ['pmg']
 		audio:             false

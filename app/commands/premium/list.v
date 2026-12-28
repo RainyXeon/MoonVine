@@ -12,7 +12,7 @@ pub fn new_list_command() context.Command {
 		name:              ['pm', 'list']
 		description:       'List premium from user or guild!'
 		category:          'Premium'
-		accessableby:      [context.AccessableBy.admin]
+		accessableby:      [.admin]
 		usage:             '<type> <page>'
 		aliases:           ['prl']
 		audio:             false

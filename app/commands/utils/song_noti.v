@@ -9,7 +9,7 @@ pub fn new_song_noti_command() context.Command {
 		name:              ['songnoti']
 		description:       'Enable or disable the player control notifications'
 		category:          'Utils'
-		accessableby:      [context.AccessableBy.manager]
+		accessableby:      [.manager]
 		usage:             '<input>'
 		aliases:           ['setprefix']
 		audio:             false

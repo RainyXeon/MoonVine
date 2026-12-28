@@ -3,6 +3,7 @@ module guild
 import libs.discord.core as discord
 import app.context
 import app.database.quick
+import app.utils
 
 pub fn (mut h GuildEventHandler) on_message_create(msg discord.Message) {
 	// INFO: Preparing data with null handling
@@ -91,7 +92,7 @@ pub fn (mut h GuildEventHandler) on_message_create(msg discord.Message) {
 
 	// INFO: Check availability
 	if command.same_voice_check {
-		user_in_voice, user_same_voice := check_user_voice(mut h.app.client, guild_id, msg.author.id)
+		user_in_voice, user_same_voice := utils.check_user_voice(mut h.app.client, guild_id, msg.author.id)
 		if !(user_in_voice && user_same_voice) {
 			msg.reply(discord.CreateMessageParams{
 				content: ' '

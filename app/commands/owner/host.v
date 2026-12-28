@@ -217,7 +217,7 @@ pub fn new_host_command() context.Command {
 		name:              ['host']
 		description:       'Show the host information/status!'
 		category:          'Owner'
-		accessableby:      [context.AccessableBy.owner]
+		accessableby:      [.owner]
 		usage:             ''
 		aliases:           []
 		audio:             false

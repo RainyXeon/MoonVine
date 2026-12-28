@@ -8,7 +8,7 @@ pub fn new_dev_command() context.Command {
 		name:              ['developer']
 		description:       'Shows the developer information of the Bot (Credit)'
 		category:          'Info'
-		accessableby:      [context.AccessableBy.member]
+		accessableby:      [.member]
 		usage:             ''
 		aliases:           []
 		audio:             false

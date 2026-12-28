@@ -8,7 +8,7 @@ pub fn new_invite_command() context.Command {
 		name:              ['invite']
 		description:       'Shows the invite information of the Bot'
 		category:          'Info'
-		accessableby:      [context.AccessableBy.member]
+		accessableby:      [.member]
 		usage:             ''
 		aliases:           []
 		audio:             false

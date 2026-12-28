@@ -445,6 +445,13 @@ pub:
 	reason string
 }
 
+// ClosedEvent is emitted when a node stops reconnecting after exhausting all reconnect attempts.
+pub struct ClosedEvent {
+pub:
+	reason   string
+	attempts int
+}
+
 // ErrorEvent is emitted on WebSocket, decoding, or reconnect errors.
 pub struct ErrorEvent {
 pub:
