@@ -12,7 +12,6 @@ pub fn new_dev_command() context.Command {
 		usage:             ''
 		aliases:           []
 		audio:             false
-		player_check:      false
 		using_interaction: true
 		same_voice_check:  false
 		options:           []
@@ -28,7 +27,7 @@ fn dev_execute(mut app context.App, mut invocation context.CommandInvocation) !b
 		.set_title(app.i18n.get(invocation.language, 'command.info', 'dev_title'))
 		.set_description(app.i18n.get(invocation.language, 'command.info', 'dev_desc'))
 		.set_footer(text: app.i18n.get(invocation.language, 'command.info', 'dev_foot'))
-		.set_color(app.configs.bot.embed_color)!
+		.set_color(app.configs.bot.embed_color)
 
 	row := discord.action_row([
 		discord.link_button('Github (RainyXeon)', 'https://github.com/RainyXeon')

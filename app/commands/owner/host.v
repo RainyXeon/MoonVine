@@ -221,7 +221,6 @@ pub fn new_host_command() context.Command {
 		usage:             ''
 		aliases:           []
 		audio:             false
-		player_check:      false
 		using_interaction: true
 		same_voice_check:  false
 		options:           []
@@ -311,7 +310,7 @@ fn host_execute(mut app context.App, mut invocation context.CommandInvocation) !
 			name:     '${bot_username} Host Status'
 			icon_url: discord.display_avatar_url(bot_id, bot_avatar)
 		})
-		.set_color(app.configs.bot.embed_color)!
+		.set_color(app.configs.bot.embed_color)
 		.set_fields([
 			discord.EmbedField{ name: 'Host info', value: host_info },
 			discord.EmbedField{ name: 'Bot info', value: bot_info },

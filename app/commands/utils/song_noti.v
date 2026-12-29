@@ -13,7 +13,6 @@ pub fn new_song_noti_command() context.Command {
 		usage:             '<input>'
 		aliases:           ['setprefix']
 		audio:             false
-		player_check:      false
 		using_interaction: false
 		same_voice_check:  false
 		options:           [
@@ -47,7 +46,7 @@ fn song_noti_execute(mut app context.App, mut invocation context.CommandInvocati
 	if new_song_noti !in ['enable', 'disable'] {
 		embed := discord.Embed{}
 			.set_description(app.i18n.get(invocation.language, 'error', 'arg_error', '**enable** / **disable**!'))
-			.set_color(app.configs.bot.embed_color)!
+			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 		return true
@@ -63,7 +62,7 @@ fn song_noti_execute(mut app context.App, mut invocation context.CommandInvocati
 
 	embed := discord.Embed{}
 		.set_description(app.i18n.get(invocation.language, 'command.utils', 'songnoti_set', new_song_noti))
-		.set_color(app.configs.bot.embed_color)!
+		.set_color(app.configs.bot.embed_color)
 
 	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 	return true

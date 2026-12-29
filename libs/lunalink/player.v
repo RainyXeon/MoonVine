@@ -71,6 +71,22 @@ pub fn (mut p PlayerHandle) destroy() ! {
 	p.node.destroy_player(p.guild_id)!
 }
 
+// reset stops playback, clears the guild queue and custom data, and restores initial player settings without destroying the player.
+pub fn (mut p PlayerHandle) reset() !Player {
+	mut q := p.queue()
+	q.reset()
+	q.set_loop(.off)
+	p.clear_data()
+	return p.update(UpdatePlayerParams{
+		track:   UpdateTrackParams{
+			stop: true
+		}
+		volume:  100
+		paused:  false
+		filters: Filters{}
+	})
+}
+
 // queue returns the guild Queue attached to this player's Node.
 pub fn (mut p PlayerHandle) queue() &Queue {
 	return p.node.queue(p.guild_id)

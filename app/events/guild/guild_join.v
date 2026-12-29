@@ -62,10 +62,7 @@ pub fn (mut h GuildEventHandler) on_guild_join(guild discord.Guild) {
       ${h.app.i18n.get(language, 'event.message', 'djs', discord.metadata_version_string)}
       ${h.app.i18n.get(language, 'event.message', 'codename', codename)}
 		'.trim_indent())
-		.set_color(h.app.configs.bot.embed_color) or {
-		h.app.log_error('${err}')
-		return
-	}
+		.set_color(h.app.configs.bot.embed_color)
 
 	owner_dm.send(discord.CreateMessageParams{ content: ' ', embeds: [embed] }) or {
 		h.app.log_error('${err}')
@@ -115,10 +112,7 @@ fn guild_join(mut app context.App, guild discord.Guild, language string, owner_u
 			},
 		])
 		.set_current_timestamp()
-		.set_color(app.configs.bot.embed_color) or {
-		app.log_error('${err}')
-		return
-	}
+		.set_color(app.configs.bot.embed_color)
 
 	event_channel.send(discord.CreateMessageParams{ content: ' ', embeds: [embed] }) or {
 		app.log_error('${err}')

@@ -12,7 +12,6 @@ pub fn new_invite_command() context.Command {
 		usage:             ''
 		aliases:           []
 		audio:             false
-		player_check:      false
 		using_interaction: true
 		same_voice_check:  false
 		options:           []
@@ -41,7 +40,7 @@ fn invite_execute(mut app context.App, mut invocation context.CommandInvocation)
 			},
 		])
 		.set_current_timestamp()
-		.set_color(app.configs.bot.embed_color)!
+		.set_color(app.configs.bot.embed_color)
 
 	row := discord.action_row([
 		discord.link_button('Invite Me', 'https://discord.com/api/oauth2/authorize?client_id=${bot_id}&permissions=8&scope=bot%20applications.commands'),

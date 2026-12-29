@@ -58,10 +58,7 @@ pub fn (mut h GuildEventHandler) on_interaction_create(interaction discord.Inter
 			embeds:  [
 				discord.Embed{}
 					.set_description(h.app.i18n.get(bot_language, 'error', 'bl_guild', bot_id))
-					.set_color(h.app.configs.bot.embed_color) or {
-					h.app.log_error('${err}')
-					return
-				},
+					.set_color(h.app.configs.bot.embed_color),
 			]
 		}) or {
 			h.app.log_error('${err}')
@@ -80,10 +77,7 @@ pub fn (mut h GuildEventHandler) on_interaction_create(interaction discord.Inter
 			embeds:  [
 				discord.Embed{}
 					.set_description(h.app.i18n.get(bot_language, 'error', 'bl_user', bot_id))
-					.set_color(h.app.configs.bot.embed_color) or {
-					h.app.log_error('${err}')
-					return
-				},
+					.set_color(h.app.configs.bot.embed_color),
 			]
 		}) or {
 			h.app.log_error('${err}')
@@ -106,10 +100,7 @@ pub fn (mut h GuildEventHandler) on_interaction_create(interaction discord.Inter
 			embeds:  [
 				discord.Embed{}
 					.set_description(h.app.i18n.get(bot_language, 'error', 'bl_user', bot_id))
-					.set_color(h.app.configs.bot.embed_color) or {
-					h.app.log_error('${err}')
-					return
-				},
+					.set_color(h.app.configs.bot.embed_color),
 			]
 		}) or {
 			h.app.log_error('${err}')
@@ -117,7 +108,6 @@ pub fn (mut h GuildEventHandler) on_interaction_create(interaction discord.Inter
 		}
 		return
 	}
-
 
 	if command.same_voice_check {
 		user_in_voice, user_same_voice := utils.check_user_voice(mut h.app.client, guild_id, user_id)
@@ -131,10 +121,7 @@ pub fn (mut h GuildEventHandler) on_interaction_create(interaction discord.Inter
 						} else {
 							'no_same_voice'
 						}))
-						.set_color(h.app.configs.bot.embed_color) or {
-						h.app.log_error('${err}')
-						return
-					},
+						.set_color(h.app.configs.bot.embed_color),
 				]
 			}) or {
 				h.app.log_error('${err}')
@@ -151,10 +138,7 @@ pub fn (mut h GuildEventHandler) on_interaction_create(interaction discord.Inter
 			embeds:  [
 				discord.Embed{}
 					.set_description(h.app.i18n.get(bot_language, 'error', 'user_no_perms', 'ManageGuild'))
-					.set_color(h.app.configs.bot.embed_color) or {
-					h.app.log_error('${err}')
-					return
-				},
+					.set_color(h.app.configs.bot.embed_color),
 			]
 		}) or {
 			h.app.log_error('${err}')
@@ -179,10 +163,7 @@ pub fn (mut h GuildEventHandler) on_interaction_create(interaction discord.Inter
 			embeds:  [
 				discord.Embed{}
 					.set_description(h.app.i18n.get(bot_language, 'error', 'owner_only'))
-					.set_color(h.app.configs.bot.embed_color) or {
-					h.app.log_error('${err}')
-					return
-				},
+					.set_color(h.app.configs.bot.embed_color),
 			]
 		}) or {
 			h.app.log_error('${err}')
@@ -197,10 +178,7 @@ pub fn (mut h GuildEventHandler) on_interaction_create(interaction discord.Inter
 			embeds:  [
 				discord.Embed{}
 					.set_description(h.app.i18n.get(bot_language, 'error', 'user_no_perms', 'dreamvast@admin'))
-					.set_color(h.app.configs.bot.embed_color) or {
-					h.app.log_error('${err}')
-					return
-				},
+					.set_color(h.app.configs.bot.embed_color),
 			]
 		}) or {
 			h.app.log_error('${err}')
@@ -220,10 +198,7 @@ pub fn (mut h GuildEventHandler) on_interaction_create(interaction discord.Inter
 					})
 					.set_description(h.app.i18n.get(bot_language, 'error', 'no_premium_desc'))
 					.set_current_timestamp()
-					.set_color(h.app.configs.bot.embed_color) or {
-					h.app.log_error('${err}')
-					return
-				},
+					.set_color(h.app.configs.bot.embed_color),
 			]
 		}) or {
 			h.app.log_error('${err}')
@@ -243,10 +218,7 @@ pub fn (mut h GuildEventHandler) on_interaction_create(interaction discord.Inter
 					})
 					.set_description(h.app.i18n.get(bot_language, 'error', 'user_no_perms', 'no_guild_premium_desc'))
 					.set_current_timestamp()
-					.set_color(h.app.configs.bot.embed_color) or {
-					h.app.log_error('${err}')
-					return
-				},
+					.set_color(h.app.configs.bot.embed_color),
 			]
 		}) or {
 			h.app.log_error('${err}')

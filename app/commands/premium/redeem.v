@@ -15,7 +15,6 @@ pub fn new_redeem_command() context.Command {
 		usage:             '<type> <code>'
 		aliases:           []
 		audio:             false
-		player_check:      false
 		using_interaction: true
 		same_voice_check:  false
 		options:           [
@@ -65,7 +64,7 @@ fn redeem_execute(mut app context.App, mut invocation context.CommandInvocation)
 	if mode.len == 0 || mode !in available_mode {
 		embed := discord.Embed{}
 			.set_description(app.i18n.get(invocation.language, 'command.premium', 'redeem_invalid_mode'))
-			.set_color(app.configs.bot.embed_color)!
+			.set_color(app.configs.bot.embed_color)
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 		return true
 	}
@@ -73,7 +72,7 @@ fn redeem_execute(mut app context.App, mut invocation context.CommandInvocation)
 	if code.len == 0 {
 		embed := discord.Embed{}
 			.set_description(app.i18n.get(invocation.language, 'command.premium', 'redeem_invalid'))
-			.set_color(app.configs.bot.embed_color)!
+			.set_color(app.configs.bot.embed_color)
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 		return true
 	}
@@ -84,7 +83,7 @@ fn redeem_execute(mut app context.App, mut invocation context.CommandInvocation)
 			app.db.mutex.unlock()
 			embed := discord.Embed{}
 				.set_description(app.i18n.get(invocation.language, 'command.premium', 'redeem_already_guild'))
-				.set_color(app.configs.bot.embed_color)!
+				.set_color(app.configs.bot.embed_color)
 			invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 			return true
 		}
@@ -93,7 +92,7 @@ fn redeem_execute(mut app context.App, mut invocation context.CommandInvocation)
 			app.db.mutex.unlock()
 			embed := discord.Embed{}
 				.set_description(app.i18n.get(invocation.language, 'command.premium', 'redeem_already'))
-				.set_color(app.configs.bot.embed_color)!
+				.set_color(app.configs.bot.embed_color)
 			invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 			return true
 		}
@@ -104,7 +103,7 @@ fn redeem_execute(mut app context.App, mut invocation context.CommandInvocation)
 		app.db.mutex.unlock()
 		embed := discord.Embed{}
 			.set_description(app.i18n.get(invocation.language, 'command.premium', 'redeem_invalid'))
-			.set_color(app.configs.bot.embed_color)!
+			.set_color(app.configs.bot.embed_color)
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 		return true
 	}
@@ -114,7 +113,7 @@ fn redeem_execute(mut app context.App, mut invocation context.CommandInvocation)
 		app.db.mutex.unlock()
 		embed := discord.Embed{}
 			.set_description(app.i18n.get(invocation.language, 'command.premium', 'redeem_invalid'))
-			.set_color(app.configs.bot.embed_color)!
+			.set_color(app.configs.bot.embed_color)
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 		return true
 	}
@@ -180,7 +179,7 @@ fn build_redeem_success_embed(app context.App, language string, bot_id string, b
 		})
 		.set_description(app.i18n.get(language, 'command.premium', 'redeem_desc', premium.plan, expiry_text))
 		.set_current_timestamp()
-		.set_color(app.configs.bot.embed_color)!
+		.set_color(app.configs.bot.embed_color)
 }
 
 @[params]
@@ -236,7 +235,7 @@ fn generate_embed(mut app context.App, language string, params GenerateEmbedPara
 		.set_author(name: app.i18n.get(language, 'event.premium', params.lang_title))
 		.set_fields(embed_field)
 		.set_current_timestamp()
-		.set_color(app.configs.bot.embed_color)!
+		.set_color(app.configs.bot.embed_color)
 }
 
 fn send_guild_redeem_log(mut app context.App, mut invocation context.CommandInvocation, premium models.GuildPremium) ! {

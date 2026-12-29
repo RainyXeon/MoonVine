@@ -13,7 +13,6 @@ pub fn new_blacklist_command() context.Command {
 		usage:             ''
 		aliases:           []
 		audio:             false
-		player_check:      false
 		using_interaction: true
 		same_voice_check:  false
 		options:           [
@@ -74,7 +73,7 @@ fn blacklist_execute(mut app context.App, mut invocation context.CommandInvocati
 	if target_mode !in accept_mode {
 		embed := discord.Embed{}
 			.set_description(app.i18n.get(invocation.language, 'command.utils', 'bl_invalid_mode'))
-			.set_color(app.configs.bot.embed_color)!
+			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 		return true
@@ -83,7 +82,7 @@ fn blacklist_execute(mut app context.App, mut invocation context.CommandInvocati
 	if target_type !in accept_type {
 		embed := discord.Embed{}
 			.set_description(app.i18n.get(invocation.language, 'command.utils', 'bl_invalid_type'))
-			.set_color(app.configs.bot.embed_color)!
+			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 		return true
@@ -103,7 +102,7 @@ fn add_data(mut app context.App, mut invocation context.CommandInvocation, targe
 		app.db.mutex.unlock()
 		embed := discord.Embed{}
 			.set_description(app.i18n.get(invocation.language, 'command.utils', 'bl_add', target_id))
-			.set_color(app.configs.bot.embed_color)!
+			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 		return true
@@ -114,7 +113,7 @@ fn add_data(mut app context.App, mut invocation context.CommandInvocation, targe
 		app.client.guilds.fetch(target_id)!.leave()!
 		embed := discord.Embed{}
 			.set_description(app.i18n.get(invocation.language, 'command.utils', 'bl_add', target_id))
-			.set_color(app.configs.bot.embed_color)!
+			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 		return true
@@ -128,7 +127,7 @@ fn remove_data(mut app context.App, mut invocation context.CommandInvocation, ta
 		app.db.mutex.unlock()
 		embed := discord.Embed{}
 			.set_description(app.i18n.get(invocation.language, 'command.utils', 'bl_remove', target_id))
-			.set_color(app.configs.bot.embed_color)!
+			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 		return true
@@ -138,7 +137,7 @@ fn remove_data(mut app context.App, mut invocation context.CommandInvocation, ta
 		app.db.mutex.unlock()
 		embed := discord.Embed{}
 			.set_description(app.i18n.get(invocation.language, 'command.utils', 'bl_remove', target_id))
-			.set_color(app.configs.bot.embed_color)!
+			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 		return true

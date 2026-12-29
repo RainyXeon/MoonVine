@@ -6,14 +6,14 @@ import strconv
 // EmbedColor represents an embed color as either a 24-bit integer or a hex string.
 pub type EmbedColor = int | string
 
-// parse_hex_color parses a 6-digit hex color string (with optional #, 0x, or 0X prefix) into an integer.
-pub fn parse_hex_color(hex string) !int {
+// parse_hex_color parses a 6-digit hex color string (with optional #, 0x, or 0X prefix) into an integer. Fallback to #2b2d31
+pub fn parse_hex_color(hex string) int {
 	clean := hex.trim_space().trim_left('#').trim_string_left('0x').trim_string_left('0X')
 	if clean.len != 6 {
-		return error('invalid hex color "${hex}": expected 6 hex digits')
+		return 0x2b2d31
 	}
 	val := strconv.parse_int(clean, 16, 32) or {
-		return error('invalid hex color "${hex}": ${err}')
+		return 0x2b2d31
 	}
 	return int(val)
 }
@@ -61,10 +61,10 @@ pub fn (e Embed) set_url(url string) Embed {
 }
 
 // set_color accepts either an integer (e.g. 0x2B2D31) or a hex string (e.g. '#2B2D31').
-pub fn (e Embed) set_color(color EmbedColor) !Embed {
+pub fn (e Embed) set_color(color EmbedColor) Embed {
 	resolved := match color {
 		int { color }
-		string { parse_hex_color(color)! }
+		string { parse_hex_color(color) }
 	}
 	return Embed{
 		...e

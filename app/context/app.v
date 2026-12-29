@@ -20,11 +20,11 @@ pub:
 	i18n      i18n.Localization
 	uptime    time.StopWatch = time.new_stopwatch()
 pub mut:
-	client         &discord.Client = unsafe { nil }
-	db             database.Database
-	commands       AppCommand                             = AppCommand{}
-	cache          AppCache                               = AppCache{}
-	lunalink       &lunalink.Client                       = lunalink.new_client()
+	client   &discord.Client = unsafe { nil }
+	db       database.Database
+	commands AppCommand       = AppCommand{}
+	cache    AppCache         = AppCache{}
+	lunalink &lunalink.Client = lunalink.new_client()
 }
 
 pub struct AppCache {

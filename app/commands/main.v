@@ -15,7 +15,7 @@ pub fn initialize(mut app context.App) {
 		utils.initialize,
 		owner.initialize,
 		premium.initialize,
-		music.initialize
+		music.initialize,
 	]
 
 	for init_fn in initializers {

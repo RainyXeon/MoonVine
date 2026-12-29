@@ -15,7 +15,6 @@ pub mut:
 	config_volume   int    @[attribute]
 	queue           string @[attribute] // This is json text array
 	previous        string @[attribute] // This is json text array
-	twentyfourseven bool   @[attribute]
 }
 
 pub struct AutoReconnectRepo {
@@ -35,11 +34,6 @@ pub fn (this AutoReconnectRepo) create_table() ! {
 
 pub fn (this AutoReconnectRepo) create_indexes() ! {
 	this.ensure_indexes([
-		IndexDefinition{
-			name:    'idx_autoreconnect_twentyfourseven'
-			table:   'autoreconnect'
-			columns: ['twentyfourseven']
-		},
 		IndexDefinition{
 			name:    'idx_autoreconnect_voice_id'
 			table:   'autoreconnect'
@@ -70,7 +64,6 @@ pub fn (this AutoReconnectRepo) set(data AutoReconnect) ! {
 				config_volume = data.config_volume,
 				queue = data.queue,
 				previous = data.previous,
-				twentyfourseven = data.twentyfourseven
 			where guild_id == data.guild_id
 		}!
 	} else {

@@ -12,7 +12,6 @@ pub fn new_ping_command() context.Command {
 		usage:             ''
 		aliases:           []
 		audio:             false
-		player_check:      false
 		using_interaction: true
 		same_voice_check:  false
 		options:           []
@@ -43,7 +42,7 @@ fn ping_execute(mut app context.App, mut invocation context.CommandInvocation) !
 		)
 		.set_description(app.i18n.get(invocation.language, 'command.info', 'ping_desc', text))
 		.set_current_timestamp()
-		.set_color(app.configs.bot.embed_color)!
+		.set_color(app.configs.bot.embed_color)
 
 	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 	return true

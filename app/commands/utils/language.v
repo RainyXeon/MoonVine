@@ -13,7 +13,6 @@ pub fn new_language_command() context.Command {
 		usage:             '<language>'
 		aliases:           ['lang']
 		audio:             false
-		player_check:      false
 		using_interaction: true
 		same_voice_check:  false
 		options:           [
@@ -37,7 +36,7 @@ fn language_execute(mut app context.App, mut invocation context.CommandInvocatio
 	if new_language.len == 0 || !app.i18n.has_locale(new_language) {
 		embed := discord.Embed{}
 			.set_description(app.i18n.get(invocation.language, 'command.utils', 'provide_lang', app.i18n.get_locales().join(', ')))
-			.set_color(app.configs.bot.embed_color)!
+			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 		return true
@@ -57,7 +56,7 @@ fn language_execute(mut app context.App, mut invocation context.CommandInvocatio
 		} else {
 			app.i18n.get(invocation.language, 'command.utils', 'lang_change', new_language)
 		})
-		.set_color(app.configs.bot.embed_color)!
+		.set_color(app.configs.bot.embed_color)
 
 	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 	return true

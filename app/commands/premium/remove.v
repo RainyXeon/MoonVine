@@ -13,7 +13,6 @@ pub fn new_remove_command() context.Command {
 		usage:             '<type> <id>'
 		aliases:           ['prm']
 		audio:             false
-		player_check:      false
 		using_interaction: true
 		same_voice_check:  false
 		options:           [
@@ -55,7 +54,7 @@ fn remove_execute(mut app context.App, mut invocation context.CommandInvocation)
 	if mode.len == 0 || mode !in available_mode {
 		embed := discord.Embed{}
 			.set_description(app.i18n.get(invocation.language, 'error', 'arg_error', '**guild** / **user**'))
-			.set_color(app.configs.bot.embed_color)!
+			.set_color(app.configs.bot.embed_color)
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 		return true
 	}
@@ -67,7 +66,7 @@ fn remove_execute(mut app context.App, mut invocation context.CommandInvocation)
 			} else {
 				'remove_no_params'
 			}))
-			.set_color(app.configs.bot.embed_color)!
+			.set_color(app.configs.bot.embed_color)
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 		return true
 	}
@@ -79,7 +78,7 @@ fn remove_execute(mut app context.App, mut invocation context.CommandInvocation)
 			app.db.mutex.unlock()
 			embed := discord.Embed{}
 				.set_description(app.i18n.get(invocation.language, 'command.premium', 'guild_remove_404', id))
-				.set_color(app.configs.bot.embed_color)!
+				.set_color(app.configs.bot.embed_color)
 			invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 			return true
 		}
@@ -93,7 +92,7 @@ fn remove_execute(mut app context.App, mut invocation context.CommandInvocation)
 
 		embed := discord.Embed{}
 			.set_description(app.i18n.get(invocation.language, 'command.premium', 'guild_remove_desc', id))
-			.set_color(app.configs.bot.embed_color)!
+			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 		return true
@@ -103,7 +102,7 @@ fn remove_execute(mut app context.App, mut invocation context.CommandInvocation)
 			app.db.mutex.unlock()
 			embed := discord.Embed{}
 				.set_description(app.i18n.get(invocation.language, 'command.premium', 'remove_404', id))
-				.set_color(app.configs.bot.embed_color)!
+				.set_color(app.configs.bot.embed_color)
 			invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 			return true
 		}
@@ -117,7 +116,7 @@ fn remove_execute(mut app context.App, mut invocation context.CommandInvocation)
 
 		embed := discord.Embed{}
 			.set_description(app.i18n.get(invocation.language, 'command.premium', 'remove_desc', id))
-			.set_color(app.configs.bot.embed_color)!
+			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 		return true

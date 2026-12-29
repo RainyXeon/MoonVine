@@ -4,6 +4,7 @@ import app.context
 
 pub fn initialize(mut app context.App) {
 	app.add_commands('Music', [
-		new_music_command()
+		new_join_command(),
+		new_leave_command(),
 	])
 }

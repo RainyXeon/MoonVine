@@ -14,9 +14,8 @@ pub fn new_list_command() context.Command {
 		category:          'Premium'
 		accessableby:      [.admin]
 		usage:             '<type> <page>'
-		aliases:           ['prl']
+		aliases:           ['pml']
 		audio:             false
-		player_check:      false
 		using_interaction: true
 		same_voice_check:  false
 		options:           [
@@ -74,7 +73,7 @@ fn list_execute(mut app context.App, mut invocation context.CommandInvocation) !
 			if mode.len == 0 || mode !in available_mode {
 				embed := discord.Embed{}
 					.set_description(app.i18n.get(invocation.language, 'error', 'arg_error', '**guild** / **user**'))
-					.set_color(app.configs.bot.embed_color)!
+					.set_color(app.configs.bot.embed_color)
 				invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 				return true
 			}
@@ -107,7 +106,7 @@ fn list_guild_mode(mut app context.App, mut invocation context.CommandInvocation
 			)
 			.set_description(if str.len == 0 { '  Nothing' } else { str })
 			.set_footer(text: '${i + 1}/${pages_num}')
-			.set_color(app.configs.bot.embed_color)!
+			.set_color(app.configs.bot.embed_color)
 
 		pages << embed
 	}
@@ -124,7 +123,7 @@ fn list_guild_mode(mut app context.App, mut invocation context.CommandInvocation
 		if page == 0 {
 			embed := discord.Embed{}
 				.set_description(app.i18n.get(invocation.language, 'command.premium', 'guild_list_notnumber'))
-				.set_color(app.configs.bot.embed_color)!
+				.set_color(app.configs.bot.embed_color)
 			invocation.edit_reply(discord.EditMessageParams{ embeds: [embed] })!
 			return true
 		}
@@ -132,7 +131,7 @@ fn list_guild_mode(mut app context.App, mut invocation context.CommandInvocation
 		if page > pages_num || page < 1 {
 			embed := discord.Embed{}
 				.set_description(app.i18n.get(invocation.language, 'command.premium', 'guild_list_page_notfound', pages_num.str()))
-				.set_color(app.configs.bot.embed_color)!
+				.set_color(app.configs.bot.embed_color)
 			invocation.edit_reply(discord.EditMessageParams{ embeds: [embed] })!
 			return true
 		}
@@ -164,7 +163,7 @@ fn list_user_mode(mut app context.App, mut invocation context.CommandInvocation,
 			.set_author(name: app.i18n.get(invocation.language, 'command.premium', 'list_title'))
 			.set_description(if str.len == 0 { '  Nothing' } else { str })
 			.set_footer(text: '${i + 1}/${pages_num}')
-			.set_color(app.configs.bot.embed_color)!
+			.set_color(app.configs.bot.embed_color)
 
 		pages << embed
 	}
@@ -181,7 +180,7 @@ fn list_user_mode(mut app context.App, mut invocation context.CommandInvocation,
 		if page == 0 {
 			embed := discord.Embed{}
 				.set_description(app.i18n.get(invocation.language, 'command.premium', 'list_notnumber'))
-				.set_color(app.configs.bot.embed_color)!
+				.set_color(app.configs.bot.embed_color)
 			invocation.edit_reply(discord.EditMessageParams{ embeds: [embed] })!
 			return true
 		}
@@ -189,7 +188,7 @@ fn list_user_mode(mut app context.App, mut invocation context.CommandInvocation,
 		if page > pages_num || page < 1 {
 			embed := discord.Embed{}
 				.set_description(app.i18n.get(invocation.language, 'command.premium', 'list_page_notfound', pages_num.str()))
-				.set_color(app.configs.bot.embed_color)!
+				.set_color(app.configs.bot.embed_color)
 			invocation.edit_reply(discord.EditMessageParams{ embeds: [embed] })!
 			return true
 		}

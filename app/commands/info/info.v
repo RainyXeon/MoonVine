@@ -14,7 +14,6 @@ pub fn new_info_command() context.Command {
 		usage:             ''
 		aliases:           []
 		audio:             false
-		player_check:      false
 		using_interaction: true
 		same_voice_check:  false
 		options:           []
@@ -61,7 +60,7 @@ fn info_execute(mut app context.App, mut invocation context.CommandInvocation) !
 			icon_url: discord.display_avatar_url(bot_id, bot_avatar)
 		})
 		.set_fields([discord.EmbedField{ name: 'Bot Info', value: bot_info }])
-		.set_color(app.configs.bot.embed_color)!
+		.set_color(app.configs.bot.embed_color)
 
 	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 	return true

@@ -13,7 +13,6 @@ pub fn new_profile_command() context.Command {
 		usage:             '<type> <id>'
 		aliases:           []
 		audio:             false
-		player_check:      false
 		using_interaction: true
 		same_voice_check:  false
 		options:           [
@@ -63,7 +62,7 @@ fn profile_execute(mut app context.App, mut invocation context.CommandInvocation
 		else {
 			embed := discord.Embed{}
 				.set_description(app.i18n.get(invocation.language, 'error', 'arg_error', '**guild** / **user**'))
-				.set_color(app.configs.bot.embed_color)!
+				.set_color(app.configs.bot.embed_color)
 			invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 			return true
 		}
@@ -85,7 +84,7 @@ fn guild_view_profile(mut app context.App, mut invocation context.CommandInvocat
 			})
 			.set_description(app.i18n.get(invocation.language, 'error', 'no_guild_premium_desc'))
 			.set_current_timestamp()
-			.set_color(app.configs.bot.embed_color)!
+			.set_color(app.configs.bot.embed_color)
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 		return true
 	}
@@ -102,7 +101,7 @@ fn guild_view_profile(mut app context.App, mut invocation context.CommandInvocat
 			'<t:${premium_plan.expires_at / 1000}:F>'
 		}))
 		.set_current_timestamp()
-		.set_color(app.configs.bot.embed_color)!
+		.set_color(app.configs.bot.embed_color)
 	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 	return true
 }
@@ -134,7 +133,7 @@ fn user_view_profile(mut app context.App, mut invocation context.CommandInvocati
 			})
 			.set_description(app.i18n.get(invocation.language, 'command.premium', 'profile_error_desc', user.username))
 			.set_current_timestamp()
-			.set_color(app.configs.bot.embed_color)!
+			.set_color(app.configs.bot.embed_color)
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 		return true
 	}
@@ -155,7 +154,7 @@ fn user_view_profile_reply(mut app context.App, mut invocation context.CommandIn
 		})
 		.set_description(app.i18n.get(invocation.language, 'command.premium', 'profile_desc', username, plan, expires_at))
 		.set_current_timestamp()
-		.set_color(app.configs.bot.embed_color)!
+		.set_color(app.configs.bot.embed_color)
 	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 	return true
 }

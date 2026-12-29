@@ -710,3 +710,30 @@ fn test_player_custom_data_safemap() {
 	assert node.get_player_data('guild-1') == none
 	client.close()
 }
+
+fn test_player_reset_keeps_player_and_clears_state() {
+	mut client := new_client(user_id: 'bot-42')
+	mut drv := &AutoPlayCaptureDriver{}
+	mut node := client.add_node_with_driver(NodeConfig{
+		name: 'primary'
+	}, drv)
+	node.set_session_id('sess-1')
+
+	mut p := client.create_player('guild-reset', 'primary') or { panic(err) }
+	p.enqueue_many([make_test_track('1', 'One', 1000), make_test_track('2', 'Two', 2000)], 'u1') or {
+		panic(err)
+	}
+	p.queue().set_loop(.queue)
+	p.set_data('text_id', '12345')
+
+	p.reset() or { panic(err) }
+
+	assert drv.stopped == 1
+	assert client.get_player('guild-reset') != none
+	assert p.queue().get_current() == none
+	assert p.queue().is_empty()
+	assert p.queue().get_previous().len == 0
+	assert p.queue().get_loop() == .off
+	assert node.get_player_data('guild-reset') == none
+	client.close()
+}

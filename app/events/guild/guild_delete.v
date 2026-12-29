@@ -73,10 +73,7 @@ pub fn (mut h GuildEventHandler) on_guild_delete(ev discord.GuildDeleteEvent) {
 			},
 		])
 		.set_current_timestamp()
-		.set_color(h.app.configs.bot.embed_color) or {
-		h.app.log_error('${err}')
-		return
-	}
+		.set_color(h.app.configs.bot.embed_color)
 
 	event_channel.send(discord.CreateMessageParams{
 		content: ' '

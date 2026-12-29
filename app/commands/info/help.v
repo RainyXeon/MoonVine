@@ -13,7 +13,6 @@ pub fn new_help_command() context.Command {
 		usage:             '<command_name>'
 		aliases:           ['h']
 		audio:             false
-		player_check:      false
 		using_interaction: true
 		same_voice_check:  false
 		options:           [
@@ -51,7 +50,7 @@ fn help_execute(mut app context.App, mut invocation context.CommandInvocation) !
 			text:     '${app.i18n.get(invocation.language, 'command.info', 'ce_total')} ${app.commands.data.len}'
 			icon_url: discord.display_avatar_url(bot_id, bot_avatar)
 		})
-		.set_color(app.configs.bot.embed_color)!
+		.set_color(app.configs.bot.embed_color)
 
 	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 	return true
@@ -70,7 +69,7 @@ fn command_help_infomation(app context.App, mut invocation context.CommandInvoca
 		embed := discord.Embed{}
 			.set_title(app.i18n.get(invocation.language, 'command.info', 'ce_finder_invalid'))
 			.set_description(app.i18n.get(invocation.language, 'command.info', 'ce_finder_example'))
-			.set_color(app.configs.bot.embed_color)!
+			.set_color(app.configs.bot.embed_color)
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 		return
 	}
@@ -117,7 +116,7 @@ fn command_help_infomation(app context.App, mut invocation context.CommandInvoca
 				${e_string.aliases} ${e_command_aliases}
 				${e_string.slash} ${e_slash_command}
 			".strip_margin())
-		.set_color(app.configs.bot.embed_color)!
+		.set_color(app.configs.bot.embed_color)
 
 	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 	return

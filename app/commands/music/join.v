@@ -4,7 +4,7 @@ import app.context
 import libs.discord.core as discord
 import app.utils
 
-pub fn new_music_command() context.Command {
+pub fn new_join_command() context.Command {
 	mut command := context.Command{
 		name:              ['join']
 		description:       'Make the bot join the voice channel.'
@@ -13,7 +13,6 @@ pub fn new_music_command() context.Command {
 		usage:             ''
 		aliases:           []
 		audio:             true
-		player_check:      false
 		using_interaction: true
 		same_voice_check:  false
 		options:           []
@@ -29,7 +28,7 @@ fn join_execute(mut app context.App, mut invocation context.CommandInvocation) !
 	user_vc := utils.get_user_voice_channel_id(mut app.client, guild_id, invocation.user.id) or {
 		embed := discord.Embed{}
 			.set_description(app.i18n.get(invocation.language, 'command.music', 'join_voice'))
-			.set_color(app.configs.bot.embed_color)!
+			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 		return true
@@ -45,7 +44,7 @@ fn join_execute(mut app context.App, mut invocation context.CommandInvocation) !
 		}
 		embed := discord.Embed{}
 			.set_description(msg)
-			.set_color(app.configs.bot.embed_color)!
+			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 		return true
@@ -54,7 +53,7 @@ fn join_execute(mut app context.App, mut invocation context.CommandInvocation) !
 	if user_same_voice {
 		embed := discord.Embed{}
 			.set_description(app.i18n.get(invocation.language, 'command.music', 'join_already', '<#${user_vc}>'))
-			.set_color(app.configs.bot.embed_color)!
+			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 		return true
@@ -71,7 +70,7 @@ fn join_execute(mut app context.App, mut invocation context.CommandInvocation) !
 
 	embed := discord.Embed{}
 		.set_description(app.i18n.get(invocation.language, 'command.music', 'join_msg', '<#${user_vc}>'))
-		.set_color(app.configs.bot.embed_color)!
+		.set_color(app.configs.bot.embed_color)
 	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 
 	return true

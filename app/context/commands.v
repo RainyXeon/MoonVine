@@ -57,7 +57,6 @@ pub:
 	usage             string
 	aliases           []string
 	audio             bool
-	player_check      bool
 	using_interaction bool
 	same_voice_check  bool
 	options           []discord.ApplicationCommandOption

@@ -16,7 +16,6 @@ pub fn new_generate_command() context.Command {
 		usage:             '<type> <number>'
 		aliases:           ['pmg']
 		audio:             false
-		player_check:      false
 		using_interaction: true
 		same_voice_check:  false
 		options:           [
@@ -73,7 +72,7 @@ fn generate_execute(mut app context.App, mut invocation context.CommandInvocatio
 		plans_strings := '**' + avaliable_plans.join('**, **') + '**'
 		embed := discord.Embed{}
 			.set_description(app.i18n.get(invocation.language, 'error', 'arg_error', plans_strings))
-			.set_color(app.configs.bot.embed_color)!
+			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 		return true
@@ -82,7 +81,7 @@ fn generate_execute(mut app context.App, mut invocation context.CommandInvocatio
 	if plan_code_amount <= 0 {
 		embed := discord.Embed{}
 			.set_description(app.i18n.get(invocation.language, 'error', 'arg_error', '**Number**'))
-			.set_color(app.configs.bot.embed_color)!
+			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 		return true
@@ -135,15 +134,15 @@ fn generate_execute(mut app context.App, mut invocation context.CommandInvocatio
 		.set_footer(
 			text: app.i18n.get(invocation.language, 'command.premium', 'gen_footer', invocation.prefix)
 		)
-		.set_color(app.configs.bot.embed_color)!
+		.set_color(app.configs.bot.embed_color)
 
 	fail_embed := discord.Embed{}
 		.set_description(app.i18n.get(invocation.language, 'command.premium', 'gen_failed'))
-		.set_color(app.configs.bot.embed_color)!
+		.set_color(app.configs.bot.embed_color)
 
 	success_embed := discord.Embed{}
 		.set_description(app.i18n.get(invocation.language, 'command.premium', 'gen_success'))
-		.set_color(app.configs.bot.embed_color)!
+		.set_color(app.configs.bot.embed_color)
 
 	mut is_create_dm_success := true
 	mut get_dm := app.client.users.create_dm(invocation.user.id) or {

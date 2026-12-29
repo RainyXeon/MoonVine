@@ -12,7 +12,6 @@ pub fn new_shutdown_command() context.Command {
 		usage:             ''
 		aliases:           []
 		audio:             false
-		player_check:      false
 		using_interaction: true
 		same_voice_check:  false
 		options:           []
@@ -36,7 +35,7 @@ fn shutdown_execute(mut app context.App, mut invocation context.CommandInvocatio
 			text:     bot_username
 			icon_url: discord.display_avatar_url(bot_id, bot_avatar)
 		})
-		.set_color(app.configs.bot.embed_color)!
+		.set_color(app.configs.bot.embed_color)
 
 	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 	exit(0)

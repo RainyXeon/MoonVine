@@ -13,7 +13,6 @@ pub fn new_prefix_command() context.Command {
 		usage:             '<input>'
 		aliases:           ['setprefix']
 		audio:             false
-		player_check:      false
 		using_interaction: false
 		same_voice_check:  false
 		options:           []
@@ -30,7 +29,7 @@ fn prefix_execute(mut app context.App, mut invocation context.CommandInvocation)
 	if new_prefix.len == 0 {
 		embed := discord.Embed{}
 			.set_description(app.i18n.get(invocation.language, 'command.utils', 'prefix_arg'))
-			.set_color(app.configs.bot.embed_color)!
+			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 		return true
@@ -39,7 +38,7 @@ fn prefix_execute(mut app context.App, mut invocation context.CommandInvocation)
 	if new_prefix.len > 10 {
 		embed := discord.Embed{}
 			.set_description(app.i18n.get(invocation.language, 'command.utils', 'prefix_length'))
-			.set_color(app.configs.bot.embed_color)!
+			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 		return true
@@ -59,7 +58,7 @@ fn prefix_execute(mut app context.App, mut invocation context.CommandInvocation)
 		} else {
 			app.i18n.get(invocation.language, 'command.utils', 'prefix_change', new_prefix)
 		})
-		.set_color(app.configs.bot.embed_color)!
+		.set_color(app.configs.bot.embed_color)
 
 	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 	return true
