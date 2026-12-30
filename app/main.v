@@ -9,10 +9,24 @@ import libs.i18n
 import app.translation
 import app.init
 import v.vmod
+import libs.discord.dave
+import libs.ffmpeg
 
 pub fn main() {
 	// INFO: Setting up stop watch for speed measurement
 	stopwatch := time.new_stopwatch()
+
+	// INFO Smoke test for ffmpeg, will remove later
+	ffmpeg.smoke() or {
+		eprintln('[ffmpeg] audio pipeline smoke check failed: ${err}')
+		exit(1)
+	}
+
+	// INFO: Smoke test for libdave, will remove later
+	dave.run_smoke_test() or {
+		eprintln('[dave:smoke] FAILED: ${err}')
+		exit(1)
+	}
 
 	// INFO: Print copy right infomation for application, set Proprietary for printing all rights reserved
 	manifest := vmod.decode(@VMOD_FILE) or { vmod.Manifest{} }

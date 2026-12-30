@@ -26,6 +26,7 @@ $if windows {
 		PeakPagefileUsage          uint
 	}
 
+@[typedef]
 	struct C.FILETIME {
 		dwLowDateTime  u32
 		dwHighDateTime u32

@@ -33,3 +33,5 @@ app.yml
 *.diff
 
 ignorance/
+lib/
+thirdparty/
