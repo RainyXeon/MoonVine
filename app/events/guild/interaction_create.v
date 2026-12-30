@@ -7,6 +7,14 @@ import app.utils
 
 pub fn (mut h GuildEventHandler) on_interaction_create(interaction discord.InteractionCreateEvent) {
 	// INFO: Preparing data with null handling
+	if interaction.is_autocomplete() {
+		interaction_autocomplete(mut h.app, interaction) or {
+			h.app.log_error('Autocomplete error: ${err}')
+			return
+		}
+		return
+	}
+
 	if !interaction.is_command() {
 		return
 	}
@@ -216,7 +224,7 @@ pub fn (mut h GuildEventHandler) on_interaction_create(interaction discord.Inter
 						name:     bot_username
 						icon_url: discord.display_avatar_url(bot_id, bot_avatar)
 					})
-					.set_description(h.app.i18n.get(bot_language, 'error', 'user_no_perms', 'no_guild_premium_desc'))
+					.set_description(h.app.i18n.get(bot_language, 'error', 'no_guild_premium_desc'))
 					.set_current_timestamp()
 					.set_color(h.app.configs.bot.embed_color),
 			]
@@ -241,6 +249,32 @@ pub fn (mut h GuildEventHandler) on_interaction_create(interaction discord.Inter
 	command.execute(mut h.app, mut invocation) or {
 		h.app.log_error('Failed to execute command: ${command.name.join('-')}')
 		h.app.log_error('${err}')
+		interaction.reply(discord.CreateMessageParams{
+			content: ' '
+			embeds:  [
+				discord.Embed{}
+					.set_description(h.app.i18n.get(bot_language, 'error', 'unexpeted_error', '${err}'))
+					.set_color(h.app.configs.bot.embed_color),
+			]
+		}) or {
+			h.app.log_error('${err}')
+			return
+		}
 		return
 	}
+}
+
+fn interaction_autocomplete(mut app context.App, interaction discord.InteractionCreateEvent) ! {
+	guild_id := interaction.guild_id or { return }
+
+	bot_language := quick.get_guild_language(mut app, guild_id)
+
+	command_name := interaction.full_command_name('-') or { return }
+	mut command := app.commands.data[command_name] or { return }
+
+	if command.name.len == 0 {
+		return
+	}
+
+	command.autocomplete(mut app, interaction, bot_language)!
 }

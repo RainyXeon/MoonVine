@@ -218,6 +218,17 @@ pub fn (mut h GuildEventHandler) on_message_create(msg discord.Message) {
 	command.execute(mut h.app, mut invocation) or {
 		h.app.log_error('Failed to execute command: ${command.name.join('-')}')
 		h.app.log_error('${err}')
+		msg.reply(discord.CreateMessageParams{
+			content: ' '
+			embeds:  [
+				discord.Embed{}
+					.set_description(h.app.i18n.get(bot_language, 'error', 'unexpeted_error', '${err}'))
+					.set_color(h.app.configs.bot.embed_color),
+			]
+		}) or {
+			h.app.log_error('${err}')
+			return
+		}
 		return
 	}
 }

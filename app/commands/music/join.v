@@ -65,7 +65,15 @@ fn join_execute(mut app context.App, mut invocation context.CommandInvocation) !
 		self_deaf:  true
 	})!
 
-	mut player := app.lunalink.create_player(guild_id, '')!
+	mut player := app.lunalink.create_player(guild_id, '') or {
+		app.log_error('${err}')
+
+		embed := discord.Embed{}
+			.set_description(app.i18n.get(invocation.language, 'error', 'no_node'))
+			.set_color(app.configs.bot.embed_color)
+		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
+		return true
+	}
 	player.set_data('text_id', invocation.channel_id)
 
 	embed := discord.Embed{}

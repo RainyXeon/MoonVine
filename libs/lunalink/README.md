@@ -1,4 +1,4 @@
-# lunalink.v
+# MoonVine/lunalink.v
 
 A lightweight, driver-based Lavalink wrapper written in V for MoonVine (`libs/lunalink`).
 

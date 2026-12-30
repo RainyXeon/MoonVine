@@ -46,9 +46,9 @@ pub:
 	identifier  string
 	is_seekable bool @[json: 'isSeekable']
 	author      string
-	length      i64
+	length      u64
 	is_stream   bool @[json: 'isStream']
-	position    i64
+	position    u64
 	title       string
 	uri         ?string
 	artwork_url ?string @[json: 'artworkUrl']

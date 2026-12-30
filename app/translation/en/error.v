@@ -18,7 +18,7 @@ fn get_error_translation() (string, i18n.TranslationData) {
 		'no_perms':              '`⚠️` | I do not have **{0}** permission to execute this command!'
 		'no_perms_channel':      '`⚠️` | I do not have **{0}** permission in <#{1}> to execute this command!'
 		// INFO: Getting error!
-		'unexpected_error':      '`⚠️` | Something went wrong. Please try again later!'
+		'unexpected_error':      '`⚠️` | Something went wrong. Please try again later! Log: {0}'
 		// INFO: Client owner!
 		'owner_only':            '`⚠️` | You are not my **Owner**!'
 		// INFO: No premium Event!

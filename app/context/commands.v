@@ -62,7 +62,12 @@ pub:
 	options           []discord.ApplicationCommandOption
 	command_type      discord.ApplicationCommandType = discord.ApplicationCommandType.chat_input
 pub mut:
-	execute fn (mut app App, mut invocation CommandInvocation) !bool = default_execute
+	execute      fn (mut app App, mut invocation CommandInvocation) !bool = default_execute
+	autocomplete fn (mut app App, interaction discord.InteractionCreateEvent, language string) !bool = default_autocomplete
+}
+
+fn default_autocomplete(mut _ App, _ discord.InteractionCreateEvent, _ string) !bool {
+	return true
 }
 
 fn default_execute(mut app App, mut _ CommandInvocation) !bool {

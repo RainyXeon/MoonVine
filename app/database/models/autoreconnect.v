@@ -6,15 +6,15 @@ import json2
 @[table: 'autoreconnect']
 pub struct AutoReconnect {
 pub mut:
-	guild_id        string @[primary; sql_type: 'VARCHAR(191)']
-	prefix          string @[attribute]
-	text_id         string @[attribute; sql_type: 'VARCHAR(191)']
-	voice_id        string @[attribute; sql_type: 'VARCHAR(191)']
-	current         string @[attribute]
-	config_loop     string @[attribute]
-	config_volume   int    @[attribute]
-	queue           string @[attribute] // This is json text array
-	previous        string @[attribute] // This is json text array
+	guild_id      string @[primary; sql_type: 'VARCHAR(191)']
+	prefix        string @[attribute]
+	text_id       string @[attribute; sql_type: 'VARCHAR(191)']
+	voice_id      string @[attribute; sql_type: 'VARCHAR(191)']
+	current       string @[attribute]
+	config_loop   string @[attribute]
+	config_volume int    @[attribute]
+	queue         string @[attribute] // This is json text array
+	previous      string @[attribute] // This is json text array
 }
 
 pub struct AutoReconnectRepo {

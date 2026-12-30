@@ -83,7 +83,10 @@ pub mut:
 
 pub struct PlayerConfig {
 pub:
-	nodes []PlayerNodesConfig
+	avoid_suspend       bool     = true
+	autocomplete_search []string = ['yorushika', 'yoasobi', 'clairo', 'the weeknd']
+	search_engine       string   = 'ytsearch'
+	nodes               []PlayerNodesConfig
 }
 
 pub struct Config {
@@ -107,6 +110,8 @@ const default_config_yaml = "bot:
 	verbose_mode: false
 
 player:
+	search_engine: 'ytsearch'
+	autocomplete_search: ['yorushika', 'yoasobi', 'clairo', 'the weeknd']
 	nodes:
     - host: 'IP'
       port: 2333
