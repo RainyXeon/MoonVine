@@ -8,29 +8,31 @@ import time
 import libs.i18n
 import app.translation
 import app.init
-import libs.discord.dave
-import libs.ffmpeg
-import os
+import v.vmod
 
 pub fn main() {
-	// Smoke test for ffmpeg, will remove later
-	report := ffmpeg.smoke() or {
-		eprintln('[ffmpeg] audio pipeline smoke check failed: ${err}')
-		exit(1)
-	}
-	if '--check-ffmpeg' in os.args {
-		println('[ffmpeg] OK (avutil=${report.libavutil_version}, swr=${report.libswresample_version}, avcodec=${report.libavcodec_version}, avformat=${report.libavformat_version}, avfilter=${report.libavfilter_version}, opus_packets=${report.opus_packets_encoded})')
-		return
-	}
-
-	// INFO: Smoke test for libdave, will remove later
-	dave.run_smoke_test() or {
-		eprintln('[dave:smoke] FAILED: ${err}')
-		exit(1)
-	}
-
 	// INFO: Setting up stop watch for speed measurement
 	stopwatch := time.new_stopwatch()
+
+	// INFO: Print copy right infomation for application, set Proprietary for printing all rights reserved
+	manifest := vmod.decode(@VMOD_FILE) or { vmod.Manifest{} }
+	app_name := if manifest.name != '' { manifest.name } else { 'N/A' }
+	app_license := if manifest.license != '' { manifest.license } else { 'N/A' }
+	app_author := if manifest.author != '' { manifest.author } else { 'N/A' }
+	app_desc := if manifest.description != '' {
+		manifest.description
+	} else {
+		'"A versatile and powerful music bot for Discord that brings rhythm and melody to your server. '
+	}
+	if app_license != 'Proprietary' {
+		println('Copyright (c) 2026 ${app_author} | ${app_name} | License: ${app_license}')
+	} else {
+		println('Copyright (c) 2026 ${app_author}. All rights reserved.')
+	}
+	println('')
+	println('Welcome to ${app_name}!')
+	println(app_desc)
+	println('')
 
 	// INFO: Setting up config data
 	config_data := configs.reader() or {
@@ -55,7 +57,7 @@ pub fn main() {
 	app.log.log_to_console_too()
 
 	// INFO: Setting up client
-	app.log_info('[Application]: Initializing application...')
+	app.log_info('[Application]: Initializing ${app_name}...')
 	app.client.intents(if app.configs.message_content.enable {
 		discord.GatewayIntent.default_with(.message_content)
 	} else {

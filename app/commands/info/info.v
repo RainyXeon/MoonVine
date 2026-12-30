@@ -27,6 +27,8 @@ fn info_execute(mut app context.App, mut invocation context.CommandInvocation) !
 
 	manifest := vmod.decode(@VMOD_FILE) or { vmod.Manifest{} }
 	codename := (manifest.unknown['codename'] or { ['N/A'] })[0]
+	author := if manifest.author != '' { manifest.author } else { 'N/A' }
+	license := if manifest.license != '' { manifest.license } else { 'Apache-2.0' }
 	total_pkgs := manifest.dependencies.len + manifest.catalog.len
 	bot_id, bot_username, bot_avatar := if bot := app.client.users.me.get_cached() {
 		bot.id, bot.username, bot.avatar or { 'unknown' }
@@ -51,6 +53,8 @@ fn info_execute(mut app context.App, mut invocation context.CommandInvocation) !
 		Guild Count       | ${app.client.guilds.cache.len()}
 		User Count        | ${total_members}
 		Total Packages    | ${total_pkgs}
+		Author            | ${author}
+		License           | ${license}
 		```
 	'.trim_indent()
 
