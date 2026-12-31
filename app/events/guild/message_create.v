@@ -222,7 +222,7 @@ pub fn (mut h GuildEventHandler) on_message_create(msg discord.Message) {
 			content: ' '
 			embeds:  [
 				discord.Embed{}
-					.set_description(h.app.i18n.get(bot_language, 'error', 'unexpeted_error', '${err}'))
+					.set_description(h.app.i18n.get(bot_language, 'error', 'unexpected_error', '${err}'))
 					.set_color(h.app.configs.bot.embed_color),
 			]
 		}) or {
