@@ -70,7 +70,6 @@ fn get_command_playlist_translation() (string, i18n.TranslationData) {
 		'edit_playlist_des_label':                      'Enter your **New Playlist Description**!'
 		'edit_playlist_private_label':                  'Enter your **New Playlist Visibility**! `[public/private]`'
 		'edit_success':                                 '`✅` | Successfully edited `{0}` info!'
-		'edit_arg':                                     '`⚠️` | Please provide a valid Playlist ID!'
 		'edit_notfound':                                '`⚠️` | Please provide a valid Playlist ID!'
 		'edit_playlist_owner':                          '`⚠️` | You are not the **Playlist Owner**!'
 		'edit_invalid_id':                              '`⚠️` | Please enter a valid and non existing Playlist ID!'

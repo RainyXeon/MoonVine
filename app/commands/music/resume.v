@@ -2,12 +2,11 @@ module music
 
 import app.context
 import libs.discord.core as discord
-import app.database.models
 
-pub fn new_leave_command() context.Command {
+pub fn new_resume_command() context.Command {
 	mut command := context.Command{
-		name:              ['stop']
-		description:       'Stop music and make the bot leave the voice channel.'
+		name:              ['resume']
+		description:       'Resume the music!'
 		category:          'Music'
 		accessableby:      [.member]
 		usage:             ''
@@ -17,20 +16,14 @@ pub fn new_leave_command() context.Command {
 		same_voice_check:  true
 		options:           []
 	}
-	command.execute = leave_execute
+	command.execute = resume_execute
 	return command
 }
 
-fn leave_execute(mut app context.App, mut invocation context.CommandInvocation) !bool {
+fn resume_execute(mut app context.App, mut invocation context.CommandInvocation) !bool {
 	invocation.defer_reply()!
 
 	guild_id := invocation.guild_id or { return error('INVOCATION_MISSING_GUILD_ID') }
-
-	is_247 := if _ := models.new_autoreconnect_model(app.db.conn).get(guild_id) {
-		true
-	} else {
-		false
-	}
 
 	mut player := app.lunalink.get_player(guild_id) or {
 		embed := discord.Embed{}
@@ -41,18 +34,10 @@ fn leave_execute(mut app context.App, mut invocation context.CommandInvocation) 
 		return true
 	}
 
-	if is_247 {
-		player.reset()!
-	} else {
-		app.lunalink.destroy_player(guild_id)!
-		guild := app.client.guilds.fetch(guild_id)!
-		guild.set_voice_state(discord.UpdateVoiceStateParams{
-			channel_id: none
-		})!
-	}
+	player.pause(false)!
 
 	embed := discord.Embed{}
-		.set_description(app.i18n.get(invocation.language, 'command.music', 'stop_msg'))
+		.set_description(app.i18n.get(invocation.language, 'command.music', 'resume_msg'))
 		.set_color(app.configs.bot.embed_color)
 
 	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!

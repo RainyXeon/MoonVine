@@ -39,7 +39,6 @@ fn get_command_music_translation() (string, i18n.TranslationData) {
 		'play_track':             '`💾` | Queued **{0}** `{1}` • {2}'
 		'play_playlist':          '`💾` | Queued **{0}** `{1}` • (**{2} Songs**) • {3}'
 		'play_result':            '`💾` | Queued **{0}** `{1}` • {2}'
-		'play_arg':               '`⚠️` | Please provide a valid song name or URL!'
 		'play_match':             '`⚠️` | Song not found!'
 		'play_emoji':             '`⚠️` | You can not play songs using emoji!'
 		// INFO: File command!

@@ -28,7 +28,7 @@ fn prefix_execute(mut app context.App, mut invocation context.CommandInvocation)
 
 	if new_prefix.len == 0 {
 		embed := discord.Embed{}
-			.set_description(app.i18n.get(invocation.language, 'command.utils', 'prefix_arg'))
+			.set_description(app.i18n.get(invocation.language, 'error', 'arg_missing'))
 			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!

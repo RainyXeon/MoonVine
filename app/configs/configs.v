@@ -83,6 +83,7 @@ pub mut:
 
 pub struct PlayerConfig {
 pub:
+	default_volume      int      = 100
 	avoid_suspend       bool     = true
 	autocomplete_search []string = ['yorushika', 'yoasobi', 'clairo', 'the weeknd']
 	search_engine       string   = 'ytsearch'
@@ -112,6 +113,7 @@ const default_config_yaml = "bot:
 player:
   search_engine: 'ytsearch'
   autocomplete_search: ['yorushika', 'yoasobi', 'clairo', 'the weeknd']
+	default_volume: 100
   nodes:
     - host: '127.0.0.1'
       port: 2333

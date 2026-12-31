@@ -29,6 +29,7 @@ fn get_error_translation() (string, i18n.TranslationData) {
 		'ratelimit':             '`⚠️` | You are performing actions too quickly. Please wait for **{0} Seconds**!'
 		// INFO: Missing args
 		'arg_error':             '`⚠️` | Invalid argument. Please use {0}'
+		'arg_missing':           '`⚠️` | Missing required arguments. Please check command usage in `/help <command_name>`'
 		// INFO: Top.gg error
 		'topgg_error_author':    '❌ | Top.gg error'
 		'topgg_error_desc':      'An exception occurred while checking your vote on top.gg, this may be because Top.gg is down. Please try again after 5-10 minutes.'

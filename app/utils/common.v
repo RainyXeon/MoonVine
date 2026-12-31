@@ -2,6 +2,7 @@ module utils
 
 import time
 import net.urllib
+import strconv
 
 pub const song_default_search_artist = 'yorushika'
 
@@ -12,6 +13,13 @@ pub fn set_timeout(callback fn (), delay time.Duration) {
 fn run_timeout(callback fn (), delay time.Duration) {
 	time.sleep(delay)
 	callback()
+}
+
+pub fn is_double(s string) bool {
+	if _ := strconv.atof64(s) {
+		return true
+	}
+	return false
 }
 
 pub fn snowflake_timestamp_ms(id string) i64 {

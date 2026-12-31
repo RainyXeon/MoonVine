@@ -75,6 +75,7 @@ fn join_execute(mut app context.App, mut invocation context.CommandInvocation) !
 		return true
 	}
 	player.set_data('text_id', invocation.channel_id)
+	player.set_volume(app.configs.player.default_volume)!
 
 	embed := discord.Embed{}
 		.set_description(app.i18n.get(invocation.language, 'command.music', 'join_msg', '<#${user_vc}>'))

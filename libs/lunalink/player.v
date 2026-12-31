@@ -181,3 +181,14 @@ pub fn (mut p PlayerHandle) back() !QueueStep {
 	}
 	return QueueStep{}
 }
+
+// previous rewinds the queue to the previous track in history and starts playing it, if one exists.
+pub fn (mut p PlayerHandle) previous() !QueueStep {
+	return p.back()
+}
+
+// can_previous reports whether there is a previous track in history available to rewind to.
+pub fn (mut p PlayerHandle) can_previous() bool {
+	mut q := p.queue()
+	return q.has_previous()
+}

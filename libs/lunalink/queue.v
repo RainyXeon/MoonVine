@@ -206,6 +206,15 @@ pub fn (mut q Queue) get_previous() []QueueTrack {
 	return q.previous.clone()
 }
 
+// has_previous reports whether there is at least one track in playback history to rewind to.
+pub fn (mut q Queue) has_previous() bool {
+	q.mutex.rlock()
+	defer {
+		q.mutex.runlock()
+	}
+	return q.previous.len > 0
+}
+
 // get_loop returns the active LoopMode for this queue.
 pub fn (mut q Queue) get_loop() LoopMode {
 	q.mutex.rlock()

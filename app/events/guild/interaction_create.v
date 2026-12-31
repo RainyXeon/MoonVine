@@ -8,10 +8,7 @@ import app.utils
 pub fn (mut h GuildEventHandler) on_interaction_create(interaction discord.InteractionCreateEvent) {
 	// INFO: Preparing data with null handling
 	if interaction.is_autocomplete() {
-		interaction_autocomplete(mut h.app, interaction) or {
-			h.app.log_error('Autocomplete error: ${err}')
-			return
-		}
+		interaction_autocomplete(mut h.app, interaction)
 		return
 	}
 
@@ -253,7 +250,7 @@ pub fn (mut h GuildEventHandler) on_interaction_create(interaction discord.Inter
 			content: ' '
 			embeds:  [
 				discord.Embed{}
-					.set_description(h.app.i18n.get(bot_language, 'error', 'unexpeted_error', '${err}'))
+					.set_description(h.app.i18n.get(bot_language, 'error', 'unexpected_error', '${err}'))
 					.set_color(h.app.configs.bot.embed_color),
 			]
 		}) or {
@@ -264,7 +261,7 @@ pub fn (mut h GuildEventHandler) on_interaction_create(interaction discord.Inter
 	}
 }
 
-fn interaction_autocomplete(mut app context.App, interaction discord.InteractionCreateEvent) ! {
+fn interaction_autocomplete(mut app context.App, interaction discord.InteractionCreateEvent) {
 	guild_id := interaction.guild_id or { return }
 
 	bot_language := quick.get_guild_language(mut app, guild_id)
@@ -276,5 +273,5 @@ fn interaction_autocomplete(mut app context.App, interaction discord.Interaction
 		return
 	}
 
-	command.autocomplete(mut app, interaction, bot_language)!
+	command.autocomplete(mut app, interaction, bot_language) or { return }
 }

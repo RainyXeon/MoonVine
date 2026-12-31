@@ -16,7 +16,6 @@ fn get_command_utils_translation() (string, i18n.TranslationData) {
 		// INFO: Prefix command!
 		'prefix_set':      '`㊙️` | Prefix has been set to **{0}**'
 		'prefix_change':   '`㊙️` | Prefix has been changed to **{0}**'
-		'prefix_arg':      '`⚠️` | Please provide a valid Prefix!'
 		'prefix_length':   '`⚠️` | Prefix can not be longer than **10 Characters**!'
 
 		// INFO: SongNoti command!

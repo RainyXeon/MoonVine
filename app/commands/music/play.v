@@ -42,16 +42,16 @@ fn play_execute(mut app context.App, mut invocation context.CommandInvocation) !
 	mut node_name := ''
 
 	if value.len == 0 {
-		return error_response(mut app, mut invocation, 'command.music', 'play_arg', none)
+		return error_response(mut app, mut invocation, 'error', 'arg_missing', none)
 	}
 
 	if value.starts_with('nodeurl://') {
 		parsed := urllib.parse(value) or {
-			return error_response(mut app, mut invocation, 'command.music', 'play_arg', none)
+			return error_response(mut app, mut invocation, 'error', 'arg_missing', none)
 		}
 		node_name = parsed.host
 		url_q := parsed.query().get('q') or {
-			return error_response(mut app, mut invocation, 'command.music', 'play_arg', none)
+			return error_response(mut app, mut invocation, 'error', 'arg_missing', none)
 		}
 		value = url_q
 	}
@@ -82,6 +82,7 @@ fn play_execute(mut app context.App, mut invocation context.CommandInvocation) !
 		})!
 		mut player := app.lunalink.create_player(guild_id, node_name)!
 		player.set_data('text_id', invocation.channel_id)
+		player.set_volume(app.configs.player.default_volume)!
 		return player
 	}
 
