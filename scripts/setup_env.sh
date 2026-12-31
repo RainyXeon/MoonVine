@@ -4,24 +4,50 @@ set -euo pipefail
 CROSS_DIR="thirdparty/cross"
 LLVM_MINGW_TAG="20250305"
 LLVM_MINGW_DIST="llvm-mingw-${LLVM_MINGW_TAG}-ucrt-ubuntu-20.04-x86_64"
-MSYS2_BASE="https://repo.msys2.org/mingw"
+DL_CACHE="${MOONVINE_DL_CACHE:-/var/cache/moonvine-dl}"
 CURL_OPTS=(-fsSL --retry 3 --retry-delay 2 -A "Mozilla/5.0 (X11; Linux x86_64)")
 JOBS="$(nproc 2>/dev/null || echo 4)"
+
+mkdir -p "${DL_CACHE}"
+
+fetch_cached() {
+    local url="$1" fname="$2" dest="$3"
+    if [[ ! -s "${DL_CACHE}/${fname}" ]]; then
+        local tmp_part
+        tmp_part="$(mktemp "${DL_CACHE}/${fname}.part.XXXXXX")"
+        curl "${CURL_OPTS[@]}" "${url}" -o "${tmp_part}"
+        mv -f "${tmp_part}" "${DL_CACHE}/${fname}"
+    fi
+    cp -f "${DL_CACHE}/${fname}" "${dest}"
+}
+
+
+run_parallel() {
+    local pids=()
+    for fn in "$@"; do
+        "${fn}" &
+        pids+=($!)
+    done
+    for pid in "${pids[@]}"; do
+        wait "${pid}"
+    done
+}
 
 # --- Clean mode (NEVER touches V toolchain, dave, or ffmpeg) ---
 clean_env() {
     echo "=== Cleaning MoonVine Cross-Compilation Artifacts (V, dave, ffmpeg untouched) ==="
     rm -rf "${CROSS_DIR}"
-    rm -f lib/linux_arm64/libpq.so lib/linux_arm64/libmariadb.so lib/linux_arm64/libmysqlclient.so lib/linux_arm64/libz.so
-    rm -f lib/linux_x86/libpq.so lib/linux_x86/libmariadb.so lib/linux_x86/libmysqlclient.so lib/linux_x86/libz.so
-
+    for arch in linux_x86_64 linux_x86 linux_arm64; do
+        rm -rf "lib/${arch}/include" "lib/${arch}/pkgconfig"
+        rm -f "lib/${arch}/libpq.a" "lib/${arch}/libpgcommon.a" "lib/${arch}/libpgport.a" \
+              "lib/${arch}/libpgcommon_shlib.a" "lib/${arch}/libpgport_shlib.a" \
+              "lib/${arch}/.pg17_static_ok"
+    done
     for arch in windows_x86_64 windows_x86 windows_arm64; do
         rm -rf "lib/${arch}/include" "lib/${arch}/bin" "lib/${arch}/cmake" "lib/${arch}/pkgconfig"
         rm -f "lib/${arch}"/lib*.a "lib/${arch}"/*.lib "lib/${arch}/.pg17_static_ok" "lib/${arch}/.mariadb34_static_ok"
     done
-
     echo "[✓] Cleaned cross-compilation sysroots and downloaded DB/TLS libraries."
-    echo "    (V compiler at '$(command -v v || echo "PATH")', dave, and ffmpeg were NOT touched.)"
 }
 
 if [[ "${1:-}" == "--clean" || "${1:-}" == "clean" ]]; then
@@ -29,40 +55,97 @@ if [[ "${1:-}" == "--clean" || "${1:-}" == "clean" ]]; then
     exit 0
 fi
 
-echo "=== MoonVine Cross-Compilation Environment Setup (All 6 Targets) ==="
+# Install native static .a dev packages for local Linux builds
+install_linux_local_packages() {
+    local need_apt=false
+    if [[ ! -f /usr/include/sqlite3.h || ! -f /usr/include/mariadb/mysql.h || ! -f /usr/include/openssl/ssl.h ]]; then
+        need_apt=true
+    elif ! command -v bison &> /dev/null || ! command -v flex &> /dev/null; then
+        need_apt=true
+    fi
 
-# 1. Verify V compiler exists
-if ! command -v v &> /dev/null; then
-    echo "[!] V compiler ('v') not found in PATH."
-    echo "    Please install V first: https://github.com/vlang/v#installing-v-from-source"
-    exit 1
-else
-    echo "[✓] Found V: $(v version)"
+    if [[ "${need_apt}" == true ]] && command -v apt-get &> /dev/null; then
+        echo "[*] Installing native Linux static development libraries..."
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends \
+            build-essential curl pkg-config tar xz-utils bzip2 bison flex \
+            libsqlite3-dev libmariadb-dev libssl-dev zlib1g-dev libzstd-dev
+    fi
+}
+
+# Build clean static PostgreSQL 17.4 libpq (--without-gssapi --without-ldap) for Linux targets
+setup_linux_libpq_target() {
+    local arch="$1" host_flag="$2" cc_bin="$3"
+    local out_dir
+    out_dir="$(pwd)/lib/${arch}"
+    if [[ -f "${out_dir}/.pg17_static_ok" && -f "${out_dir}/libpq.a" ]]; then
+        echo "[✓] Clean static PostgreSQL 17.4 libpq already built for ${arch}"
+        return
+    fi
+
+    local tmp_dir
+    tmp_dir="$(mktemp -d)"
+
+    echo "  [+] Building static PostgreSQL 17.4 libpq (${arch})..."
+    fetch_cached "https://ftp.postgresql.org/pub/source/v17.4/postgresql-17.4.tar.bz2" "postgresql-17.4.tar.bz2" "${tmp_dir}/pg.tar.bz2"
+    tar -xjf "${tmp_dir}/pg.tar.bz2" -C "${tmp_dir}"
+
+    mkdir -p "${tmp_dir}/build" "${out_dir}/include"
+    local per_jobs=$(( JOBS / 3 > 1 ? JOBS / 3 : 1 ))
+    (
+        cd "${tmp_dir}/build"
+        "${tmp_dir}/postgresql-17.4/configure" \
+            ${host_flag} \
+            --prefix="${out_dir}" \
+            --libdir="${out_dir}" \
+            --includedir="${out_dir}/include" \
+            --without-icu --without-readline --without-gssapi --without-ldap \
+            --with-zlib --with-ssl=openssl \
+            CC="${cc_bin}" CFLAGS="-O3 -fPIC"
+        make -C src/backend generated-headers -j"${per_jobs}"
+        make -C src/include -j"${per_jobs}" install
+        make -C src/common -j"${per_jobs}" install
+        make -C src/port -j"${per_jobs}" install
+        make -C src/interfaces/libpq -j"${per_jobs}" install
+    ) > "${tmp_dir}/pg_${arch}.log" 2>&1 || { tail -n 40 "${tmp_dir}/pg_${arch}.log"; exit 1; }
+
+    touch "${out_dir}/.pg17_static_ok"
+    rm -rf "${tmp_dir}"
+    echo "  [✓] Built clean ${out_dir}/libpq.a (+ libpgcommon_shlib.a, libpgport_shlib.a)"
+}
+
+setup_linux_libpq() {
+    if [[ "${1:-}" == "--local-only" ]]; then
+        case "$(uname -m)" in
+            x86_64)        setup_linux_libpq_target "linux_x86_64" "" "gcc" ;;
+            aarch64|arm64) setup_linux_libpq_target "linux_arm64"  "" "gcc" ;;
+            i386|i686)     setup_linux_libpq_target "linux_x86"    "" "gcc" ;;
+            *)             echo "[!] Unsupported Linux arch: $(uname -m)"; exit 1 ;;
+        esac
+        return
+    fi
+
+    echo ""
+    echo "=== Building Clean Static PostgreSQL 17.4 libpq for Linux Targets (Parallel) ==="
+    _pg_lin_x64()   { setup_linux_libpq_target "linux_x86_64" "" "gcc"; }
+    _pg_lin_arm64() { setup_linux_libpq_target "linux_arm64"  "--host=aarch64-linux-gnu" "aarch64-linux-gnu-gcc"; }
+    _pg_lin_x86()   { setup_linux_libpq_target "linux_x86"    "--host=i686-linux-gnu"    "i686-linux-gnu-gcc"; }
+    run_parallel _pg_lin_x64 _pg_lin_arm64 _pg_lin_x86
+}
+
+if [[ "${1:-}" == "--linux-only" ]]; then
+    install_linux_local_packages
+    setup_linux_libpq --local-only
+    exit 0
 fi
 
-if [[ "$(uname -s)" != "Linux" ]]; then
-    echo "[!] This setup script targets a Linux x86_64 build host."
-    exit 1
-fi
-
-# 2. Install host toolchains + Debian multiarch libraries (SQLite3, PostgreSQL, MariaDB, OpenSSL, zlib)
 ensure_linux_symlinks() {
     mkdir -p lib/linux_arm64 lib/linux_x86 lib/linux_x86_64
-
-    ln -sf /usr/lib/aarch64-linux-gnu/libpq.so.5 lib/linux_arm64/libpq.so
-    ln -sf /usr/lib/aarch64-linux-gnu/libmariadb.so.3 lib/linux_arm64/libmariadb.so
-    ln -sf /usr/lib/aarch64-linux-gnu/libmariadb.so.3 lib/linux_arm64/libmysqlclient.so
-    ln -sf /usr/lib/aarch64-linux-gnu/libz.so.1 lib/linux_arm64/libz.so
-
-    ln -sf /usr/lib/i386-linux-gnu/libpq.so.5 lib/linux_x86/libpq.so
-    ln -sf /usr/lib/i386-linux-gnu/libmariadb.so.3 lib/linux_x86/libmariadb.so
-    ln -sf /usr/lib/i386-linux-gnu/libmariadb.so.3 lib/linux_x86/libmysqlclient.so
-    ln -sf /usr/lib/i386-linux-gnu/libz.so.1 lib/linux_x86/libz.so
 }
 
 install_linux_packages() {
     local need_apt=false
-    for cmd in gcc i686-linux-gnu-gcc aarch64-linux-gnu-gcc x86_64-w64-mingw32-gcc i686-w64-mingw32-gcc cmake meson ninja pkg-config curl unzip xz zstd python3; do
+    for cmd in gcc g++ i686-linux-gnu-gcc i686-linux-gnu-g++ aarch64-linux-gnu-gcc aarch64-linux-gnu-g++ x86_64-w64-mingw32-gcc i686-w64-mingw32-gcc cmake meson ninja pkg-config bison flex curl unzip xz zstd python3; do
         if ! command -v "${cmd}" &> /dev/null; then
             need_apt=true
             break
@@ -70,15 +153,12 @@ install_linux_packages() {
     done
     for f in \
         /usr/include/sqlite3.h \
-        /usr/include/postgresql/libpq-fe.h \
         /usr/include/mariadb/mysql.h \
         /usr/include/openssl/ssl.h \
-        /usr/lib/aarch64-linux-gnu/libpq.so.5 \
-        /usr/lib/aarch64-linux-gnu/libmariadb.so.3 \
-        /usr/lib/aarch64-linux-gnu/libz.so.1 \
-        /usr/lib/i386-linux-gnu/libpq.so.5 \
-        /usr/lib/i386-linux-gnu/libmariadb.so.3 \
-        /usr/lib/i386-linux-gnu/libz.so.1; do
+        /usr/lib/aarch64-linux-gnu/libzstd.a \
+        /usr/lib/i386-linux-gnu/libzstd.a \
+        lib/linux_arm64/libmariadbclient.a \
+        lib/linux_x86/libmariadbclient.a; do
         if [[ ! -e "${f}" ]]; then
             need_apt=true
             break
@@ -98,56 +178,40 @@ install_linux_packages() {
         sudo apt-get update
 
         sudo apt-get install -y \
-            build-essential \
-            cmake \
-            meson \
-            ninja-build \
-            pkg-config \
-            curl \
-            unzip \
-            xz-utils \
-            zstd \
-            tar \
-            python3 \
-            gcc-i686-linux-gnu \
-            binutils-i686-linux-gnu \
-            gcc-aarch64-linux-gnu \
-            binutils-aarch64-linux-gnu \
-            mingw-w64 \
-            clang \
-            lld \
-            llvm \
-            libsqlite3-dev \
-            libpq-dev \
-            libmariadb-dev-compat \
-            libssl-dev \
-            zlib1g-dev \
-            libsqlite3-dev:arm64 \
-            libssl-dev:arm64 \
-            zlib1g:arm64 \
-            libpq5:arm64 \
-            libmariadb3:arm64 \
-            libsqlite3-dev:i386 \
-            libssl-dev:i386 \
-            zlib1g:i386 \
-            libpq5:i386 \
-            libmariadb3:i386
+            build-essential cmake meson ninja-build pkg-config \
+            bison flex curl unzip xz-utils zstd bzip2 tar python3 \
+            gcc-i686-linux-gnu g++-i686-linux-gnu binutils-i686-linux-gnu \
+            gcc-aarch64-linux-gnu g++-aarch64-linux-gnu binutils-aarch64-linux-gnu \
+            mingw-w64 clang lld llvm \
+            libsqlite3-dev libmariadb-dev libssl-dev zlib1g-dev libzstd-dev \
+            libsqlite3-dev:arm64 libssl-dev:arm64 zlib1g-dev:arm64 libzstd-dev:arm64 \
+            libsqlite3-dev:i386 libssl-dev:i386 zlib1g-dev:i386 libzstd-dev:i386
 
         ensure_linux_symlinks
+        local tmp_mdb
+        tmp_mdb="$(mktemp -d)"
+        (
+            cd "${tmp_mdb}"
+            apt-get download libmariadb-dev:arm64 libmariadb-dev:i386
+            dpkg-deb -x libmariadb-dev_*_arm64.deb arm64
+            dpkg-deb -x libmariadb-dev_*_i386.deb i386
+        )
+        cp -a "${tmp_mdb}/arm64/usr/lib/aarch64-linux-gnu/"* lib/linux_arm64/
+        cp -a "${tmp_mdb}/i386/usr/lib/i386-linux-gnu/"* lib/linux_x86/
+        rm -rf "${tmp_mdb}"
     else
         echo "[!] Currently automated multiarch + Windows sysroot provisioning supports Debian/Ubuntu (apt-get)."
         exit 1
     fi
 }
 
-# 3. Ensure struct C.FILETIME has @[typedef] in V stdlib & project files
 patch_vlib_windows_typedefs() {
     python3 -c '
 import glob, os, re, subprocess
 
 v_bin = subprocess.check_output(["which", "v"]).decode().strip()
 v_root = os.path.dirname(os.path.realpath(v_bin))
-pattern = re.compile(r"(?<!@\[typedef\]\n)(^[ \t]*(?:pub[ \t]+)?struct[ \t]+C\.FILETIME\b)", re.M)
+pattern = re.compile(r"(^[ \t]*)((?:pub[ \t]+)?struct[ \t]+C\.FILETIME\b)")
 
 patched = 0
 for root in [os.path.join(v_root, "vlib"), os.getcwd()]:
@@ -155,12 +219,19 @@ for root in [os.path.join(v_root, "vlib"), os.getcwd()]:
         if "/thirdparty/cross/" in path:
             continue
         try:
-            txt = open(path, "r", encoding="utf-8").read()
+            lines = open(path, "r", encoding="utf-8").readlines()
         except Exception:
             continue
-        new_txt, n = pattern.subn(r"@[typedef]\n\1", txt)
-        if n > 0:
-            open(path, "w", encoding="utf-8").write(new_txt)
+        out = []
+        changed = False
+        for i, line in enumerate(lines):
+            m = pattern.match(line)
+            if m and (i == 0 or "@[typedef]" not in lines[i - 1]):
+                out.append(f"{m.group(1)}@[typedef]\n")
+                changed = True
+            out.append(line)
+        if changed:
+            open(path, "w", encoding="utf-8").writelines(out)
             print(f"[✓] Patched @[typedef] on struct C.FILETIME in {path}")
             patched += 1
 
@@ -169,7 +240,6 @@ if patched == 0:
 '
 }
 
-# 4. Download llvm-mingw for windows-arm64 (aarch64-w64-mingw32 CRT + headers)
 setup_llvm_mingw() {
     local dest="${CROSS_DIR}/llvm-mingw"
     if [[ -x "${dest}/bin/aarch64-w64-mingw32-clang" ]]; then
@@ -181,7 +251,7 @@ setup_llvm_mingw() {
     echo "=== Installing llvm-mingw (${LLVM_MINGW_TAG}) for windows-arm64 ==="
     mkdir -p "${CROSS_DIR}"
     local archive="${CROSS_DIR}/${LLVM_MINGW_DIST}.tar.xz"
-    curl "${CURL_OPTS[@]}" "https://github.com/mstorsjo/llvm-mingw/releases/download/${LLVM_MINGW_TAG}/${LLVM_MINGW_DIST}.tar.xz" -o "${archive}"
+    fetch_cached "https://github.com/mstorsjo/llvm-mingw/releases/download/${LLVM_MINGW_TAG}/${LLVM_MINGW_DIST}.tar.xz" "${LLVM_MINGW_DIST}.tar.xz" "${archive}"
     rm -rf "${dest}"
     tar -xJf "${archive}" -C "${CROSS_DIR}"
     mv "${CROSS_DIR}/${LLVM_MINGW_DIST}" "${dest}"
@@ -189,9 +259,8 @@ setup_llvm_mingw() {
     echo "[✓] Installed llvm-mingw to ${dest}"
 }
 
-# 5. Build static SQLite3 from official amalgamation for all 3 Windows targets (in parallel)
 setup_windows_sqlite() {
-    if [[ -f "lib/windows_x86_64/libsqlite3.a" && -f "lib/windows_x86/libsqlite3.a" && -f "lib/windows_arm64/libsqlite3.a" ]]; then
+    if [[ -s "lib/windows_x86_64/libsqlite3.a" && -s "lib/windows_x86/libsqlite3.a" && -s "lib/windows_arm64/libsqlite3.a" ]]; then
         echo "[✓] Windows static SQLite3 already built"
         return
     fi
@@ -203,29 +272,30 @@ setup_windows_sqlite() {
 
     echo ""
     echo "=== Building Static SQLite3 for Windows Targets ==="
-    curl "${CURL_OPTS[@]}" "https://www.sqlite.org/${sqlite_year}/sqlite-amalgamation-${sqlite_ver}.zip" -o "${tmp_dir}/sqlite.zip"
+    fetch_cached "https://www.sqlite.org/${sqlite_year}/sqlite-amalgamation-${sqlite_ver}.zip" "sqlite-amalgamation-${sqlite_ver}.zip" "${tmp_dir}/sqlite.zip"
     unzip -q "${tmp_dir}/sqlite.zip" -d "${tmp_dir}"
     local src_dir="${tmp_dir}/sqlite-amalgamation-${sqlite_ver}"
 
     build_sqlite_arch() {
         local arch="$1" cc="$2" ar="$3" obj="$4"
         mkdir -p "lib/${arch}/include"
-        cp "${src_dir}/sqlite3.h" "${src_dir}/sqlite3ext.h" "lib/${arch}/include/"
+        cp -f "${src_dir}/sqlite3.h" "${src_dir}/sqlite3ext.h" "lib/${arch}/include/"
         "${cc}" -O3 -DSQLITE_THREADSAFE=1 -c "${src_dir}/sqlite3.c" -o "${tmp_dir}/${obj}"
+        rm -f "lib/${arch}/libsqlite3.a"
         "${ar}" rcs "lib/${arch}/libsqlite3.a" "${tmp_dir}/${obj}"
+        [[ -s "lib/${arch}/libsqlite3.a" ]]
         echo "  [✓] lib/${arch}/libsqlite3.a"
     }
 
-    build_sqlite_arch "windows_x86_64" "x86_64-w64-mingw32-gcc" "x86_64-w64-mingw32-ar" "sqlite3_win64.o" &
-    build_sqlite_arch "windows_x86" "i686-w64-mingw32-gcc" "i686-w64-mingw32-ar" "sqlite3_win32.o" &
-    build_sqlite_arch "windows_arm64" "${CROSS_DIR}/llvm-mingw/bin/aarch64-w64-mingw32-clang" "${CROSS_DIR}/llvm-mingw/bin/llvm-ar" "sqlite3_winarm64.o" &
-    wait
+    _sq_x64()   { build_sqlite_arch "windows_x86_64" "x86_64-w64-mingw32-gcc" "x86_64-w64-mingw32-ar" "sqlite3_win64.o"; }
+    _sq_x86()   { build_sqlite_arch "windows_x86" "i686-w64-mingw32-gcc" "i686-w64-mingw32-ar" "sqlite3_win32.o"; }
+    _sq_arm64() { build_sqlite_arch "windows_arm64" "${CROSS_DIR}/llvm-mingw/bin/aarch64-w64-mingw32-clang" "${CROSS_DIR}/llvm-mingw/bin/llvm-ar" "sqlite3_winarm64.o"; }
+    run_parallel _sq_x64 _sq_x86 _sq_arm64
 
     rm -rf "${tmp_dir}"
 }
 
-# Normalize MSYS2 lib/include layout so -Ilib/<arch>/include and -lmariadb work out of the box
-normalize_msys2_layout() {
+normalize_win_layout() {
     local out_dir="$1"
     if [[ -f "${out_dir}/libmariadbclient.a" && ! -f "${out_dir}/libmariadb.a" ]]; then
         cp -f "${out_dir}/libmariadbclient.a" "${out_dir}/libmariadb.a"
@@ -238,168 +308,92 @@ normalize_msys2_layout() {
     fi
 }
 
-# 6. Fetch & extract MSYS2 packages (OpenSSL + compression/intl deps)
-install_msys2_pkgs() {
-    local repo="$1"       # ucrt64 | clangarm64
-    local pkg_prefix="$2" # mingw-w64-ucrt-x86_64 | mingw-w64-clang-aarch64
-    local out_dir="$3"    # lib/windows_x86_64 | lib/windows_arm64
-
-    if [[ -f "${out_dir}/libssl.a" && -f "${out_dir}/libzstd.a" && -f "${out_dir}/libintl.a" ]]; then
-        echo "[✓] MSYS2 (${repo}) libraries already installed in ${out_dir}"
-        return
-    fi
-
-    echo "[*] Fetching MSYS2 (${repo}) package index from repo.msys2.org..."
+setup_windows_zlib_and_ssl() {
     local tmp_dir
     tmp_dir="$(mktemp -d)"
-    curl "${CURL_OPTS[@]}" "${MSYS2_BASE}/${repo}/${repo}.db.tar.zst" -o "${tmp_dir}/db.tar.zst"
-    tar --zstd -xf "${tmp_dir}/db.tar.zst" -C "${tmp_dir}"
+    local llvm_bin
+    llvm_bin="$(pwd)/${CROSS_DIR}/llvm-mingw/bin"
+    local per_jobs=$(( JOBS / 3 > 1 ? JOBS / 3 : 1 ))
 
-    local wanted=(
-        "openssl"
-        "zlib"
-        "zstd"
-        "lz4"
-        "libiconv"
-        "gettext-runtime"
-        "libpsl"
-        "nghttp2"
-        "nghttp3"
-        "ngtcp2"
-        "brotli"
-        "libidn2"
-        "libunistring"
-        "c-ares"
-    )
-
-    mkdir -p "${out_dir}/include" "${tmp_dir}/extract" "${tmp_dir}/pkgs"
-
-    local filenames
-    filenames="$(awk -v prefix="${pkg_prefix}-" -v pkgs="${wanted[*]}" '
-        BEGIN {
-            n = split(pkgs, arr, " ")
-            for (i = 1; i <= n; i++) want[prefix arr[i]] = 1
-        }
-        FNR == 1 { name = ""; fname = "" }
-        /%NAME%/ { getline name; next }
-        /%FILENAME%/ { getline fname; if (name in want) print fname; next }
-    ' "${tmp_dir}"/*/desc)"
-
-    echo "[*] Downloading & extracting MSYS2 (${repo}) packages in parallel..."
-    printf '%s\n' "${filenames}" | xargs -r -P 8 -I{} bash -c '
-        fname="$1"; url="$2"; tmp="$3"
-        echo "  [+] Downloading ${fname}..."
-        curl -fsSL --retry 3 --retry-delay 2 -A "Mozilla/5.0 (X11; Linux x86_64)" "${url}/${fname}" -o "${tmp}/pkgs/${fname}"
-    ' _ "{}" "${MSYS2_BASE}/${repo}" "${tmp_dir}"
-
-    for pkg_file in "${tmp_dir}/pkgs/"*.pkg.tar.zst; do
-        [[ -f "${pkg_file}" ]] || continue
-        tar --zstd -xf "${pkg_file}" -C "${tmp_dir}/extract"
-    done
-
-    local subroot="${tmp_dir}/extract/${repo}"
-    if [[ -d "${subroot}/include" ]]; then
-        cp -rf "${subroot}/include/"* "${out_dir}/include/"
-    fi
-    if [[ -d "${subroot}/lib" ]]; then
-        find "${subroot}/lib" -maxdepth 1 -name "*.a" ! -name "*.dll.a" -exec cp -f {} "${out_dir}/" \;
-    fi
-
-    rm -rf "${tmp_dir}"
-}
-
-# 7. Build static libva (libva.a + libva_win32.a) for all 3 Windows targets so -static FFmpeg links cleanly
-setup_windows_libva() {
-    for arch in windows_arm64 windows_x86_64 windows_x86; do
-        [[ -f "lib/${arch}/va.lib" ]] && cp -f "lib/${arch}/va.lib" "lib/${arch}/libva.a"
-        [[ -f "lib/${arch}/va_win32.lib" ]] && cp -f "lib/${arch}/va_win32.lib" "lib/${arch}/libva_win32.a"
-    done
-
-    if [[ -f "lib/windows_arm64/libva.a" && -f "lib/windows_arm64/libva_win32.a" && \
-          -f "lib/windows_x86_64/libva.a" && -f "lib/windows_x86_64/libva_win32.a" && \
-          -f "lib/windows_x86/libva.a" && -f "lib/windows_x86/libva_win32.a" ]]; then
-        echo "[✓] Static libva already built for all Windows targets"
-        return
-    fi
-
-    if ! command -v meson &> /dev/null; then
-        sudo apt-get install -y meson ninja-build
-    fi
-
-    local tmp_dir
-    tmp_dir="$(mktemp -d)"
-
-    echo ""
-    echo "=== Building Static libva (libva.a + libva_win32.a) for Windows Targets ==="
-    curl "${CURL_OPTS[@]}" "https://github.com/intel/libva/archive/refs/tags/2.22.0.tar.gz" -o "${tmp_dir}/libva.tar.gz"
-    tar -xzf "${tmp_dir}/libva.tar.gz" -C "${tmp_dir}"
-
-    build_libva_arch() {
-        local arch="$1" cpu_family="$2" cpu="$3" cc="$4" ar="$5" strip_bin="$6" windres="$7"
+    build_win_zlib() {
+        local arch="$1" prefix="$2" cc_override="${3:-}" ar_override="${4:-}"
         local out_dir
         out_dir="$(pwd)/lib/${arch}"
-        if [[ -f "${out_dir}/libva.a" && -f "${out_dir}/libva_win32.a" ]]; then
-            echo "  [✓] libva (${arch}) already built"
+        if [[ -s "${out_dir}/libz.a" && -f "${out_dir}/include/zlib.h" ]]; then
+            echo "  [✓] Static zlib (${arch}) already present"
             return
         fi
 
-        echo "  [+] Building libva 2.22.0 (${arch})..."
-        cat > "${tmp_dir}/cross_${arch}.txt" <<EOF
-[binaries]
-c = '${cc}'
-ar = '${ar}'
-strip = '${strip_bin}'
-windres = '${windres}'
+        local zsrc="${tmp_dir}/zlib_${arch}"
+        mkdir -p "${zsrc}" "${out_dir}/include"
+        fetch_cached "https://github.com/madler/zlib/releases/download/v1.3.1/zlib-1.3.1.tar.gz" "zlib-1.3.1.tar.gz" "${zsrc}/zlib.tar.gz"
+        tar -xzf "${zsrc}/zlib.tar.gz" -C "${zsrc}"
 
-[host_machine]
-system = 'windows'
-cpu_family = '${cpu_family}'
-cpu = '${cpu}'
-endian = 'little'
-EOF
-        meson setup "${tmp_dir}/build_${arch}" "${tmp_dir}/libva-2.22.0" \
-            --cross-file "${tmp_dir}/cross_${arch}.txt" \
-            --prefix="${out_dir}" \
-            --libdir=. \
-            --includedir=include \
-            --default-library=static \
-            -Denable_docs=false \
-            -Dwith_win32=yes \
-            -Dwith_x11=no \
-            -Dwith_glx=no \
-            -Dwith_wayland=no > "${tmp_dir}/libva_${arch}.log" 2>&1 || { tail -n 30 "${tmp_dir}/libva_${arch}.log"; exit 1; }
-
-        ninja -C "${tmp_dir}/build_${arch}" -j"${JOBS}" install > "${tmp_dir}/libva_${arch}_install.log" 2>&1 || { tail -n 30 "${tmp_dir}/libva_${arch}_install.log"; exit 1; }
-        find "${tmp_dir}/build_${arch}" -name "*va*.a" -o -name "*va*.lib" | while read -r f; do
-            base="$(basename "${f}")"
-            case "${base}" in
-                *va_win32*) cp -f "${f}" "${out_dir}/libva_win32.a" ;;
-                *va*)       cp -f "${f}" "${out_dir}/libva.a" ;;
-            esac
-        done
-        echo "  [✓] Built lib/${arch}/libva.a & libva_win32.a"
+        echo "  [+] Building static zlib 1.3.1 (${arch})..."
+        if [[ -n "${cc_override}" ]]; then
+            make -C "${zsrc}/zlib-1.3.1" -f win32/Makefile.gcc \
+                CC="${cc_override}" AR="${ar_override}" RC="${llvm_bin}/${prefix}windres" STRIP="${llvm_bin}/llvm-strip" \
+                libz.a -j"${per_jobs}" > "${tmp_dir}/zlib_${arch}.log" 2>&1 || { tail -n 30 "${tmp_dir}/zlib_${arch}.log"; exit 1; }
+            cp -f "${zsrc}/zlib-1.3.1/libz.a" "${out_dir}/libz.a"
+            cp -f "${zsrc}/zlib-1.3.1/zlib.h" "${zsrc}/zlib-1.3.1/zconf.h" "${out_dir}/include/"
+        else
+            make -C "${zsrc}/zlib-1.3.1" -f win32/Makefile.gcc \
+                PREFIX="${prefix}" \
+                DESTDIR="${out_dir}/" INCLUDE_PATH=include LIBRARY_PATH=. BINARY_PATH=bin \
+                install -j"${per_jobs}" > "${tmp_dir}/zlib_${arch}.log" 2>&1 || { tail -n 30 "${tmp_dir}/zlib_${arch}.log"; exit 1; }
+        fi
+        rm -rf "${out_dir}/bin"
+        echo "  [✓] Built lib/${arch}/libz.a"
     }
 
-    local llvm_bin
-    llvm_bin="$(pwd)/${CROSS_DIR}/llvm-mingw/bin"
+    build_win_openssl() {
+        local arch="$1" target="$2" cross_prefix="$3" extra_env="${4:-}" extra_cfg="${5:-}"
+        local out_dir
+        out_dir="$(pwd)/lib/${arch}"
+        if [[ -s "${out_dir}/libssl.a" && -s "${out_dir}/libcrypto.a" && -f "${out_dir}/include/openssl/ssl.h" ]]; then
+            echo "  [✓] Static OpenSSL (${arch}) already present"
+            return
+        fi
 
-    build_libva_arch "windows_x86_64" "x86_64" "x86_64" \
-        "x86_64-w64-mingw32-gcc" "x86_64-w64-mingw32-ar" "x86_64-w64-mingw32-strip" "x86_64-w64-mingw32-windres"
+        local ssrc="${tmp_dir}/ssl_src_${arch}"
+        local sbld="${tmp_dir}/ssl_bld_${arch}"
+        mkdir -p "${ssrc}" "${sbld}"
+        fetch_cached "https://github.com/openssl/openssl/releases/download/openssl-3.4.1/openssl-3.4.1.tar.gz" "openssl-3.4.1.tar.gz" "${ssrc}/openssl.tar.gz"
+        tar -xzf "${ssrc}/openssl.tar.gz" -C "${ssrc}"
 
-    build_libva_arch "windows_x86" "x86" "i686" \
-        "i686-w64-mingw32-gcc" "i686-w64-mingw32-ar" "i686-w64-mingw32-strip" "i686-w64-mingw32-windres"
+        echo "  [+] Building OpenSSL 3.4.1 (${arch})..."
+        (
+            cd "${sbld}"
+            env ${extra_env} "${ssrc}/openssl-3.4.1/Configure" "${target}" \
+                --cross-compile-prefix="${cross_prefix}" \
+                --prefix="${out_dir}" --libdir=. --openssldir="${out_dir}/ssl" \
+                no-shared no-tests no-apps no-docs ${extra_cfg}
+            env ${extra_env} make -j"${per_jobs}" build_libs
+            env ${extra_env} make install_dev
+        ) > "${tmp_dir}/openssl_${arch}.log" 2>&1 || { tail -n 40 "${tmp_dir}/openssl_${arch}.log"; exit 1; }
+        rm -rf "${out_dir}/ssl"
+        echo "  [✓] Built lib/${arch}/libssl.a & libcrypto.a"
+    }
 
-    build_libva_arch "windows_arm64" "aarch64" "aarch64" \
-        "${llvm_bin}/aarch64-w64-mingw32-clang" "${llvm_bin}/llvm-ar" "${llvm_bin}/llvm-strip" "${llvm_bin}/aarch64-w64-mingw32-windres"
+    echo ""
+    echo "=== Building Static zlib 1.3.1 & OpenSSL 3.4.1 for Windows Targets (Parallel) ==="
+    _z_x64()   { build_win_zlib "windows_x86_64" "x86_64-w64-mingw32-"; }
+    _z_x86()   { build_win_zlib "windows_x86"    "i686-w64-mingw32-"; }
+    _z_arm64() { build_win_zlib "windows_arm64"  "aarch64-w64-mingw32-" "${llvm_bin}/aarch64-w64-mingw32-clang" "${llvm_bin}/llvm-ar"; }
+    run_parallel _z_x64 _z_x86 _z_arm64
+
+    _ssl_x64()   { build_win_openssl "windows_x86_64" "mingw64" "x86_64-w64-mingw32-"; }
+    _ssl_x86()   { build_win_openssl "windows_x86"    "mingw"   "i686-w64-mingw32-"; }
+    _ssl_arm64() { build_win_openssl "windows_arm64"  "mingw64" "aarch64-w64-mingw32-" "PATH=${llvm_bin}:${PATH} CC=clang" "no-asm"; }
+    run_parallel _ssl_x64 _ssl_x86 _ssl_arm64
 
     rm -rf "${tmp_dir}"
 }
 
-# 8. Build clean static PostgreSQL 17.4 libpq (libpq.a + libpgcommon.a + libpgport.a) for all 3 Windows targets
 setup_windows_libpq_all() {
     local need_pg=false
     for arch in windows_x86_64 windows_x86 windows_arm64; do
-        if [[ ! -f "lib/${arch}/.pg17_static_ok" ]]; then
+        if [[ ! -f "lib/${arch}/.pg17_static_ok" || ! -s "lib/${arch}/libpq.a" ]]; then
             need_pg=true
             break
         fi
@@ -412,10 +406,11 @@ setup_windows_libpq_all() {
 
     local tmp_dir
     tmp_dir="$(mktemp -d)"
+    local per_jobs=$(( JOBS / 3 > 1 ? JOBS / 3 : 1 ))
 
     echo ""
-    echo "=== Building Clean Static PostgreSQL 17.4 libpq for Windows Targets ==="
-    curl "${CURL_OPTS[@]}" "https://ftp.postgresql.org/pub/source/v17.4/postgresql-17.4.tar.bz2" -o "${tmp_dir}/pg.tar.bz2"
+    echo "=== Building Clean Static PostgreSQL 17.4 libpq for Windows Targets (Parallel) ==="
+    fetch_cached "https://ftp.postgresql.org/pub/source/v17.4/postgresql-17.4.tar.bz2" "postgresql-17.4.tar.bz2" "${tmp_dir}/pg.tar.bz2"
     tar -xjf "${tmp_dir}/pg.tar.bz2" -C "${tmp_dir}"
 
     sed -i 's/#define sigsetjmp(x,y) __builtin_setjmp(x)/#define sigsetjmp(x,y) setjmp(x)/g; s/#define siglongjmp __builtin_longjmp/#define siglongjmp longjmp/g' \
@@ -425,7 +420,7 @@ setup_windows_libpq_all() {
         local arch="$1" host="$2" cc="$3" ar="$4" ranlib="$5" windres="$6"
         local out_dir
         out_dir="$(pwd)/lib/${arch}"
-        if [[ -f "${out_dir}/.pg17_static_ok" ]]; then
+        if [[ -f "${out_dir}/.pg17_static_ok" && -s "${out_dir}/libpq.a" ]]; then
             echo "  [✓] PostgreSQL libpq (${arch}) already built"
             return
         fi
@@ -443,14 +438,17 @@ setup_windows_libpq_all() {
                 --without-icu --without-readline --with-zlib --with-ssl=openssl \
                 --with-system-tzdata=/usr/share/zoneinfo \
                 CC="${cc}" AR="${ar}" RANLIB="${ranlib}" WINDRES="${windres}" \
+                CFLAGS="-O2 -Wno-incompatible-pointer-types" \
                 CPPFLAGS="-I${out_dir}/include" \
                 LDFLAGS="-L${out_dir}" \
                 LIBS="-lcrypt32 -lws2_32 -lgdi32"
-            make -C src/backend generated-headers -j"${JOBS}"
-            make -C src/include -j"${JOBS}" install
-            make -C src/common -j"${JOBS}" install
-            make -C src/port -j"${JOBS}" install
-            make -C src/interfaces/libpq -j"${JOBS}" install
+            make -C src/backend generated-headers -j"${per_jobs}"
+            make -C src/include -j"${per_jobs}" install
+            make -C src/common -j"${per_jobs}" install
+            make -C src/port -j"${per_jobs}" install
+            make -C src/interfaces/libpq -j"${per_jobs}" install
+            rm -f "${out_dir}/libpq.a" "${out_dir}/libpq.dll" "${out_dir}/bin/libpq.dll"
+            "${ar}" rcs "${out_dir}/libpq.a" src/interfaces/libpq/*.o
         ) > "${tmp_dir}/pg_${arch}.log" 2>&1 || { tail -n 40 "${tmp_dir}/pg_${arch}.log"; exit 1; }
 
         touch "${out_dir}/.pg17_static_ok"
@@ -460,72 +458,18 @@ setup_windows_libpq_all() {
     local llvm_bin
     llvm_bin="$(pwd)/${CROSS_DIR}/llvm-mingw/bin"
 
-    build_pg_target "windows_x86_64" "x86_64-w64-mingw32" \
-        "x86_64-w64-mingw32-gcc" "x86_64-w64-mingw32-ar" "x86_64-w64-mingw32-ranlib" "x86_64-w64-mingw32-windres"
-
-    build_pg_target "windows_x86" "i686-w64-mingw32" \
-        "i686-w64-mingw32-gcc" "i686-w64-mingw32-ar" "i686-w64-mingw32-ranlib" "i686-w64-mingw32-windres"
-
-    build_pg_target "windows_arm64" "aarch64-w64-mingw32" \
-        "${llvm_bin}/aarch64-w64-mingw32-clang" "${llvm_bin}/llvm-ar" "${llvm_bin}/llvm-ranlib" "${llvm_bin}/aarch64-w64-mingw32-windres"
+    _pg_win_x64()   { build_pg_target "windows_x86_64" "x86_64-w64-mingw32" "x86_64-w64-mingw32-gcc" "x86_64-w64-mingw32-ar" "x86_64-w64-mingw32-ranlib" "x86_64-w64-mingw32-windres"; }
+    _pg_win_x86()   { build_pg_target "windows_x86" "i686-w64-mingw32" "i686-w64-mingw32-gcc" "i686-w64-mingw32-ar" "i686-w64-mingw32-ranlib" "i686-w64-mingw32-windres"; }
+    _pg_win_arm64() { build_pg_target "windows_arm64" "aarch64-w64-mingw32" "${llvm_bin}/aarch64-w64-mingw32-clang" "${llvm_bin}/llvm-ar" "${llvm_bin}/llvm-ranlib" "${llvm_bin}/aarch64-w64-mingw32-windres"; }
+    run_parallel _pg_win_x64 _pg_win_x86 _pg_win_arm64
 
     rm -rf "${tmp_dir}"
 }
 
-# 9. Build static zlib + OpenSSL for windows-x86 (i686)
-setup_windows_x86_ssl() {
-    local out_dir
-    out_dir="$(pwd)/lib/windows_x86"
-
-    if [[ -f "${out_dir}/libz.a" && -f "${out_dir}/libssl.a" && -f "${out_dir}/libcrypto.a" ]]; then
-        echo "[✓] Static zlib & OpenSSL for windows-x86 already built"
-        return
-    fi
-
-    local tmp_dir
-    tmp_dir="$(mktemp -d)"
-
-    echo ""
-    echo "=== Building Static zlib & OpenSSL for windows-x86 (i686) ==="
-    mkdir -p "${out_dir}/include"
-
-    if [[ ! -f "${out_dir}/libz.a" ]]; then
-        echo "  [+] Building zlib (i686-w64-mingw32)..."
-        curl "${CURL_OPTS[@]}" "https://github.com/madler/zlib/releases/download/v1.3.1/zlib-1.3.1.tar.gz" -o "${tmp_dir}/zlib.tar.gz"
-        tar -xzf "${tmp_dir}/zlib.tar.gz" -C "${tmp_dir}"
-        make -C "${tmp_dir}/zlib-1.3.1" -f win32/Makefile.gcc \
-            PREFIX=i686-w64-mingw32- \
-            DESTDIR="${out_dir}/" \
-            INCLUDE_PATH=include \
-            LIBRARY_PATH=. \
-            BINARY_PATH=bin \
-            install -j"${JOBS}" > "${tmp_dir}/zlib.log" 2>&1 || { tail -n 30 "${tmp_dir}/zlib.log"; exit 1; }
-        rm -rf "${out_dir}/bin"
-    fi
-
-    if [[ ! -f "${out_dir}/libssl.a" || ! -f "${out_dir}/libcrypto.a" ]]; then
-        echo "  [+] Building OpenSSL 3.4.1 (i686-w64-mingw32)..."
-        curl "${CURL_OPTS[@]}" "https://github.com/openssl/openssl/releases/download/openssl-3.4.1/openssl-3.4.1.tar.gz" -o "${tmp_dir}/openssl.tar.gz"
-        tar -xzf "${tmp_dir}/openssl.tar.gz" -C "${tmp_dir}"
-        (
-            cd "${tmp_dir}/openssl-3.4.1"
-            ./Configure mingw --cross-compile-prefix=i686-w64-mingw32- \
-                --prefix="${out_dir}" --libdir=. --openssldir="${out_dir}/ssl" \
-                no-shared no-tests no-apps no-docs
-            make -j"${JOBS}" build_libs
-            make install_dev
-        ) > "${tmp_dir}/openssl.log" 2>&1 || { tail -n 40 "${tmp_dir}/openssl.log"; exit 1; }
-        rm -rf "${out_dir}/ssl"
-    fi
-
-    rm -rf "${tmp_dir}"
-}
-
-# 10. Build clean static MariaDB Connector/C 3.4.4 (-DWITH_CURL=OFF) for all 3 Windows targets
 setup_windows_mariadb_all() {
     local need_mdb=false
     for arch in windows_x86_64 windows_x86 windows_arm64; do
-        if [[ ! -f "lib/${arch}/.mariadb34_static_ok" ]]; then
+        if [[ ! -f "lib/${arch}/.mariadb34_static_ok" || ! -s "lib/${arch}/libmariadb.a" ]]; then
             need_mdb=true
             break
         fi
@@ -538,10 +482,11 @@ setup_windows_mariadb_all() {
 
     local tmp_dir
     tmp_dir="$(mktemp -d)"
+    local per_jobs=$(( JOBS / 3 > 1 ? JOBS / 3 : 1 ))
 
     echo ""
-    echo "=== Building Clean Static MariaDB Connector/C 3.4.4 for Windows Targets ==="
-    curl "${CURL_OPTS[@]}" "https://github.com/mariadb-corporation/mariadb-connector-c/archive/refs/tags/v3.4.4.tar.gz" -o "${tmp_dir}/mariadb.tar.gz"
+    echo "=== Building Clean Static MariaDB Connector/C 3.4.4 for Windows Targets (Parallel) ==="
+    fetch_cached "https://github.com/mariadb-corporation/mariadb-connector-c/archive/refs/tags/v3.4.4.tar.gz" "mariadb-connector-c-3.4.4.tar.gz" "${tmp_dir}/mariadb.tar.gz"
     tar -xzf "${tmp_dir}/mariadb.tar.gz" -C "${tmp_dir}"
 
     python3 -c '
@@ -554,7 +499,7 @@ open(p, "w").write(s)
         local arch="$1" proc="$2" cc="$3" rc="$4"
         local out_dir
         out_dir="$(pwd)/lib/${arch}"
-        if [[ -f "${out_dir}/.mariadb34_static_ok" ]]; then
+        if [[ -f "${out_dir}/.mariadb34_static_ok" && -s "${out_dir}/libmariadb.a" ]]; then
             echo "  [✓] MariaDB Connector/C (${arch}) already built"
             return
         fi
@@ -594,7 +539,7 @@ EOF
                 -DWITH_MYSQLCOMPAT=ON \
                 -DWITH_CURL=OFF \
                 -DWITH_UNIT_TESTS=OFF &&
-            cmake --build "${bdir}" --target mariadbclient -j"${JOBS}" &&
+            cmake --build "${bdir}" --target mariadbclient -j"${per_jobs}" &&
             cp -f "${bdir}/libmariadb/libmariadbclient.a" "${out_dir}/libmariadbclient.a" &&
             cp -f "${bdir}/libmariadb/libmariadbclient.a" "${out_dir}/libmariadb.a" &&
             cp -f "${bdir}/libmariadb/libmariadbclient.a" "${out_dir}/libmysqlclient.a" &&
@@ -602,7 +547,7 @@ EOF
             cp -rf "${bdir}/include/"* "${out_dir}/include/"
         ) > "${tmp_dir}/mariadb_${arch}.log" 2>&1 || { grep -n -A 6 "error:" "${tmp_dir}/mariadb_${arch}.log" | head -n 40; exit 1; }
 
-        normalize_msys2_layout "${out_dir}"
+        normalize_win_layout "${out_dir}"
         touch "${out_dir}/.mariadb34_static_ok"
         echo "  [✓] Built lib/${arch}/libmariadb.a"
     }
@@ -610,25 +555,14 @@ EOF
     local llvm_bin
     llvm_bin="$(pwd)/${CROSS_DIR}/llvm-mingw/bin"
 
-    build_mariadb_target "windows_x86_64" "x86_64" "x86_64-w64-mingw32-gcc" "x86_64-w64-mingw32-windres"
-    build_mariadb_target "windows_x86"    "i686"   "i686-w64-mingw32-gcc"   "i686-w64-mingw32-windres"
-    build_mariadb_target "windows_arm64"  "ARM64"  "${llvm_bin}/aarch64-w64-mingw32-clang" "${llvm_bin}/aarch64-w64-mingw32-windres"
+    _mdb_x64()   { build_mariadb_target "windows_x86_64" "x86_64" "x86_64-w64-mingw32-gcc" "x86_64-w64-mingw32-windres"; }
+    _mdb_x86()   { build_mariadb_target "windows_x86"    "i686"   "i686-w64-mingw32-gcc"   "i686-w64-mingw32-windres"; }
+    _mdb_arm64() { build_mariadb_target "windows_arm64"  "ARM64"  "${llvm_bin}/aarch64-w64-mingw32-clang" "${llvm_bin}/aarch64-w64-mingw32-windres"; }
+    run_parallel _mdb_x64 _mdb_x86 _mdb_arm64
 
     rm -rf "${tmp_dir}"
 }
 
-setup_windows_libs() {
-    echo ""
-    echo "=== Installing Windows Target Libraries (PostgreSQL, MariaDB, OpenSSL, libva) ==="
-    install_msys2_pkgs "ucrt64"     "mingw-w64-ucrt-x86_64"   "lib/windows_x86_64"
-    install_msys2_pkgs "clangarm64" "mingw-w64-clang-aarch64" "lib/windows_arm64"
-    setup_windows_libva
-    setup_windows_x86_ssl
-    setup_windows_libpq_all
-    setup_windows_mariadb_all
-}
-
-# 11. Build Boehm GC static lib for windows-arm64 from V's thirdparty/libgc source
 setup_windows_arm64_gc() {
     local v_exe v_root gc_dir out_lib
     v_exe="$(command -v v)"
@@ -636,13 +570,8 @@ setup_windows_arm64_gc() {
     gc_dir="${v_root}/thirdparty/libgc"
     out_lib="lib/windows_arm64/libgc.a"
 
-    if [[ -f "${out_lib}" ]]; then
+    if [[ -s "${out_lib}" ]]; then
         echo "[✓] ${out_lib} already built"
-        return
-    fi
-
-    if [[ ! -f "${gc_dir}/gc.c" ]]; then
-        echo "[!] Could not locate V's libgc source at ${gc_dir}/gc.c"
         return
     fi
 
@@ -661,7 +590,6 @@ setup_windows_arm64_gc() {
     echo "[✓] Built ${out_lib}"
 }
 
-# 12. Build clock_gettime64 / nanosleep64 shim for MSYS2-built FFmpeg archives across all 3 Windows targets
 setup_windows_winpthread_shim() {
     local tmp_dir
     tmp_dir="$(mktemp -d)"
@@ -690,19 +618,19 @@ int nanosleep64(const struct timespec *req, struct timespec *rem) {
 }
 EOF
 
-    if [[ ! -f "lib/windows_arm64/libwinpthread.a" ]]; then
+    if [[ ! -s "lib/windows_arm64/libwinpthread.a" ]]; then
         "${CROSS_DIR}/llvm-mingw/bin/aarch64-w64-mingw32-clang" -O3 -c "${tmp_dir}/winpthread_shim.c" -o "${tmp_dir}/shim_arm64.o"
         "${CROSS_DIR}/llvm-mingw/bin/llvm-ar" rcs "lib/windows_arm64/libwinpthread.a" "${tmp_dir}/shim_arm64.o"
         echo "[✓] Built lib/windows_arm64/libwinpthread.a"
     fi
 
-    if [[ ! -f "lib/windows_x86_64/libwinpthread.a" ]]; then
+    if [[ ! -s "lib/windows_x86_64/libwinpthread.a" ]]; then
         x86_64-w64-mingw32-gcc -O3 -c "${tmp_dir}/winpthread_shim.c" -o "${tmp_dir}/shim_x64.o"
         x86_64-w64-mingw32-ar rcs "lib/windows_x86_64/libwinpthread.a" "${tmp_dir}/shim_x64.o"
         echo "[✓] Built lib/windows_x86_64/libwinpthread.a"
     fi
 
-    if [[ ! -f "lib/windows_x86/libwinpthread.a" ]]; then
+    if [[ ! -s "lib/windows_x86/libwinpthread.a" ]]; then
         i686-w64-mingw32-gcc -O3 -c "${tmp_dir}/winpthread_shim.c" -o "${tmp_dir}/shim_x86.o"
         i686-w64-mingw32-ar rcs "lib/windows_x86/libwinpthread.a" "${tmp_dir}/shim_x86.o"
         echo "[✓] Built lib/windows_x86/libwinpthread.a"
@@ -711,70 +639,88 @@ EOF
     rm -rf "${tmp_dir}"
 }
 
-install_linux_packages
-patch_vlib_windows_typedefs
-setup_llvm_mingw
-setup_windows_sqlite
-setup_windows_libs
-setup_windows_arm64_gc
-setup_windows_winpthread_shim
+verify_all() {
+    echo ""
+    echo "=== Verifying Toolchains & Target Libraries ==="
+    local ALL_OK=true
 
-# 13. Verify all 6 targets
-echo ""
-echo "=== Verifying Toolchains & Target Libraries ==="
-ALL_OK=true
+    check_cmd() {
+        if command -v "$1" &> /dev/null || [[ -x "$1" ]]; then
+            echo "  [✓] $1 ($2)"
+        else
+            echo "  [✗] MISSING: $1 ($2)"
+            ALL_OK=false
+        fi
+    }
 
-check_cmd() {
-    if command -v "$1" &> /dev/null || [[ -x "$1" ]]; then
-        echo "  [✓] $1 ($2)"
-    else
-        echo "  [✗] MISSING: $1 ($2)"
-        ALL_OK=false
+    check_file() {
+        if [[ -s "$1" ]]; then
+            echo "  [✓] $2 ($1)"
+        else
+            echo "  [✗] MISSING: $2 ($1)"
+            ALL_OK=false
+        fi
+    }
+
+    check_cmd "gcc" "linux_x86_64"
+    check_cmd "i686-linux-gnu-gcc" "linux_x86"
+    check_cmd "aarch64-linux-gnu-gcc" "linux_arm64"
+    check_cmd "x86_64-w64-mingw32-gcc" "windows_x86_64"
+    check_cmd "i686-w64-mingw32-gcc" "windows_x86"
+    check_cmd "${CROSS_DIR}/llvm-mingw/bin/aarch64-w64-mingw32-clang" "windows_arm64"
+
+    for arch in linux_x86_64 linux_arm64 linux_x86; do
+        check_file "lib/${arch}/include/libpq-fe.h" "${arch} libpq-fe.h"
+        check_file "lib/${arch}/libpq.a" "${arch} libpq.a"
+    done
+
+    for arch in windows_x86_64 windows_x86 windows_arm64; do
+        check_file "lib/${arch}/include/sqlite3.h" "${arch} sqlite3.h"
+        check_file "lib/${arch}/include/libpq-fe.h" "${arch} libpq-fe.h"
+        check_file "lib/${arch}/include/mysql.h" "${arch} mysql.h"
+        check_file "lib/${arch}/libsqlite3.a" "${arch} libsqlite3.a"
+        check_file "lib/${arch}/libz.a" "${arch} libz.a"
+        check_file "lib/${arch}/libpq.a" "${arch} libpq.a"
+        check_file "lib/${arch}/libmariadb.a" "${arch} libmariadb.a"
+        check_file "lib/${arch}/libssl.a" "${arch} libssl.a"
+        check_file "lib/${arch}/libcrypto.a" "${arch} libcrypto.a"
+        check_file "lib/${arch}/libwinpthread.a" "${arch} libwinpthread.a"
+    done
+
+    check_file "lib/windows_arm64/libgc.a" "windows_arm64 libgc.a"
+
+    if [[ "${ALL_OK}" != true ]]; then
+        exit 1
     fi
 }
 
-check_file() {
-    if [[ -e "$1" ]]; then
-        echo "  [✓] $2 ($1)"
-    else
-        echo "  [✗] MISSING: $2 ($1)"
-        ALL_OK=false
-    fi
-}
-
-check_cmd "gcc" "linux_x86_64"
-check_cmd "i686-linux-gnu-gcc" "linux_x86"
-check_cmd "aarch64-linux-gnu-gcc" "linux_arm64"
-check_cmd "x86_64-w64-mingw32-gcc" "windows_x86_64"
-check_cmd "i686-w64-mingw32-gcc" "windows_x86"
-check_cmd "${CROSS_DIR}/llvm-mingw/bin/aarch64-w64-mingw32-clang" "windows_arm64"
-
-for arch in linux_arm64 linux_x86; do
-    check_file "lib/${arch}/libpq.so" "${arch} libpq"
-    check_file "lib/${arch}/libmariadb.so" "${arch} libmariadb"
-    check_file "lib/${arch}/libz.so" "${arch} libz"
-done
-
-for arch in windows_x86_64 windows_x86 windows_arm64; do
-    check_file "lib/${arch}/include/sqlite3.h" "${arch} sqlite3.h"
-    check_file "lib/${arch}/include/libpq-fe.h" "${arch} libpq-fe.h"
-    check_file "lib/${arch}/include/mysql.h" "${arch} mysql.h"
-    check_file "lib/${arch}/libsqlite3.a" "${arch} libsqlite3.a"
-    check_file "lib/${arch}/libpq.a" "${arch} libpq.a"
-    check_file "lib/${arch}/libmariadb.a" "${arch} libmariadb.a"
-    check_file "lib/${arch}/libssl.a" "${arch} libssl.a"
-    check_file "lib/${arch}/libcrypto.a" "${arch} libcrypto.a"
-    check_file "lib/${arch}/libva.a" "${arch} libva.a"
-    check_file "lib/${arch}/libva_win32.a" "${arch} libva_win32.a"
-    check_file "lib/${arch}/libwinpthread.a" "${arch} libwinpthread.a"
-done
-
-check_file "lib/windows_arm64/libgc.a" "windows_arm64 libgc.a"
-
-echo ""
-if [[ "${ALL_OK}" == true ]]; then
-    echo "=== Setup Complete! Run 'make build-all' (or 'make clean-env' to remove cross-env later) ==="
-else
-    echo "=== Setup finished with warnings above. ==="
-    exit 1
-fi
+case "${1:-}" in
+    --step-toolchain-ssl)
+        install_linux_packages
+        setup_llvm_mingw
+        setup_windows_sqlite
+        setup_windows_zlib_and_ssl
+        ;;
+    --step-db-and-gc)
+        setup_linux_libpq
+        setup_windows_libpq_all
+        setup_windows_mariadb_all
+        setup_windows_arm64_gc
+        setup_windows_winpthread_shim
+        patch_vlib_windows_typedefs
+        verify_all
+        ;;
+    *)
+        install_linux_packages
+        setup_llvm_mingw
+        setup_windows_sqlite
+        setup_windows_zlib_and_ssl
+        setup_linux_libpq
+        setup_windows_libpq_all
+        setup_windows_mariadb_all
+        setup_windows_arm64_gc
+        setup_windows_winpthread_shim
+        patch_vlib_windows_typedefs
+        verify_all
+        ;;
+esac
