@@ -1,0 +1,130 @@
+# ==============================================================================
+# STAGE 1: Native x86_64 Multiarch + Windows Sysroot Provisioning
+# ==============================================================================
+FROM --platform=$BUILDPLATFORM debian:trixie-slim AS env-setup
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN dpkg --add-architecture arm64 && \
+    dpkg --add-architecture i386 && \
+    apt-get update && apt-get install -y --no-install-recommends \
+      ca-certificates build-essential cmake meson ninja-build pkg-config \
+      bison flex curl unzip xz-utils zstd bzip2 tar python3 git file \
+      gcc-i686-linux-gnu g++-i686-linux-gnu binutils-i686-linux-gnu \
+      gcc-aarch64-linux-gnu g++-aarch64-linux-gnu binutils-aarch64-linux-gnu \
+      mingw-w64 clang lld llvm \
+      libsqlite3-dev libmariadb-dev libssl-dev zlib1g-dev libzstd-dev \
+      libsqlite3-dev:arm64 libssl-dev:arm64 zlib1g-dev:arm64 libzstd-dev:arm64 \
+      libsqlite3-dev:i386 libssl-dev:i386 zlib1g-dev:i386 libzstd-dev:i386 && \
+    mkdir -p /tmp/mdb-debs /src/lib/linux_arm64 /src/lib/linux_x86 && \
+    cd /tmp/mdb-debs && \
+    apt-get download libmariadb-dev:arm64 libmariadb-dev:i386 && \
+    dpkg-deb -x libmariadb-dev_*_arm64.deb /tmp/mdb-debs/arm64 && \
+    dpkg-deb -x libmariadb-dev_*_i386.deb /tmp/mdb-debs/i386 && \
+    cp -a /tmp/mdb-debs/arm64/usr/lib/aarch64-linux-gnu/* /src/lib/linux_arm64/ && \
+    cp -a /tmp/mdb-debs/i386/usr/lib/i386-linux-gnu/* /src/lib/linux_x86/ && \
+    rm -rf /tmp/mdb-debs /var/lib/apt/lists/*
+
+# Copy local V toolchain and recompile V for Debian Trixie glibc
+COPY --from=v-src . /opt/v
+RUN rm -rf /opt/v/thirdparty/tcc && \
+    /opt/v/v -no-parallel -cc gcc -o /opt/v/v2 /opt/v/cmd/v && \
+    mv -f /opt/v/v2 /opt/v/v && \
+    ln -sf /opt/v/v /usr/local/bin/v
+
+WORKDIR /src
+
+# Cache all Linux (x86_64, arm64, x86) & Windows sysroots in one reusable layer
+COPY scripts/setup_env.sh scripts/setup_env.sh
+RUN --mount=type=cache,target=/var/cache/moonvine-dl \
+    chmod +x scripts/setup_env.sh && ./scripts/setup_env.sh --step-toolchain-ssl
+
+RUN --mount=type=cache,target=/var/cache/moonvine-dl \
+    ./scripts/setup_env.sh --step-db-and-gc
+
+
+# ==============================================================================
+# STAGE 2: Windows Cross-Compiler (x86_64, x86, arm64)
+# ==============================================================================
+FROM env-setup AS windows-builder
+
+WORKDIR /src
+COPY . .
+
+RUN chmod +x /src/scripts/static-mingw.sh && \
+    rm -f /src/lib/windows_*/*.dll.a && \
+    mkdir -p /out /opt/v/thirdparty/mysql/lib
+
+# 1. windows-x86_64
+RUN ln -sf /src/lib/windows_x86_64/libmariadb.a /opt/v/thirdparty/mysql/lib/libmysql.lib && \
+    REAL_CC="x86_64-w64-mingw32-gcc" \
+    LIBRARY_PATH="/src/lib/windows_x86_64:/src/libs/ffmpeg/c/lib/windows_x86_64" \
+    v -prod -gc boehm_incr_opt -os windows -arch x86_64 -cc /src/scripts/static-mingw.sh \
+      -cflags "-O3 -flto -DNDEBUG -fomit-frame-pointer -Wno-incompatible-pointer-types -Wno-typedef-redefinition -I/src/lib/windows_x86_64/include -I/src/libs/ffmpeg/c/include -L/src/lib/windows_x86_64 -L/src/libs/ffmpeg/c/lib/windows_x86_64" \
+      -ldflags "-s -static -L/src/lib/windows_x86_64 -L/src/libs/ffmpeg/c/lib/windows_x86_64 /src/lib/windows_x86_64/libwinpthread.a -Wl,--start-group -Wl,-l:libpq.a -Wl,-l:libpgcommon_shlib.a -Wl,-l:libpgport_shlib.a -Wl,-l:libmariadb.a -Wl,-l:libsqlite3.a -lavformat -lavcodec -lavfilter -lswresample -lavutil -Wl,-l:libssl.a -Wl,-l:libcrypto.a -Wl,-l:libz.a -lpthread -Wl,--end-group -lncrypt -lbcrypt -lwldap32 -lws2_32 -lcrypt32 -lsecur32 -lgdi32 -lshlwapi -ladvapi32 -luser32 -lkernel32" \
+      -o /out/moonvine-windows-x86_64.exe .
+
+# 2. windows-x86
+RUN ln -sf /src/lib/windows_x86/libmariadb.a /opt/v/thirdparty/mysql/lib/libmysql.lib && \
+    REAL_CC="i686-w64-mingw32-gcc" \
+    LIBRARY_PATH="/src/lib/windows_x86:/src/libs/ffmpeg/c/lib/windows_x86" \
+    v -prod -gc boehm_incr_opt -os windows -arch x86 -cc /src/scripts/static-mingw.sh \
+      -cflags "-O3 -flto -DNDEBUG -fomit-frame-pointer -Wno-incompatible-pointer-types -Wno-typedef-redefinition -I/src/lib/windows_x86/include -I/src/libs/ffmpeg/c/include -L/src/lib/windows_x86 -L/src/libs/ffmpeg/c/lib/windows_x86" \
+      -ldflags "-s -static -L/src/lib/windows_x86 -L/src/libs/ffmpeg/c/lib/windows_x86 /src/lib/windows_x86/libwinpthread.a -Wl,--start-group -Wl,-l:libpq.a -Wl,-l:libpgcommon_shlib.a -Wl,-l:libpgport_shlib.a -Wl,-l:libmariadb.a -Wl,-l:libsqlite3.a -lavformat -lavcodec -lavfilter -lswresample -lavutil -Wl,-l:libssl.a -Wl,-l:libcrypto.a -Wl,-l:libz.a -lpthread -Wl,--end-group -lncrypt -lbcrypt -lwldap32 -lws2_32 -lcrypt32 -lsecur32 -lgdi32 -lshlwapi -ladvapi32 -luser32 -lkernel32" \
+      -o /out/moonvine-windows-x86.exe .
+
+# 3. windows-arm64
+RUN ln -sf /src/lib/windows_arm64/libmariadb.a /opt/v/thirdparty/mysql/lib/libmysql.lib && \
+    REAL_CC="/src/thirdparty/cross/llvm-mingw/bin/aarch64-w64-mingw32-clang" \
+    LIBRARY_PATH="/src/lib/windows_arm64:/src/libs/ffmpeg/c/lib/windows_arm64" \
+    v -prod -gc boehm_incr_opt -os windows -arch arm64 -cc /src/scripts/static-mingw.sh \
+      -cflags "-O3 -flto -DNDEBUG -fomit-frame-pointer -Wno-incompatible-pointer-types -Wno-typedef-redefinition -I/src/lib/windows_arm64/include -I/src/libs/ffmpeg/c/include -L/src/lib/windows_arm64 -L/src/libs/ffmpeg/c/lib/windows_arm64" \
+      -ldflags "-s -static -L/src/lib/windows_arm64 -L/src/libs/ffmpeg/c/lib/windows_arm64 /src/lib/windows_arm64/libwinpthread.a -Wl,--start-group -Wl,-l:libpq.a -Wl,-l:libpgcommon_shlib.a -Wl,-l:libpgport_shlib.a -Wl,-l:libmariadb.a -Wl,-l:libsqlite3.a -lavformat -lavcodec -lavfilter -lswresample -lavutil -Wl,-l:libssl.a -Wl,-l:libcrypto.a -Wl,-l:libz.a -lpthread -Wl,--end-group -lncrypt -lbcrypt -lwldap32 -lws2_32 -lcrypt32 -lsecur32 -lgdi32 -lshlwapi -ladvapi32 -luser32 -lkernel32" \
+      -o /out/moonvine-windows-arm64.exe .
+
+
+# ==============================================================================
+# STAGE 3: Native x86_64 Multiarch Linux Builder (x86_64, arm64, x86 — Zero QEMU)
+# ==============================================================================
+FROM env-setup AS linux-builder
+
+WORKDIR /src
+COPY . .
+
+RUN chmod +x /src/scripts/static-gcc.sh && mkdir -p /out
+
+# 1. linux-x86_64
+RUN MV_ARCH="linux_x86_64" REAL_CC="gcc" \
+    v -prod -gc boehm_incr_opt -os linux -arch x86_64 -cc /src/scripts/static-gcc.sh \
+      -cflags "-O3 -DNDEBUG -fomit-frame-pointer -fno-plt -I/src/lib/linux_x86_64/include -I/usr/include/mariadb -I/src/libs/ffmpeg/c/include" \
+      -ldflags "-s" \
+      -o /out/moonvine-linux-x86_64 .
+
+# 2. linux-arm64
+RUN MV_ARCH="linux_arm64" REAL_CC="aarch64-linux-gnu-gcc" \
+    LIBRARY_PATH="/usr/aarch64-linux-gnu/lib:/usr/lib/aarch64-linux-gnu:/src/lib/linux_arm64" \
+    v -prod -gc boehm_incr_opt -os linux -arch arm64 -cc /src/scripts/static-gcc.sh \
+      -cflags "-O3 -DNDEBUG -fomit-frame-pointer -fno-plt -I/src/lib/linux_arm64/include -I/usr/aarch64-linux-gnu/include -I/usr/include/mariadb -I/src/libs/ffmpeg/c/include" \
+      -ldflags "-s -L/usr/aarch64-linux-gnu/lib -L/usr/lib/aarch64-linux-gnu" \
+      -o /out/moonvine-linux-arm64 .
+
+# 3. linux-x86
+RUN MV_ARCH="linux_x86" REAL_CC="i686-linux-gnu-gcc" \
+    LIBRARY_PATH="/usr/i686-linux-gnu/lib:/usr/lib/i386-linux-gnu:/src/lib/linux_x86" \
+    v -prod -gc boehm_incr_opt -os linux -arch x86 -cc /src/scripts/static-gcc.sh \
+      -cflags "-O3 -DNDEBUG -fomit-frame-pointer -fno-plt -DGC_THREADS -include stdio.h -include stdlib.h -include pthread.h -I/src/lib/linux_x86/include -I/usr/i386-linux-gnu/include -I/usr/include/mariadb -I/src/libs/ffmpeg/c/include" \
+      -ldflags "-s -L/usr/i686-linux-gnu/lib -L/usr/lib/i386-linux-gnu" \
+      -o /out/moonvine-linux-x86 .
+
+# ==============================================================================
+# STAGE 4: Final Artifact Export
+# ==============================================================================
+FROM scratch AS export-linux
+COPY --from=linux-builder /out/ /
+
+FROM scratch AS export-windows
+COPY --from=windows-builder /out/ /
+
+FROM scratch AS export
+COPY --from=linux-builder /out/ /
+COPY --from=windows-builder /out/ /
