@@ -6,5 +6,7 @@ Module {
 	license: 'Apache-2.0'
 	codename: 'angeltrumpet'
 	base_url: 'app'
-	dependencies: []
+	dependencies: [
+		'https://github.com/DeepLunaria/vjs',
+	]
 }
