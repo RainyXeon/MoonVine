@@ -39,7 +39,7 @@ jobs:
       env_ref: ${{ steps.meta.outputs.env_ref }}
     steps:
       - name: Checkout MoonVine
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Compute lowercase GHCR image & environment hash
         id: meta
@@ -105,8 +105,7 @@ jobs:
             type=gha,mode=max,scope=env-${{ env.V_VERSION }},ignore-error=true
 
   # ============================================================================
-  # JOB 2: Cross-Compile Linux & Windows Targets in Parallel (~45s each)
-  # Pulls prebuilt GHCR base image directly—zero sysroot compilation!
+  # JOB 2: Cross-Compile All 6 Targets in Parallel (6 Concurrent Runners)
   # ============================================================================
   build:
     name: Build (${{ matrix.target }})
@@ -115,10 +114,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [linux, windows]
+        target:
+          - linux-x86_64
+          - linux-arm64
+          - linux-x86
+          - windows-x86_64
+          - windows-arm64
+          - windows-x86
     steps:
       - name: Checkout MoonVine
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Log in to GitHub Container Registry (GHCR)
         uses: docker/login-action@v4
@@ -130,7 +135,7 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
 
-      - name: Cross-compile ${{ matrix.target }} targets
+      - name: Cross-compile ${{ matrix.target }}
         uses: docker/build-push-action@v7
         with:
           context: .
@@ -145,25 +150,26 @@ jobs:
             type=gha,mode=max,scope=build-${{ env.V_VERSION }}-${{ matrix.target }},ignore-error=true
           outputs: type=local,dest=bin
 
-      - name: Verify binary dependencies & permissions
+      - name: Verify binary dependencies & resolve output path
+        id: verify
         run: |
           ls -lh bin/
-          if [[ "${{ matrix.target }}" == "windows" ]]; then
+          if [[ "${{ matrix.target }}" == windows-* ]]; then
+            BIN_PATH="bin/moonvine-${{ matrix.target }}.exe"
             sudo apt-get update && sudo apt-get install -y --no-install-recommends llvm
-            llvm-objdump -p bin/moonvine-windows-*.exe | grep -E "file format|DLL Name:"
+            llvm-objdump -p "${BIN_PATH}" | grep -E "file format|DLL Name:"
           else
-            chmod +x bin/moonvine-linux-*
-            for f in bin/moonvine-linux-*; do
-              echo "=== $f ==="
-              readelf -d "$f" | grep NEEDED
-            done
+            BIN_PATH="bin/moonvine-${{ matrix.target }}"
+            chmod +x "${BIN_PATH}"
+            readelf -d "${BIN_PATH}" | grep NEEDED
           fi
+          echo "bin_path=${BIN_PATH}" >> "$GITHUB_OUTPUT"
 
-      - name: Upload ${{ matrix.target }} binaries
-        uses: actions/upload-artifact@v4
+      - name: Upload ${{ matrix.target }} binary (uncompressed)
+        uses: actions/upload-artifact@v7
         with:
-          name: moonvine-${{ matrix.target }}
-          path: bin/moonvine-${{ matrix.target }}-*
+          path: ${{ steps.verify.outputs.bin_path }}
+          archive: false
           if-no-files-found: error
 
   # ============================================================================
@@ -174,8 +180,8 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
-      - name: Download Linux & Windows binaries
-        uses: actions/download-artifact@v4
+      - name: Download all 6 uncompressed binaries
+        uses: actions/download-artifact@v8
         with:
           pattern: moonvine-*
           path: dist
@@ -188,11 +194,11 @@ jobs:
           sha256sum moonvine-* > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
-      - name: Upload combined 6-target artifact
-        uses: actions/upload-artifact@v4
+      - name: Upload SHA256SUMS.txt (uncompressed)
+        uses: actions/upload-artifact@v7
         with:
-          name: moonvine-all-platforms
-          path: dist/*
+          path: dist/SHA256SUMS.txt
+          archive: false
 
       - name: Publish GitHub Release
         if: inputs.create_release && inputs.release_tag != ''

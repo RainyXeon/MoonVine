@@ -55,9 +55,9 @@ FROM env-setup-local AS env-setup
 FROM ${ENV_IMAGE} AS base-env
 
 # ==============================================================================
-# STAGE 2: Windows Cross-Compiler (x86_64, x86, arm64)
+# STAGE 2: Windows Cross-Compilers (Individual Stages for 6-Way CI Parallelism)
 # ==============================================================================
-FROM base-env AS windows-builder
+FROM base-env AS windows-base
 
 WORKDIR /src
 COPY . .
@@ -68,7 +68,8 @@ RUN chmod +x /src/scripts/static-mingw.sh && \
     ln -sf /src/lib/windows_x86_64/libpq.a /opt/v/thirdparty/pg/win64/mingw/libpq.dll.a && \
     ln -sf /src/lib/windows_x86/libpq.a /opt/v/thirdparty/pg/win32/mingw/libpq.dll.a
 
-# 1. windows-x86_64
+# 2a. windows-x86_64
+FROM windows-base AS build-windows-x86_64
 RUN ln -sf /src/lib/windows_x86_64/libmariadb.a /opt/v/thirdparty/mysql/lib/libmysql.lib && \
     REAL_CC="x86_64-w64-mingw32-gcc" \
     LIBRARY_PATH="/src/lib/windows_x86_64:/src/libs/ffmpeg/c/lib/windows_x86_64" \
@@ -77,7 +78,8 @@ RUN ln -sf /src/lib/windows_x86_64/libmariadb.a /opt/v/thirdparty/mysql/lib/libm
       -ldflags "-s -static -L/src/lib/windows_x86_64 -L/src/libs/ffmpeg/c/lib/windows_x86_64 /src/lib/windows_x86_64/libwinpthread.a -Wl,--start-group -Wl,-l:libpq.a -Wl,-l:libpgcommon_shlib.a -Wl,-l:libpgport_shlib.a -Wl,-l:libmariadb.a -Wl,-l:libsqlite3.a -lavformat -lavcodec -lavfilter -lswresample -lavutil -Wl,-l:libssl.a -Wl,-l:libcrypto.a -Wl,-l:libz.a -lpthread -Wl,--end-group -lncrypt -lbcrypt -lwldap32 -lws2_32 -lcrypt32 -lsecur32 -lgdi32 -lshlwapi -ladvapi32 -luser32 -lkernel32" \
       -o /out/moonvine-windows-x86_64.exe .
 
-# 2. windows-x86
+# 2b. windows-x86
+FROM windows-base AS build-windows-x86
 RUN ln -sf /src/lib/windows_x86/libmariadb.a /opt/v/thirdparty/mysql/lib/libmysql.lib && \
     REAL_CC="i686-w64-mingw32-gcc" \
     LIBRARY_PATH="/src/lib/windows_x86:/src/libs/ffmpeg/c/lib/windows_x86" \
@@ -86,7 +88,8 @@ RUN ln -sf /src/lib/windows_x86/libmariadb.a /opt/v/thirdparty/mysql/lib/libmysq
       -ldflags "-s -static -L/src/lib/windows_x86 -L/src/libs/ffmpeg/c/lib/windows_x86 /src/lib/windows_x86/libwinpthread.a -Wl,--start-group -Wl,-l:libpq.a -Wl,-l:libpgcommon_shlib.a -Wl,-l:libpgport_shlib.a -Wl,-l:libmariadb.a -Wl,-l:libsqlite3.a -lavformat -lavcodec -lavfilter -lswresample -lavutil -Wl,-l:libssl.a -Wl,-l:libcrypto.a -Wl,-l:libz.a -lpthread -Wl,--end-group -lncrypt -lbcrypt -lwldap32 -lws2_32 -lcrypt32 -lsecur32 -lgdi32 -lshlwapi -ladvapi32 -luser32 -lkernel32" \
       -o /out/moonvine-windows-x86.exe .
 
-# 3. windows-arm64
+# 2c. windows-arm64
+FROM windows-base AS build-windows-arm64
 RUN ln -sf /src/lib/windows_arm64/libmariadb.a /opt/v/thirdparty/mysql/lib/libmysql.lib && \
     REAL_CC="/src/thirdparty/cross/llvm-mingw/bin/aarch64-w64-mingw32-clang" \
     LIBRARY_PATH="/src/lib/windows_arm64:/src/libs/ffmpeg/c/lib/windows_arm64" \
@@ -96,23 +99,25 @@ RUN ln -sf /src/lib/windows_arm64/libmariadb.a /opt/v/thirdparty/mysql/lib/libmy
       -o /out/moonvine-windows-arm64.exe .
 
 # ==============================================================================
-# STAGE 3: Native x86_64 Multiarch Linux Builder (x86_64, arm64, x86 — Zero QEMU)
+# STAGE 3: Native x86_64 Multiarch Linux Builders (Zero QEMU)
 # ==============================================================================
-FROM base-env AS linux-builder
+FROM base-env AS linux-base
 
 WORKDIR /src
 COPY . .
 
 RUN chmod +x /src/scripts/static-gcc.sh && mkdir -p /out
 
-# 1. linux-x86_64
+# 3a. linux-x86_64
+FROM linux-base AS build-linux-x86_64
 RUN MV_ARCH="linux_x86_64" REAL_CC="gcc" \
     v -prod -gc boehm_incr_opt -os linux -arch x86_64 -cc /src/scripts/static-gcc.sh \
       -cflags "-O3 -DNDEBUG -fomit-frame-pointer -fno-plt -I/src/lib/linux_x86_64/include -I/usr/include/mariadb -I/src/libs/ffmpeg/c/include" \
       -ldflags "-s" \
       -o /out/moonvine-linux-x86_64 .
 
-# 2. linux-arm64
+# 3b. linux-arm64
+FROM linux-base AS build-linux-arm64
 RUN MV_ARCH="linux_arm64" REAL_CC="aarch64-linux-gnu-gcc" \
     LIBRARY_PATH="/usr/aarch64-linux-gnu/lib:/usr/lib/aarch64-linux-gnu:/src/lib/linux_arm64" \
     v -prod -gc boehm_incr_opt -os linux -arch arm64 -cc /src/scripts/static-gcc.sh \
@@ -120,7 +125,8 @@ RUN MV_ARCH="linux_arm64" REAL_CC="aarch64-linux-gnu-gcc" \
       -ldflags "-s -L/usr/aarch64-linux-gnu/lib -L/usr/lib/aarch64-linux-gnu" \
       -o /out/moonvine-linux-arm64 .
 
-# 3. linux-x86
+# 3c. linux-x86
+FROM linux-base AS build-linux-x86
 RUN MV_ARCH="linux_x86" REAL_CC="i686-linux-gnu-gcc" \
     LIBRARY_PATH="/usr/i686-linux-gnu/lib:/usr/lib/i386-linux-gnu:/src/lib/linux_x86" \
     v -prod -gc boehm_incr_opt -os linux -arch x86 -cc /src/scripts/static-gcc.sh \
@@ -129,14 +135,40 @@ RUN MV_ARCH="linux_x86" REAL_CC="i686-linux-gnu-gcc" \
       -o /out/moonvine-linux-x86 .
 
 # ==============================================================================
-# STAGE 4: Final Artifact Export
+# STAGE 4: Individual & Combined Artifact Exports
 # ==============================================================================
+FROM scratch AS export-windows-x86_64
+COPY --from=build-windows-x86_64 /out/ /
+
+FROM scratch AS export-windows-x86
+COPY --from=build-windows-x86 /out/ /
+
+FROM scratch AS export-windows-arm64
+COPY --from=build-windows-arm64 /out/ /
+
+FROM scratch AS export-linux-x86_64
+COPY --from=build-linux-x86_64 /out/ /
+
+FROM scratch AS export-linux-arm64
+COPY --from=build-linux-arm64 /out/ /
+
+FROM scratch AS export-linux-x86
+COPY --from=build-linux-x86 /out/ /
+
 FROM scratch AS export-linux
-COPY --from=linux-builder /out/ /
+COPY --from=build-linux-x86_64 /out/ /
+COPY --from=build-linux-arm64 /out/ /
+COPY --from=build-linux-x86 /out/ /
 
 FROM scratch AS export-windows
-COPY --from=windows-builder /out/ /
+COPY --from=build-windows-x86_64 /out/ /
+COPY --from=build-windows-x86 /out/ /
+COPY --from=build-windows-arm64 /out/ /
 
 FROM scratch AS export
-COPY --from=linux-builder /out/ /
-COPY --from=windows-builder /out/ /
+COPY --from=build-linux-x86_64 /out/ /
+COPY --from=build-linux-arm64 /out/ /
+COPY --from=build-linux-x86 /out/ /
+COPY --from=build-windows-x86_64 /out/ /
+COPY --from=build-windows-x86 /out/ /
+COPY --from=build-windows-arm64 /out/ /

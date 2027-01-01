@@ -7,6 +7,9 @@ SRC := .
 OUT_DIR := bin
 DOCKERFILE := docker/Dockerfile.build
 
+# Optional: override with ENV_IMAGE=ghcr.io/rainyxeon/moonvine-build-env:latest to pull prebuilt GHCR sysroots
+ENV_IMAGE ?= env-setup-local
+
 # Host architecture token for local lib/linux_<arch>/include
 HOST_ARCH := $(shell uname -m)
 ifeq ($(HOST_ARCH),x86_64)
@@ -23,7 +26,17 @@ LDFLAGS      := -s
 VFLAGS_BASE  := -prod -gc $(GC) -v -showcc
 VFLAGS       := $(VFLAGS_BASE) -cflags "$(LINUX_CFLAGS)" -ldflags "$(LDFLAGS)"
 
-.PHONY: all build build-all build-linux build-windows docker-setup setup setup-local clean-env clean \
+TARGETS := linux-x86_64 linux-arm64 linux-x86 windows-x86_64 windows-arm64 windows-x86
+TARGET_RULES := $(addprefix build-,$(TARGETS))
+
+DOCKER_BUILD_BASE := docker buildx build \
+	--platform linux/amd64 \
+	--build-context v-src=$(VROOT) \
+	--build-arg ENV_IMAGE=$(ENV_IMAGE) \
+	-f $(DOCKERFILE)
+
+.PHONY: all build build-all build-linux build-windows $(TARGET_RULES) \
+        docker-setup setup setup-local clean-env clean \
         run exp exp_run check format demo_beep demo_song
 
 all: format check build
@@ -69,35 +82,19 @@ docker-setup:
 	docker buildx create --name moonvine-builder --driver docker-container --driver-opt network=host --use || docker buildx use moonvine-builder
 
 setup:
-	docker buildx build \
-		--platform linux/amd64 \
-		--build-context v-src=$(VROOT) \
-		--target env-setup \
-		-f $(DOCKERFILE) .
+	$(DOCKER_BUILD_BASE) --target env-setup .
 
 build-all: | $(OUT_DIR)
-	docker buildx build \
-		--platform linux/amd64 \
-		--build-context v-src=$(VROOT) \
-		--target export \
-		--output type=local,dest=$(OUT_DIR) \
-		-f $(DOCKERFILE) .
+	$(DOCKER_BUILD_BASE) --target export --output type=local,dest=$(OUT_DIR) .
 
 build-linux: | $(OUT_DIR)
-	docker buildx build \
-		--platform linux/amd64 \
-		--build-context v-src=$(VROOT) \
-		--target export-linux \
-		--output type=local,dest=$(OUT_DIR) \
-		-f $(DOCKERFILE) .
+	$(DOCKER_BUILD_BASE) --target export-linux --output type=local,dest=$(OUT_DIR) .
 
 build-windows: | $(OUT_DIR)
-	docker buildx build \
-		--platform linux/amd64 \
-		--build-context v-src=$(VROOT) \
-		--target export-windows \
-		--output type=local,dest=$(OUT_DIR) \
-		-f $(DOCKERFILE) .
+	$(DOCKER_BUILD_BASE) --target export-windows --output type=local,dest=$(OUT_DIR) .
+
+$(TARGET_RULES): build-%: | $(OUT_DIR)
+	$(DOCKER_BUILD_BASE) --target export-$* --output type=local,dest=$(OUT_DIR) .
 
 $(OUT_DIR):
 	mkdir -p $(OUT_DIR)
