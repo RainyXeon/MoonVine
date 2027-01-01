@@ -171,7 +171,7 @@ fn ratelimit_reply(mut app context.App, target RateLimitTarget, guild_id string,
 		content: ' '
 		embeds:  [
 			discord.Embed{}
-				.set_description(app.i18n.get(bot_language, 'error', 'ratelimit', pretty_ms.pretty_milliseconds(ratelimit.retry_after) or { 'unknown' }))
+				.set_description(app.i18n.get(bot_language, 'common', 'ratelimit', pretty_ms.pretty_milliseconds(ratelimit.retry_after) or { 'unknown' }))
 				.set_color(app.configs.bot.embed_color),
 		]
 	}

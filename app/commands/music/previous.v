@@ -27,7 +27,7 @@ fn previous_execute(mut app context.App, mut invocation context.CommandInvocatio
 
 	mut player := app.lunalink.get_player(guild_id) or {
 		embed := discord.Embed{}
-			.set_description(app.i18n.get(invocation.language, 'error', 'no_player'))
+			.set_description(app.i18n.get(invocation.language, 'common', 'no_player'))
 			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
@@ -36,7 +36,7 @@ fn previous_execute(mut app context.App, mut invocation context.CommandInvocatio
 
 	if !player.can_previous() {
 		embed := discord.Embed{}
-			.set_description(app.i18n.get(invocation.language, 'command.music', 'previous_notfound'))
+			.set_description(app.i18n.get(invocation.language, 'music', 'previous_notfound'))
 			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
@@ -44,7 +44,7 @@ fn previous_execute(mut app context.App, mut invocation context.CommandInvocatio
 	} else {
 		player.previous()!
 		embed := discord.Embed{}
-			.set_description(app.i18n.get(invocation.language, 'command.music', 'previous_msg'))
+			.set_description(app.i18n.get(invocation.language, 'music', 'previous_msg'))
 			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!

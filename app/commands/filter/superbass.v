@@ -29,7 +29,7 @@ fn superbass_execute(mut app context.App, mut invocation context.CommandInvocati
 
 	mut player := app.lunalink.get_player(guild_id) or {
 		embed := discord.Embed{}
-			.set_description(app.i18n.get(invocation.language, 'error', 'no_player'))
+			.set_description(app.i18n.get(invocation.language, 'common', 'no_player'))
 			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
@@ -40,7 +40,7 @@ fn superbass_execute(mut app context.App, mut invocation context.CommandInvocati
 
 	if filter_mode.str() == 'superbass' {
 		embed := discord.Embed{}
-			.set_description(app.i18n.get(invocation.language, 'command.filter', 'filter_already', 'superbass'))
+			.set_description(app.i18n.get(invocation.language, 'filters', 'filter_already', 'superbass'))
 			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
@@ -68,7 +68,7 @@ fn superbass_execute(mut app context.App, mut invocation context.CommandInvocati
 	})!
 
 	embed := discord.Embed{}
-		.set_description(app.i18n.get(invocation.language, 'command.filter', 'filter_on', 'superbass'))
+		.set_description(app.i18n.get(invocation.language, 'filters', 'filter_on', 'superbass'))
 		.set_color(app.configs.bot.embed_color)
 
 	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!

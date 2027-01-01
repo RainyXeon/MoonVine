@@ -53,7 +53,7 @@ fn remove_execute(mut app context.App, mut invocation context.CommandInvocation)
 
 	if mode.len == 0 || mode !in available_mode {
 		embed := discord.Embed{}
-			.set_description(app.i18n.get(invocation.language, 'error', 'arg_error', '**guild** / **user**'))
+			.set_description(app.i18n.get(invocation.language, 'common', 'arg_error', '**guild** / **user**'))
 			.set_color(app.configs.bot.embed_color)
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 		return true
@@ -61,7 +61,7 @@ fn remove_execute(mut app context.App, mut invocation context.CommandInvocation)
 
 	if id.len == 0 {
 		embed := discord.Embed{}
-			.set_description(app.i18n.get(invocation.language, 'command.premium', if mode == 'guild' {
+			.set_description(app.i18n.get(invocation.language, 'premium', if mode == 'guild' {
 				'guild_remove_no_params'
 			} else {
 				'remove_no_params'
@@ -77,7 +77,7 @@ fn remove_execute(mut app context.App, mut invocation context.CommandInvocation)
 		guild_repo.get(id) or {
 			app.db.mutex.unlock()
 			embed := discord.Embed{}
-				.set_description(app.i18n.get(invocation.language, 'command.premium', 'guild_remove_404', id))
+				.set_description(app.i18n.get(invocation.language, 'premium', 'guild_remove_404', id))
 				.set_color(app.configs.bot.embed_color)
 			invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 			return true
@@ -91,7 +91,7 @@ fn remove_execute(mut app context.App, mut invocation context.CommandInvocation)
 		app.cache.guild_premium.set(id, models.GuildPremium{})
 
 		embed := discord.Embed{}
-			.set_description(app.i18n.get(invocation.language, 'command.premium', 'guild_remove_desc', id))
+			.set_description(app.i18n.get(invocation.language, 'premium', 'guild_remove_desc', id))
 			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
@@ -101,7 +101,7 @@ fn remove_execute(mut app context.App, mut invocation context.CommandInvocation)
 		user_repo.get(id) or {
 			app.db.mutex.unlock()
 			embed := discord.Embed{}
-				.set_description(app.i18n.get(invocation.language, 'command.premium', 'remove_404', id))
+				.set_description(app.i18n.get(invocation.language, 'premium', 'remove_404', id))
 				.set_color(app.configs.bot.embed_color)
 			invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 			return true
@@ -115,7 +115,7 @@ fn remove_execute(mut app context.App, mut invocation context.CommandInvocation)
 		app.cache.user_premium.set(id, models.UserPremium{})
 
 		embed := discord.Embed{}
-			.set_description(app.i18n.get(invocation.language, 'command.premium', 'remove_desc', id))
+			.set_description(app.i18n.get(invocation.language, 'premium', 'remove_desc', id))
 			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!

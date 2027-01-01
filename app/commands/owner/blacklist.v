@@ -72,7 +72,7 @@ fn blacklist_execute(mut app context.App, mut invocation context.CommandInvocati
 
 	if target_mode !in accept_mode {
 		embed := discord.Embed{}
-			.set_description(app.i18n.get(invocation.language, 'command.utils', 'bl_invalid_mode'))
+			.set_description(app.i18n.get(invocation.language, 'utilities', 'bl_invalid_mode'))
 			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
@@ -81,7 +81,7 @@ fn blacklist_execute(mut app context.App, mut invocation context.CommandInvocati
 
 	if target_type !in accept_type {
 		embed := discord.Embed{}
-			.set_description(app.i18n.get(invocation.language, 'command.utils', 'bl_invalid_type'))
+			.set_description(app.i18n.get(invocation.language, 'utilities', 'bl_invalid_type'))
 			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
@@ -101,7 +101,7 @@ fn add_data(mut app context.App, mut invocation context.CommandInvocation, targe
 		models.new_user_blacklist_model(app.db.conn).add(target_id)!
 		app.db.mutex.unlock()
 		embed := discord.Embed{}
-			.set_description(app.i18n.get(invocation.language, 'command.utils', 'bl_add', target_id))
+			.set_description(app.i18n.get(invocation.language, 'utilities', 'bl_add', target_id))
 			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
@@ -112,7 +112,7 @@ fn add_data(mut app context.App, mut invocation context.CommandInvocation, targe
 		app.db.mutex.unlock()
 		app.client.guilds.fetch(target_id)!.leave()!
 		embed := discord.Embed{}
-			.set_description(app.i18n.get(invocation.language, 'command.utils', 'bl_add', target_id))
+			.set_description(app.i18n.get(invocation.language, 'utilities', 'bl_add', target_id))
 			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
@@ -126,7 +126,7 @@ fn remove_data(mut app context.App, mut invocation context.CommandInvocation, ta
 		models.new_user_blacklist_model(app.db.conn).remove(target_id)!
 		app.db.mutex.unlock()
 		embed := discord.Embed{}
-			.set_description(app.i18n.get(invocation.language, 'command.utils', 'bl_remove', target_id))
+			.set_description(app.i18n.get(invocation.language, 'utilities', 'bl_remove', target_id))
 			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
@@ -136,7 +136,7 @@ fn remove_data(mut app context.App, mut invocation context.CommandInvocation, ta
 		models.new_guild_blacklist_model(app.db.conn).remove(target_id)!
 		app.db.mutex.unlock()
 		embed := discord.Embed{}
-			.set_description(app.i18n.get(invocation.language, 'command.utils', 'bl_remove', target_id))
+			.set_description(app.i18n.get(invocation.language, 'utilities', 'bl_remove', target_id))
 			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!

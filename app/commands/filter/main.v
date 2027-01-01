@@ -13,5 +13,6 @@ pub fn initialize(mut app context.App) {
 		new_speed_command(),
 		new_superbass_command(),
 		new_television_command(),
+		new_equalizer_command()
 	])
 }

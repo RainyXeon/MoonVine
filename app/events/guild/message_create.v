@@ -48,7 +48,7 @@ pub fn (mut h GuildEventHandler) on_message_create(msg discord.Message) {
 			content: ' '
 			embeds:  [
 				discord.Embed{}
-					.set_description(h.app.i18n.get(bot_language, 'error', 'bl_guild', bot_id))
+					.set_description(h.app.i18n.get(bot_language, 'common', 'bl_guild', bot_id))
 					.set_color(h.app.configs.bot.embed_color),
 			]
 		}) or {
@@ -67,7 +67,7 @@ pub fn (mut h GuildEventHandler) on_message_create(msg discord.Message) {
 			content: ' '
 			embeds:  [
 				discord.Embed{}
-					.set_description(h.app.i18n.get(bot_language, 'error', 'bl_user', bot_id))
+					.set_description(h.app.i18n.get(bot_language, 'common', 'bl_user', bot_id))
 					.set_color(h.app.configs.bot.embed_color),
 			]
 		}) or {
@@ -92,7 +92,7 @@ pub fn (mut h GuildEventHandler) on_message_create(msg discord.Message) {
 				content: ' '
 				embeds:  [
 					discord.Embed{}
-						.set_description(h.app.i18n.get(bot_language, 'error', if !user_in_voice {
+						.set_description(h.app.i18n.get(bot_language, 'common', if !user_in_voice {
 							'no_in_voice'
 						} else {
 							'no_same_voice'
@@ -118,7 +118,7 @@ pub fn (mut h GuildEventHandler) on_message_create(msg discord.Message) {
 				content: ' '
 				embeds:  [
 					discord.Embed{}
-						.set_description(h.app.i18n.get(bot_language, 'error', 'user_no_perms', 'ManageGuild'))
+						.set_description(h.app.i18n.get(bot_language, 'common', 'user_no_perms', 'ManageGuild'))
 						.set_color(h.app.configs.bot.embed_color),
 				]
 			}) or {
@@ -144,7 +144,7 @@ pub fn (mut h GuildEventHandler) on_message_create(msg discord.Message) {
 			content: ' '
 			embeds:  [
 				discord.Embed{}
-					.set_description(h.app.i18n.get(bot_language, 'error', 'owner_only'))
+					.set_description(h.app.i18n.get(bot_language, 'common', 'owner_only'))
 					.set_color(h.app.configs.bot.embed_color),
 			]
 		}) or {
@@ -159,7 +159,7 @@ pub fn (mut h GuildEventHandler) on_message_create(msg discord.Message) {
 			content: ' '
 			embeds:  [
 				discord.Embed{}
-					.set_description(h.app.i18n.get(bot_language, 'error', 'user_no_perms', 'dreamvast@admin'))
+					.set_description(h.app.i18n.get(bot_language, 'common', 'user_no_perms', 'dreamvast@admin'))
 					.set_color(h.app.configs.bot.embed_color),
 			]
 		}) or {
@@ -178,7 +178,7 @@ pub fn (mut h GuildEventHandler) on_message_create(msg discord.Message) {
 						name:     bot_username
 						icon_url: discord.display_avatar_url(bot_id, bot_avatar)
 					})
-					.set_description(h.app.i18n.get(bot_language, 'error', 'no_premium_desc'))
+					.set_description(h.app.i18n.get(bot_language, 'common', 'no_premium_desc'))
 					.set_current_timestamp()
 					.set_color(h.app.configs.bot.embed_color),
 			]
@@ -198,7 +198,7 @@ pub fn (mut h GuildEventHandler) on_message_create(msg discord.Message) {
 						name:     bot_username
 						icon_url: discord.display_avatar_url(bot_id, bot_avatar)
 					})
-					.set_description(h.app.i18n.get(bot_language, 'error', 'user_no_perms', 'no_guild_premium_desc'))
+					.set_description(h.app.i18n.get(bot_language, 'common', 'user_no_perms', 'no_guild_premium_desc'))
 					.set_current_timestamp()
 					.set_color(h.app.configs.bot.embed_color),
 			]
@@ -222,7 +222,7 @@ pub fn (mut h GuildEventHandler) on_message_create(msg discord.Message) {
 			content: ' '
 			embeds:  [
 				discord.Embed{}
-					.set_description(h.app.i18n.get(bot_language, 'error', 'unexpected_error', '${err}'))
+					.set_description(h.app.i18n.get(bot_language, 'common', 'unexpected_error', '${err}'))
 					.set_color(h.app.configs.bot.embed_color),
 			]
 		}) or {

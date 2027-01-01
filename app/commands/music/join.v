@@ -27,7 +27,7 @@ fn join_execute(mut app context.App, mut invocation context.CommandInvocation) !
 	guild_id := invocation.guild_id or { return error('INVOCATION_MISSING_GUILD_ID') }
 	user_vc := utils.get_user_voice_channel_id(mut app.client, guild_id, invocation.user.id) or {
 		embed := discord.Embed{}
-			.set_description(app.i18n.get(invocation.language, 'command.music', 'join_voice'))
+			.set_description(app.i18n.get(invocation.language, 'common', 'not_in_voice'))
 			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
@@ -38,9 +38,9 @@ fn join_execute(mut app context.App, mut invocation context.CommandInvocation) !
 
 	if _ := app.lunalink.get_player(guild_id) {
 		msg := if !user_same_voice {
-			app.i18n.get(invocation.language, 'error', 'no_same_voice')
+			app.i18n.get(invocation.language, 'common', 'no_same_voice')
 		} else {
-			app.i18n.get(invocation.language, 'command.music', 'join_already', '<#${user_vc}>')
+			app.i18n.get(invocation.language, 'music', 'join_already', '<#${user_vc}>')
 		}
 		embed := discord.Embed{}
 			.set_description(msg)
@@ -52,7 +52,7 @@ fn join_execute(mut app context.App, mut invocation context.CommandInvocation) !
 
 	if user_same_voice {
 		embed := discord.Embed{}
-			.set_description(app.i18n.get(invocation.language, 'command.music', 'join_already', '<#${user_vc}>'))
+			.set_description(app.i18n.get(invocation.language, 'music', 'join_already', '<#${user_vc}>'))
 			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
@@ -69,7 +69,7 @@ fn join_execute(mut app context.App, mut invocation context.CommandInvocation) !
 		app.log_error('${err}')
 
 		embed := discord.Embed{}
-			.set_description(app.i18n.get(invocation.language, 'error', 'no_node'))
+			.set_description(app.i18n.get(invocation.language, 'common', 'no_node'))
 			.set_color(app.configs.bot.embed_color)
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 		return true
@@ -78,7 +78,7 @@ fn join_execute(mut app context.App, mut invocation context.CommandInvocation) !
 	player.set_volume(app.configs.player.default_volume)!
 
 	embed := discord.Embed{}
-		.set_description(app.i18n.get(invocation.language, 'command.music', 'join_msg', '<#${user_vc}>'))
+		.set_description(app.i18n.get(invocation.language, 'music', 'join_msg', '<#${user_vc}>'))
 		.set_color(app.configs.bot.embed_color)
 	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 

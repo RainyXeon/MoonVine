@@ -28,7 +28,7 @@ fn earrape_execute(mut app context.App, mut invocation context.CommandInvocation
 
 	mut player := app.lunalink.get_player(guild_id) or {
 		embed := discord.Embed{}
-			.set_description(app.i18n.get(invocation.language, 'error', 'no_player'))
+			.set_description(app.i18n.get(invocation.language, 'common', 'no_player'))
 			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
@@ -39,7 +39,7 @@ fn earrape_execute(mut app context.App, mut invocation context.CommandInvocation
 
 	if filter_mode.str() == 'earrape' {
 		embed := discord.Embed{}
-			.set_description(app.i18n.get(invocation.language, 'command.filter', 'filter_already', 'earrape'))
+			.set_description(app.i18n.get(invocation.language, 'filters', 'filter_already', 'earrape'))
 			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
@@ -50,7 +50,7 @@ fn earrape_execute(mut app context.App, mut invocation context.CommandInvocation
 	player.set_volume(500)!
 
 	embed := discord.Embed{}
-		.set_description(app.i18n.get(invocation.language, 'command.filter', 'filter_on', 'earrape'))
+		.set_description(app.i18n.get(invocation.language, 'filters', 'filter_on', 'earrape'))
 		.set_color(app.configs.bot.embed_color)
 
 	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!

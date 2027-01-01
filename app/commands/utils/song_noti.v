@@ -45,7 +45,7 @@ fn song_noti_execute(mut app context.App, mut invocation context.CommandInvocati
 
 	if new_song_noti !in ['enable', 'disable'] {
 		embed := discord.Embed{}
-			.set_description(app.i18n.get(invocation.language, 'error', 'arg_error', '**enable** / **disable**!'))
+			.set_description(app.i18n.get(invocation.language, 'common', 'arg_error', '**enable** / **disable**!'))
 			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
@@ -61,7 +61,7 @@ fn song_noti_execute(mut app context.App, mut invocation context.CommandInvocati
 	set_guild_song_noti(mut app, guild_id, (new_song_noti == 'enable'))!
 
 	embed := discord.Embed{}
-		.set_description(app.i18n.get(invocation.language, 'command.utils', 'songnoti_set', new_song_noti))
+		.set_description(app.i18n.get(invocation.language, 'utilities', 'songnoti_set', new_song_noti))
 		.set_color(app.configs.bot.embed_color)
 
 	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!

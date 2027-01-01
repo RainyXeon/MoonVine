@@ -63,7 +63,7 @@ fn redeem_execute(mut app context.App, mut invocation context.CommandInvocation)
 
 	if mode.len == 0 || mode !in available_mode {
 		embed := discord.Embed{}
-			.set_description(app.i18n.get(invocation.language, 'command.premium', 'redeem_invalid_mode'))
+			.set_description(app.i18n.get(invocation.language, 'premium', 'redeem_invalid_mode'))
 			.set_color(app.configs.bot.embed_color)
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 		return true
@@ -71,7 +71,7 @@ fn redeem_execute(mut app context.App, mut invocation context.CommandInvocation)
 
 	if code.len == 0 {
 		embed := discord.Embed{}
-			.set_description(app.i18n.get(invocation.language, 'command.premium', 'redeem_invalid'))
+			.set_description(app.i18n.get(invocation.language, 'premium', 'redeem_invalid'))
 			.set_color(app.configs.bot.embed_color)
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 		return true
@@ -82,7 +82,7 @@ fn redeem_execute(mut app context.App, mut invocation context.CommandInvocation)
 		if _ := models.new_guild_premium_model(app.db.conn).get(guild_id) {
 			app.db.mutex.unlock()
 			embed := discord.Embed{}
-				.set_description(app.i18n.get(invocation.language, 'command.premium', 'redeem_already_guild'))
+				.set_description(app.i18n.get(invocation.language, 'premium', 'redeem_already_guild'))
 				.set_color(app.configs.bot.embed_color)
 			invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 			return true
@@ -91,7 +91,7 @@ fn redeem_execute(mut app context.App, mut invocation context.CommandInvocation)
 		if _ := models.new_user_premium_model(app.db.conn).get(invocation.user.id) {
 			app.db.mutex.unlock()
 			embed := discord.Embed{}
-				.set_description(app.i18n.get(invocation.language, 'command.premium', 'redeem_already'))
+				.set_description(app.i18n.get(invocation.language, 'premium', 'redeem_already'))
 				.set_color(app.configs.bot.embed_color)
 			invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 			return true
@@ -102,7 +102,7 @@ fn redeem_execute(mut app context.App, mut invocation context.CommandInvocation)
 	premium := code_repo.get(code) or {
 		app.db.mutex.unlock()
 		embed := discord.Embed{}
-			.set_description(app.i18n.get(invocation.language, 'command.premium', 'redeem_invalid'))
+			.set_description(app.i18n.get(invocation.language, 'premium', 'redeem_invalid'))
 			.set_color(app.configs.bot.embed_color)
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 		return true
@@ -112,7 +112,7 @@ fn redeem_execute(mut app context.App, mut invocation context.CommandInvocation)
 	if premium.expires_at > 0 && premium.expires_at < now_ms {
 		app.db.mutex.unlock()
 		embed := discord.Embed{}
-			.set_description(app.i18n.get(invocation.language, 'command.premium', 'redeem_invalid'))
+			.set_description(app.i18n.get(invocation.language, 'premium', 'redeem_invalid'))
 			.set_color(app.configs.bot.embed_color)
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 		return true
@@ -174,10 +174,10 @@ fn build_redeem_success_embed(app context.App, language string, bot_id string, b
 	}
 	return discord.Embed{}
 		.set_author(discord.EmbedAuthorParams{
-			name:     app.i18n.get(language, 'command.premium', 'redeem_title')
+			name:     app.i18n.get(language, 'premium', 'redeem_title')
 			icon_url: discord.display_avatar_url(bot_id, bot_avatar)
 		})
-		.set_description(app.i18n.get(language, 'command.premium', 'redeem_desc', premium.plan, expiry_text))
+		.set_description(app.i18n.get(language, 'premium', 'redeem_desc', premium.plan, expiry_text))
 		.set_current_timestamp()
 		.set_color(app.configs.bot.embed_color)
 }
@@ -206,7 +206,7 @@ fn generate_embed(mut app context.App, language string, params GenerateEmbedPara
 
 	embed_field := [
 		discord.EmbedField{
-			name:  app.i18n.get(language, 'event.premium', params.name_lang_string)
+			name:  app.i18n.get(language, 'premium', params.name_lang_string)
 			value: params.name
 		},
 		discord.EmbedField{
@@ -214,25 +214,25 @@ fn generate_embed(mut app context.App, language string, params GenerateEmbedPara
 			value: params.id
 		},
 		discord.EmbedField{
-			name:  app.i18n.get(language, 'event.premium', 'createdAt')
+			name:  app.i18n.get(language, 'premium', 'createdAt')
 			value: '<t:${created_at}:F>'
 		},
 		discord.EmbedField{
-			name:  app.i18n.get(language, 'event.premium', 'redeemedAt')
+			name:  app.i18n.get(language, 'premium', 'redeemedAt')
 			value: '<t:${redeemed_at}:F>'
 		},
 		discord.EmbedField{
-			name:  app.i18n.get(language, 'event.premium', 'expiresAt')
+			name:  app.i18n.get(language, 'premium', 'expiresAt')
 			value: expires_at
 		},
 		discord.EmbedField{
-			name:  app.i18n.get(language, 'event.premium', 'plan')
+			name:  app.i18n.get(language, 'premium', 'plan')
 			value: params.plan
 		},
 	]
 
 	return discord.Embed{}
-		.set_author(name: app.i18n.get(language, 'event.premium', params.lang_title))
+		.set_author(name: app.i18n.get(language, 'premium', params.lang_title))
 		.set_fields(embed_field)
 		.set_current_timestamp()
 		.set_color(app.configs.bot.embed_color)

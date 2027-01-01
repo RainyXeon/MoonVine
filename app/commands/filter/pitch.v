@@ -39,7 +39,7 @@ fn pitch_execute(mut app context.App, mut invocation context.CommandInvocation) 
 
 	mut player := app.lunalink.get_player(guild_id) or {
 		embed := discord.Embed{}
-			.set_description(app.i18n.get(invocation.language, 'error', 'no_player'))
+			.set_description(app.i18n.get(invocation.language, 'common', 'no_player'))
 			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
@@ -50,7 +50,7 @@ fn pitch_execute(mut app context.App, mut invocation context.CommandInvocation) 
 
 	if value.len == 0 || !utils.is_double(value) {
 		embed := discord.Embed{}
-			.set_description(app.i18n.get(invocation.language, 'error', 'number_invalid'))
+			.set_description(app.i18n.get(invocation.language, 'common', 'number_invalid'))
 			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
@@ -62,7 +62,7 @@ fn pitch_execute(mut app context.App, mut invocation context.CommandInvocation) 
 	if num_val > 10 || num_val < 0 {
 		text := if num_val > 10 { 'filter_less' } else { 'filter_greater' }
 		embed := discord.Embed{}
-			.set_description(app.i18n.get(invocation.language, 'command.filter', text))
+			.set_description(app.i18n.get(invocation.language, 'filters', text))
 			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
@@ -77,7 +77,7 @@ fn pitch_execute(mut app context.App, mut invocation context.CommandInvocation) 
 	})!
 
 	embed := discord.Embed{}
-		.set_description(app.i18n.get(invocation.language, 'command.filter', 'pitch_on', num_val.str()))
+		.set_description(app.i18n.get(invocation.language, 'filters', 'pitch_on', num_val.str()))
 		.set_color(app.configs.bot.embed_color)
 
 	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!

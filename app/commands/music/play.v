@@ -117,7 +117,7 @@ fn play_execute(mut app context.App, mut invocation context.CommandInvocation) !
 				'play_track'
 			}
 			embed := discord.Embed{}
-				.set_description(app.i18n.get(invocation.language, 'command.music', key_type,
+				.set_description(app.i18n.get(invocation.language, 'music', key_type,
 					utils.linkable_title(!app.configs.player.avoid_suspend, track_list[0].info.title, track_list[0].info.uri or { 'unknown' }),
 					utils.convert_time(track_list[0].info.length),
 					'<@${invocation.user.id}>'))
@@ -129,7 +129,7 @@ fn play_execute(mut app context.App, mut invocation context.CommandInvocation) !
 		.playlist {
 			player.enqueue_many(track_list, invocation.user.id)!
 			embed := discord.Embed{}
-				.set_description(app.i18n.get(invocation.language, 'command.music', 'play_playlist',
+				.set_description(app.i18n.get(invocation.language, 'music', 'play_playlist',
 					utils.linkable_title(true, track_list[0].info.title, query),
 					utils.convert_time(utils.total_duration(track_list)),
 					track_list.len.str(),
@@ -141,24 +141,6 @@ fn play_execute(mut app context.App, mut invocation context.CommandInvocation) !
 		}
 	}
 
-	return true
-}
-
-fn error_response(mut app context.App, mut invocation context.CommandInvocation, section string, key string, err ?IError) !bool {
-	if e := err {
-		app.log_error('Command Error: ${e}')
-	}
-
-	embed := discord.Embed{}
-		.set_description(app.i18n.get(invocation.language, section, key))
-		.set_color(app.configs.bot.embed_color)
-
-	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
-	return true
-}
-
-fn autocomplete_quick_answer(interaction discord.InteractionCreateEvent, name string, value string) !bool {
-	interaction.autocomplete([discord.ApplicationCommandOptionChoice{ name: name, value: value }])!
 	return true
 }
 

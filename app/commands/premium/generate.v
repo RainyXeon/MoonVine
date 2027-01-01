@@ -71,7 +71,7 @@ fn generate_execute(mut app context.App, mut invocation context.CommandInvocatio
 	if plan_name.len == 0 || plan_name !in avaliable_plans {
 		plans_strings := '**' + avaliable_plans.join('**, **') + '**'
 		embed := discord.Embed{}
-			.set_description(app.i18n.get(invocation.language, 'error', 'arg_error', plans_strings))
+			.set_description(app.i18n.get(invocation.language, 'common', 'arg_error', plans_strings))
 			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
@@ -80,7 +80,7 @@ fn generate_execute(mut app context.App, mut invocation context.CommandInvocatio
 
 	if plan_code_amount <= 0 {
 		embed := discord.Embed{}
-			.set_description(app.i18n.get(invocation.language, 'error', 'arg_error', '**Number**'))
+			.set_description(app.i18n.get(invocation.language, 'common', 'arg_error', '**Number**'))
 			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
@@ -121,7 +121,7 @@ fn generate_execute(mut app context.App, mut invocation context.CommandInvocatio
 		app.db.mutex.@unlock()
 	}
 
-	desc_template := app.i18n.get(invocation.language, 'command.premium', 'gen_desc', '${codes.len}', '__CODES__', '${plan_name}', if expires_time == -1 {
+	desc_template := app.i18n.get(invocation.language, 'premium', 'gen_desc', '${codes.len}', '__CODES__', '${plan_name}', if expires_time == -1 {
 		'lifetime'
 	} else {
 		'<t:${expires_time / 1000}:F>'
@@ -129,19 +129,19 @@ fn generate_execute(mut app context.App, mut invocation context.CommandInvocatio
 	final_desc := desc_template.replace('__CODES__', codes.join('\n'))
 
 	embed := discord.Embed{}
-		.set_author(name: app.i18n.get(invocation.language, 'command.premium', 'gen_author'))
+		.set_author(name: app.i18n.get(invocation.language, 'premium', 'gen_author'))
 		.set_description(final_desc)
 		.set_footer(
-			text: app.i18n.get(invocation.language, 'command.premium', 'gen_footer', invocation.prefix)
+			text: app.i18n.get(invocation.language, 'premium', 'gen_footer', invocation.prefix)
 		)
 		.set_color(app.configs.bot.embed_color)
 
 	fail_embed := discord.Embed{}
-		.set_description(app.i18n.get(invocation.language, 'command.premium', 'gen_failed'))
+		.set_description(app.i18n.get(invocation.language, 'premium', 'gen_failed'))
 		.set_color(app.configs.bot.embed_color)
 
 	success_embed := discord.Embed{}
-		.set_description(app.i18n.get(invocation.language, 'command.premium', 'gen_success'))
+		.set_description(app.i18n.get(invocation.language, 'premium', 'gen_success'))
 		.set_color(app.configs.bot.embed_color)
 
 	mut is_create_dm_success := true

@@ -30,7 +30,7 @@ fn shutdown_execute(mut app context.App, mut invocation context.CommandInvocatio
 	}
 
 	embed := discord.Embed{}
-		.set_description(app.i18n.get(invocation.language, 'command.utils', 'restart_msg'))
+		.set_description(app.i18n.get(invocation.language, 'utilities', 'restart_msg'))
 		.set_footer(discord.EmbedFooterParams{
 			text:     bot_username
 			icon_url: discord.display_avatar_url(bot_id, bot_avatar)

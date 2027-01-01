@@ -51,16 +51,16 @@ pub fn (mut h GuildEventHandler) on_guild_join(guild discord.Guild) {
 	}
 
 	embed := discord.Embed{}
-		.set_author(name: h.app.i18n.get(language, 'event.guild', 'joined_title'))
+		.set_author(name: h.app.i18n.get(language, 'common', 'joined_title'))
 		.set_description('
-		  ${h.app.i18n.get(language, 'event.message', 'intro1', bot_username)}
-      ${h.app.i18n.get(language, 'event.message', 'intro2')}
-      ${h.app.i18n.get(language, 'event.message', 'prefix', '`${prefix}` or `/`')}
-      ${h.app.i18n.get(language, 'event.message', 'help1', '`${prefix}help` or `/help`')}
-      ${h.app.i18n.get(language, 'event.message', 'help2', '`${prefix}info` or `/info`')}
-      ${h.app.i18n.get(language, 'event.message', 'ver', manifest.version)}
-      ${h.app.i18n.get(language, 'event.message', 'djs', discord.metadata_version_string)}
-      ${h.app.i18n.get(language, 'event.message', 'codename', codename)}
+		  ${h.app.i18n.get(language, 'common', 'intro1', bot_username)}
+      ${h.app.i18n.get(language, 'common', 'intro2')}
+      ${h.app.i18n.get(language, 'common', 'prefix', '`${prefix}` or `/`')}
+      ${h.app.i18n.get(language, 'common', 'help1', '`${prefix}help` or `/help`')}
+      ${h.app.i18n.get(language, 'common', 'help2', '`${prefix}info` or `/info`')}
+      ${h.app.i18n.get(language, 'common', 'ver', manifest.version)}
+      ${h.app.i18n.get(language, 'common', 'djs', discord.metadata_version_string)}
+      ${h.app.i18n.get(language, 'common', 'codename', codename)}
 		'.trim_indent())
 		.set_color(h.app.configs.bot.embed_color)
 
@@ -84,30 +84,30 @@ fn guild_join(mut app context.App, guild discord.Guild, language string, owner_u
 
 	if !event_channel.is_text_based() { return }
 	embed := discord.Embed{}
-		.set_author(name: app.i18n.get(language, 'event.guild', 'joined_title'))
+		.set_author(name: app.i18n.get(language, 'common', 'joined_title'))
 		.set_fields([
 			discord.EmbedField{
-				name:  app.i18n.get(language, 'event.guild', 'guild_name')
+				name:  app.i18n.get(language, 'common', 'guild_name')
 				value: guild.name
 			},
 			discord.EmbedField{
-				name:  app.i18n.get(language, 'event.guild', 'guild_id')
+				name:  app.i18n.get(language, 'common', 'guild_id')
 				value: guild.id
 			},
 			discord.EmbedField{
-				name:  app.i18n.get(language, 'event.guild', 'guild_owner')
+				name:  app.i18n.get(language, 'common', 'guild_owner')
 				value: '${owner_username} [ ${guild.owner_id} ]'
 			},
 			discord.EmbedField{
-				name:  app.i18n.get(language, 'event.guild', 'guild_member_count')
+				name:  app.i18n.get(language, 'common', 'guild_member_count')
 				value: guild.member_count.str()
 			},
 			discord.EmbedField{
-				name:  app.i18n.get(language, 'event.guild', 'guild_creation_date')
+				name:  app.i18n.get(language, 'common', 'guild_creation_date')
 				value: '<t:${utils.snowflake_timestamp_ms(guild.id) / 1000}:F>'
 			},
 			discord.EmbedField{
-				name:  app.i18n.get(language, 'event.guild', 'current_server_count')
+				name:  app.i18n.get(language, 'common', 'current_server_count')
 				value: app.client.guilds.cache.len().str()
 			},
 		])

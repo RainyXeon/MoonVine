@@ -45,30 +45,30 @@ pub fn (mut h GuildEventHandler) on_guild_delete(ev discord.GuildDeleteEvent) {
 
 	lang := h.app.configs.bot.language
 	embed := discord.Embed{}
-		.set_author(name: h.app.i18n.get(lang, 'event.guild', 'leave_title'))
+		.set_author(name: h.app.i18n.get(lang, 'common', 'leave_title'))
 		.set_fields([
 			discord.EmbedField{
-				name:  h.app.i18n.get(lang, 'event.guild', 'guild_name')
+				name:  h.app.i18n.get(lang, 'common', 'guild_name')
 				value: guild.name
 			},
 			discord.EmbedField{
-				name:  h.app.i18n.get(lang, 'event.guild', 'guild_id')
+				name:  h.app.i18n.get(lang, 'common', 'guild_id')
 				value: guild.id
 			},
 			discord.EmbedField{
-				name:  h.app.i18n.get(lang, 'event.guild', 'guild_owner')
+				name:  h.app.i18n.get(lang, 'common', 'guild_owner')
 				value: '${owner_name} [ ${guild.owner_id} ]'
 			},
 			discord.EmbedField{
-				name:  h.app.i18n.get(lang, 'event.guild', 'guild_member_count')
+				name:  h.app.i18n.get(lang, 'common', 'guild_member_count')
 				value: guild.member_count.str()
 			},
 			discord.EmbedField{
-				name:  h.app.i18n.get(lang, 'event.guild', 'guild_creation_date')
+				name:  h.app.i18n.get(lang, 'common', 'guild_creation_date')
 				value: '<t:${utils.snowflake_timestamp_ms(guild.id) / 1000}:F>'
 			},
 			discord.EmbedField{
-				name:  h.app.i18n.get(lang, 'event.guild', 'current_server_count')
+				name:  h.app.i18n.get(lang, 'common', 'current_server_count')
 				value: h.app.client.guilds.cache.len().str()
 			},
 		])

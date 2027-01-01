@@ -33,8 +33,8 @@ fn uptime_execute(mut app context.App, mut invocation context.CommandInvocation)
 	}
 
 	embed := discord.Embed{}
-		.set_title(app.i18n.get(invocation.language, 'command.info', 'uptime_title') + bot_username)
-		.set_description(app.i18n.get(invocation.language, 'command.info', 'uptime_desc', pretty_ms.pretty_milliseconds(elapsed) or { 'unknown' }))
+		.set_title(app.i18n.get(invocation.language, 'utilities', 'uptime_title') + bot_username)
+		.set_description(app.i18n.get(invocation.language, 'utilities', 'uptime_desc', pretty_ms.pretty_milliseconds(elapsed) or { 'unknown' }))
 		.set_current_timestamp()
 		.set_color(app.configs.bot.embed_color)
 

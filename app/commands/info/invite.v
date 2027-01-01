@@ -30,8 +30,8 @@ fn invite_execute(mut app context.App, mut invocation context.CommandInvocation)
 	}
 
 	embed := discord.Embed{}
-		.set_title(app.i18n.get(invocation.language, 'command.info', 'inv_title', bot_username))
-		.set_description(app.i18n.get(invocation.language, 'command.info', 'inv_desc', bot_username))
+		.set_title(app.i18n.get(invocation.language, 'utilities', 'inv_title', bot_username))
+		.set_description(app.i18n.get(invocation.language, 'utilities', 'inv_desc', bot_username))
 		.set_fields([
 			discord.EmbedField{
 				name:   'ByteBlaze'

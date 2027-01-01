@@ -27,7 +27,7 @@ fn resume_execute(mut app context.App, mut invocation context.CommandInvocation)
 
 	mut player := app.lunalink.get_player(guild_id) or {
 		embed := discord.Embed{}
-			.set_description(app.i18n.get(invocation.language, 'error', 'no_player'))
+			.set_description(app.i18n.get(invocation.language, 'common', 'no_player'))
 			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
@@ -37,7 +37,7 @@ fn resume_execute(mut app context.App, mut invocation context.CommandInvocation)
 	player.pause(false)!
 
 	embed := discord.Embed{}
-		.set_description(app.i18n.get(invocation.language, 'command.music', 'resume_msg'))
+		.set_description(app.i18n.get(invocation.language, 'music', 'resume_msg'))
 		.set_color(app.configs.bot.embed_color)
 
 	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!

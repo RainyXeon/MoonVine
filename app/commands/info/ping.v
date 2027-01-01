@@ -38,9 +38,9 @@ fn ping_execute(mut app context.App, mut invocation context.CommandInvocation) !
 
 	embed := discord.Embed{}
 		.set_author(
-			name: app.i18n.get(invocation.language, 'command.info', 'ping_title') + bot_username
+			name: app.i18n.get(invocation.language, 'utilities', 'ping_title') + bot_username
 		)
-		.set_description(app.i18n.get(invocation.language, 'command.info', 'ping_desc', text))
+		.set_description(app.i18n.get(invocation.language, 'utilities', 'ping_desc', text))
 		.set_current_timestamp()
 		.set_color(app.configs.bot.embed_color)
 

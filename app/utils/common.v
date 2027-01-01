@@ -22,6 +22,21 @@ pub fn is_double(s string) bool {
 	return false
 }
 
+pub fn is_snowflake(id string) bool {
+	if id.len < 17 || id.len > 20 {
+		return false
+	}
+	for ch in id {
+		if !ch.is_digit() {
+			return false
+		}
+	}
+	if _ := strconv.parse_uint(id, 10, 64) {
+		return true
+	}
+	return false
+}
+
 pub fn snowflake_timestamp_ms(id string) i64 {
 	return i64((id.u64() >> 22) + 1420070400000)
 }

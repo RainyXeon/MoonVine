@@ -2,42 +2,56 @@ module en
 
 import libs.i18n
 
-fn get_error_translation() (string, i18n.TranslationData) {
-	return 'error', {
-		// INFO: Invalid Number
+fn get_common_translation() (string, i18n.TranslationData) {
+	return 'common', {
 		'number_invalid':        '`⚠️` | Please provide a valid number!'
-		// INFO: Execute when invalid
-		'no_node':               '`⚠️` | No Lavalink server was found. Please try again after **5 Minutes**!'
-		// INFO: No song is currently playing!
+		'not_in_voice':          '`⚠️` | You need to be in a voice channel to use this command!'
 		'no_player':             '`⚠️` | No song is currently playing!'
-		// INFO: Need to join voice & same voice to use command!
+		'no_node':               '`⚠️` | No Lavalink server was found. Please try again after **5 Minutes**!'
 		'no_in_voice':           '`⚠️` | You are not in a voice channel!'
 		'no_same_voice':         '`⚠️` | You are not in the same voice channel as me!'
-		// INFO: No permission!
 		'user_no_perms':         '`⚠️` | You do not have **{0}** permission to execute this command!'
 		'no_perms':              '`⚠️` | I do not have **{0}** permission to execute this command!'
 		'no_perms_channel':      '`⚠️` | I do not have **{0}** permission in <#{1}> to execute this command!'
-		// INFO: Getting error!
 		'unexpected_error':      '`⚠️` | Something went wrong. Please try again later! Log: {0}'
-		// INFO: Client owner!
 		'owner_only':            '`⚠️` | You are not my **Owner**!'
-		// INFO: No premium Event!
 		'no_premium_author':     'Premium'
 		'no_premium_desc':       '`⚠️` | You are not a Premium user!'
 		'no_guild_premium_desc': '`⚠️` | You are not in a premium guild!'
-		// INFO: Rate limit!
 		'ratelimit':             '`⚠️` | You are performing actions too quickly. Please wait for **{0} Seconds**!'
-		// INFO: Missing args
 		'arg_error':             '`⚠️` | Invalid argument. Please use {0}'
 		'arg_missing':           '`⚠️` | Missing required arguments. Please check command usage in `/help <command_name>`'
-		// INFO: Top.gg error
 		'topgg_error_author':    '❌ | Top.gg error'
 		'topgg_error_desc':      'An exception occurred while checking your vote on top.gg, this may be because Top.gg is down. Please try again after 5-10 minutes.'
-		'topgg_vote_author':     "❌ | You haven't voted yet"
 		'topgg_vote_desc':       'To use this command, you have to vote this bot!'
 		'topgg_vote_button':     'Click here to vote!'
-		// INFO: Blacklist error
 		'bl_user':               '`❌` | You have been blocked by <@{0}>, please contact the owner to resolve'
 		'bl_guild':              '`❌` | This server has been blocked by <@{0}>, please contact the owner to resolve or use another server'
+		'joined_title':          '📥 Joined a guild!'
+		'leave_title':           '📥 Left a guild!'
+		'guild_name':            'Name'
+		'guild_id':              'ID'
+		'guild_owner':           'Owner'
+		'guild_member_count':    'Member count'
+		'guild_creation_date':   'Creation date'
+		'current_server_count':  'Current server count'
+		'join_dm_title':         'Thanks for choosing {0} as an primary music bot!'
+		'intro1':                '・**{0}** is an advanced music bot with rich features!'
+		'intro2':                '・Powered by **DeepLunaria**'
+		'prefix':                '・**Bot Prefix:** {0}'
+		'ver':                   '・**Bot Version:** `{0}`'
+		'djs':                   '・**Discord.js:** `{0}`'
+		'help1':                 '・**To get started:** {0}'
+		'help2':                 '・**To get more info:** {0}'
+		'wel':                   '👋 Welcome to {0}'
+		'codename':              '・**Codename:** `{0}`'
+		'page_footer':           'Page • {0}/{1} | Songs • {2} | Total Duration • {3}'
+		'enable':                'Enabled'
+		'disable':               'Disabled'
+		'track_icon':            'https://cdn.discordapp.com/emojis/741605543046807626.gif'
+		'song_not_found':        '`⚠️` | Song not found!'
+		'page_invalid':          '`⚠️` | Please provide a valid page number!'
+		'page_not_found':        '`⚠️` | There are only **{0} Pages**!'
+		'topgg_vote_author':     "❌ | You haven't voted yet"
 	}
 }

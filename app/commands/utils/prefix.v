@@ -28,7 +28,7 @@ fn prefix_execute(mut app context.App, mut invocation context.CommandInvocation)
 
 	if new_prefix.len == 0 {
 		embed := discord.Embed{}
-			.set_description(app.i18n.get(invocation.language, 'error', 'arg_missing'))
+			.set_description(app.i18n.get(invocation.language, 'common', 'arg_missing'))
 			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
@@ -37,7 +37,7 @@ fn prefix_execute(mut app context.App, mut invocation context.CommandInvocation)
 
 	if new_prefix.len > 10 {
 		embed := discord.Embed{}
-			.set_description(app.i18n.get(invocation.language, 'command.utils', 'prefix_length'))
+			.set_description(app.i18n.get(invocation.language, 'utilities', 'prefix_length'))
 			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
@@ -54,9 +54,9 @@ fn prefix_execute(mut app context.App, mut invocation context.CommandInvocation)
 
 	embed := discord.Embed{}
 		.set_description(if is_new {
-			app.i18n.get(invocation.language, 'command.utils', 'prefix_set', new_prefix)
+			app.i18n.get(invocation.language, 'utilities', 'prefix_set', new_prefix)
 		} else {
-			app.i18n.get(invocation.language, 'command.utils', 'prefix_change', new_prefix)
+			app.i18n.get(invocation.language, 'utilities', 'prefix_change', new_prefix)
 		})
 		.set_color(app.configs.bot.embed_color)
 

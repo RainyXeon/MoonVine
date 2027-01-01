@@ -44,10 +44,10 @@ fn help_execute(mut app context.App, mut invocation context.CommandInvocation) !
 
 	embed := discord.Embed{}
 		.set_thumbnail(discord.display_avatar_url(bot_id, bot_avatar, size: 2048))
-		.set_author(name: app.i18n.get(invocation.language, 'command.info', 'ce_name'))
+		.set_author(name: app.i18n.get(invocation.language, 'utilities', 'ce_name'))
 		.set_fields(field_array(app, invocation))
 		.set_footer(discord.EmbedFooterParams{
-			text:     '${app.i18n.get(invocation.language, 'command.info', 'ce_total')} ${app.commands.data.len}'
+			text:     '${app.i18n.get(invocation.language, 'utilities', 'ce_total')} ${app.commands.data.len}'
 			icon_url: discord.display_avatar_url(bot_id, bot_avatar)
 		})
 		.set_color(app.configs.bot.embed_color)
@@ -67,8 +67,8 @@ fn command_help_infomation(app context.App, mut invocation context.CommandInvoca
 
 	if command.name.len == 0 {
 		embed := discord.Embed{}
-			.set_title(app.i18n.get(invocation.language, 'command.info', 'ce_finder_invalid'))
-			.set_description(app.i18n.get(invocation.language, 'command.info', 'ce_finder_example'))
+			.set_title(app.i18n.get(invocation.language, 'utilities', 'ce_finder_invalid'))
+			.set_description(app.i18n.get(invocation.language, 'utilities', 'ce_finder_example'))
 			.set_color(app.configs.bot.embed_color)
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 		return
@@ -169,17 +169,17 @@ struct TranslateFinder {
 
 fn translate_finder(app context.App, invocation context.CommandInvocation) TranslateFinder {
 	return TranslateFinder{
-		name:           app.i18n.get(invocation.language, 'command.info', 'ce_finder_name')
-		des:            app.i18n.get(invocation.language, 'command.info', 'ce_finder_des')
-		usage:          app.i18n.get(invocation.language, 'command.info', 'ce_finder_usage')
-		access:         app.i18n.get(invocation.language, 'command.info', 'ce_finder_access')
-		aliases:        app.i18n.get(invocation.language, 'command.info', 'ce_finder_aliases')
-		slash:          app.i18n.get(invocation.language, 'command.info', 'ce_finder_slash')
-		des_none:       app.i18n.get(invocation.language, 'command.info', 'ce_finder_des_no')
-		usage_none:     app.i18n.get(invocation.language, 'command.info', 'ce_finder_usage_no')
-		aliases_prefix: app.i18n.get(invocation.language, 'command.info', 'ce_finder_aliases_prefix')
-		aliases_none:   app.i18n.get(invocation.language, 'command.info', 'ce_finder_aliases_no')
-		slash_enable:   app.i18n.get(invocation.language, 'command.info', 'ce_finder_slash_enable')
-		slash_disable:  app.i18n.get(invocation.language, 'command.info', 'ce_finder_slash_disable')
+		name:           app.i18n.get(invocation.language, 'utilities', 'ce_finder_name')
+		des:            app.i18n.get(invocation.language, 'utilities', 'ce_finder_des')
+		usage:          app.i18n.get(invocation.language, 'utilities', 'ce_finder_usage')
+		access:         app.i18n.get(invocation.language, 'utilities', 'ce_finder_access')
+		aliases:        app.i18n.get(invocation.language, 'utilities', 'ce_finder_aliases')
+		slash:          app.i18n.get(invocation.language, 'utilities', 'ce_finder_slash')
+		des_none:       app.i18n.get(invocation.language, 'utilities', 'ce_finder_des_no')
+		usage_none:     app.i18n.get(invocation.language, 'utilities', 'ce_finder_usage_no')
+		aliases_prefix: app.i18n.get(invocation.language, 'utilities', 'ce_finder_aliases_prefix')
+		aliases_none:   app.i18n.get(invocation.language, 'utilities', 'ce_finder_aliases_no')
+		slash_enable:   app.i18n.get(invocation.language, 'common', 'enable')
+		slash_disable:  app.i18n.get(invocation.language, 'common', 'disable')
 	}
 }

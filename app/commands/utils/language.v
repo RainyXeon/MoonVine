@@ -35,7 +35,7 @@ fn language_execute(mut app context.App, mut invocation context.CommandInvocatio
 
 	if new_language.len == 0 || !app.i18n.has_locale(new_language) {
 		embed := discord.Embed{}
-			.set_description(app.i18n.get(invocation.language, 'command.utils', 'provide_lang', app.i18n.get_locales().join(', ')))
+			.set_description(app.i18n.get(invocation.language, 'utilities', 'provide_lang', app.i18n.get_locales().join(', ')))
 			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
@@ -52,9 +52,9 @@ fn language_execute(mut app context.App, mut invocation context.CommandInvocatio
 
 	embed := discord.Embed{}
 		.set_description(if is_new {
-			app.i18n.get(invocation.language, 'command.utils', 'lang_set', new_language)
+			app.i18n.get(invocation.language, 'utilities', 'lang_set', new_language)
 		} else {
-			app.i18n.get(invocation.language, 'command.utils', 'lang_change', new_language)
+			app.i18n.get(invocation.language, 'utilities', 'lang_change', new_language)
 		})
 		.set_color(app.configs.bot.embed_color)
 

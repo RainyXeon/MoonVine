@@ -1,0 +1,53 @@
+module en
+
+import libs.i18n
+
+fn get_utilities_translation() (string, i18n.TranslationData) {
+	return 'utilities', {
+		'inv_title':                '✉️ {0}'
+		'inv_desc':                 'Thanks for Inviting me in advance!'
+		'ping_title':               '🏓 '
+		'ping_desc':                '**Ping:** `{0}ms`'
+		'uptime_title':             '🕒 '
+		'uptime_desc':              '**Uptime:** `{0}`'
+		'ce_finder_name':           '**Command:**'
+		'ce_finder_des':            '**Description:**'
+		'ce_finder_usage':          '**Usage:**'
+		'ce_finder_access':         '**Accessible by:**'
+		'ce_finder_aliases':        '**Aliases:**'
+		'ce_finder_slash':          '**Slash:**'
+		'ce_finder_des_no':         'No Description'
+		'ce_finder_usage_no':       'No Usage'
+		'ce_finder_aliases_prefix': ' [Prefix only]'
+		'ce_finder_aliases_no':     'No Aliases'
+		'ce_finder_invalid':        'Invalid Command'
+		'ce_finder_example':        '`⚠️` | Please provide a valid **Command Name**!'
+		'ce_name':                  'Help Command'
+		'ce_total':                 'Total Commands: '
+		'lang_set':                 '`📙` | Language has been set to **{0}**!'
+		'lang_change':              '`📙` | Language has been changed to **{0}**!'
+		'lang_perm':                '`⚠️` | You do not have permission to use this command!'
+		'provide_lang':             '`⚠️` | Invalid Language. Please use:\n`{0}`'
+		'restart_msg':              '`🔌` | **Shutting Down**...'
+		'prefix_set':               '`㊙️` | Prefix has been set to **{0}**'
+		'prefix_change':            '`㊙️` | Prefix has been changed to **{0}**'
+		'prefix_length':            '`⚠️` | Prefix can not be longer than **10 Characters**!'
+		'songnoti_set':             '`🔔` | Song Notifications has been set to **{0}**!'
+		'247_on':                   '`✅` | 24/7 mode is now **Enabled**!'
+		'247_off':                  '`❌` | 24/7 mode is now **Disabled**!'
+		'247_already':              '`⚠️` | 24/7 mode is already **{0}**!'
+		'setup_msg':                '**`⚙️` | Created Music System** {0}\n```Note: Do not delete any messages sent by me for the Music System to work properly!```'
+		'setup_deleted':            '**`⚙️` | Deleted Music System!**'
+		'setup_topic':              '⏹ **Stop**\n⏮️ **Previous**\n⏯ **Pause/Resume**\n⏭️ **Skip**\n🔁 **Loop/Unloop**'
+		'setup_enable':             '`⚠️` | Music System already exists!'
+		'setup_null':               '`⚠️` | Music System not found!'
+		'bl_invalid_mode':          '`❌` | Invalid type of mode, please use add / remove only'
+		'bl_invalid_type':          '`❌` | Invalid type, please use guild / user only'
+		'bl_add':                   '`✅` | Blacklisted id `{0}` successfully!'
+		'bl_remove':                '`✅` | Blacklisted id `{0}` removed successfully!'
+		'ml_invalid':               '`⚠️` | Invalid time. Please use a valid timestamp. Example: **1:30**!'
+		'ml_set':                   '`✅` | Successfully set the max length of song to `{0}`'
+		'ml_remove':                '`✅` | Successfully remove the max length of the song'
+		'dev_desc':                 "I'm just an incognito developer. And an official creator of Dreamvast and RainyProduction!"
+	}
+}

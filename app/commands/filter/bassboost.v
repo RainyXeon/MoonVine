@@ -41,7 +41,7 @@ fn bassboost_execute(mut app context.App, mut invocation context.CommandInvocati
 
 	if value.len > 0 && !utils.is_double(value) {
 		embed := discord.Embed{}
-			.set_description(app.i18n.get(invocation.language, 'command.filter', 'filter_number'))
+			.set_description(app.i18n.get(invocation.language, 'common', 'number_invalid'))
 			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
@@ -50,7 +50,7 @@ fn bassboost_execute(mut app context.App, mut invocation context.CommandInvocati
 
 	mut player := app.lunalink.get_player(guild_id) or {
 		embed := discord.Embed{}
-			.set_description(app.i18n.get(invocation.language, 'error', 'no_player'))
+			.set_description(app.i18n.get(invocation.language, 'common', 'no_player'))
 			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
@@ -79,7 +79,7 @@ fn bassboost_execute(mut app context.App, mut invocation context.CommandInvocati
 		})!
 
 		embed := discord.Embed{}
-			.set_description(app.i18n.get(invocation.language, 'command.filter', 'filter_on', 'Bassboost'))
+			.set_description(app.i18n.get(invocation.language, 'filters', 'filter_on', 'Bassboost'))
 			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
@@ -90,7 +90,7 @@ fn bassboost_execute(mut app context.App, mut invocation context.CommandInvocati
 
 	if num_val > 10 || num_val < -10 {
 		embed := discord.Embed{}
-			.set_description(app.i18n.get(invocation.language, 'command.filter', 'bassboost_limit'))
+			.set_description(app.i18n.get(invocation.language, 'filters', 'bassboost_limit'))
 			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
@@ -118,7 +118,7 @@ fn bassboost_execute(mut app context.App, mut invocation context.CommandInvocati
 	})!
 
 	embed := discord.Embed{}
-		.set_description(app.i18n.get(invocation.language, 'command.filter', 'bassboost_set', value))
+		.set_description(app.i18n.get(invocation.language, 'filters', 'bassboost_set', value))
 		.set_color(app.configs.bot.embed_color)
 
 	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!

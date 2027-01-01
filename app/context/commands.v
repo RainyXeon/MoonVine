@@ -186,8 +186,8 @@ pub fn (mut c CommandInvocation) get_member() ?discord.GuildMember {
 
 fn resolve_mode_lang(app context.App, lang string) ModeLang {
 	return ModeLang{
-		enable:  app.i18n.get(lang, 'global', 'enable')
-		disable: app.i18n.get(lang, 'global', 'disable')
+		enable:  app.i18n.get(lang, 'common', 'enable')
+		disable: app.i18n.get(lang, 'common', 'disable')
 	}
 }
 

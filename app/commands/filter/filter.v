@@ -51,7 +51,7 @@ fn filter_execute(mut app context.App, mut invocation context.CommandInvocation)
 
 	if value.len == 0 || value !in utils.filter_names {
 		embed := discord.Embed{}
-			.set_description(app.i18n.get(invocation.language, 'command.filter', 'filter_avaliable', utils.filter_names.len.str(), utils.filter_names.join(', ')))
+			.set_description(app.i18n.get(invocation.language, 'filters', 'filter_avaliable', utils.filter_names.len.str(), utils.filter_names.join(', ')))
 			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
@@ -60,7 +60,7 @@ fn filter_execute(mut app context.App, mut invocation context.CommandInvocation)
 
 	mut player := app.lunalink.get_player(guild_id) or {
 		embed := discord.Embed{}
-			.set_description(app.i18n.get(invocation.language, 'error', 'no_player'))
+			.set_description(app.i18n.get(invocation.language, 'common', 'no_player'))
 			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
@@ -75,7 +75,7 @@ fn filter_execute(mut app context.App, mut invocation context.CommandInvocation)
 
 	if filter_mode == value {
 		embed := discord.Embed{}
-			.set_description(app.i18n.get(invocation.language, 'command.filter', 'filter_already', filter_mode))
+			.set_description(app.i18n.get(invocation.language, 'filters', 'filter_already', filter_mode))
 			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
@@ -86,7 +86,7 @@ fn filter_execute(mut app context.App, mut invocation context.CommandInvocation)
 
 	filter_data := utils.get_filter(value) or {
 		embed := discord.Embed{}
-			.set_description(app.i18n.get(invocation.language, 'command.filter', 'filter_avaliable', utils.filter_names.len.str(), utils.filter_names.join(', ')))
+			.set_description(app.i18n.get(invocation.language, 'filters', 'filter_avaliable', utils.filter_names.len.str(), utils.filter_names.join(', ')))
 			.set_color(app.configs.bot.embed_color)
 
 		invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
@@ -96,7 +96,7 @@ fn filter_execute(mut app context.App, mut invocation context.CommandInvocation)
 	player.set_filters(filter_data)!
 
 	embed := discord.Embed{}
-		.set_description(app.i18n.get(invocation.language, 'command.filter', 'filter_on', value.str()))
+		.set_description(app.i18n.get(invocation.language, 'filters', 'filter_on', value.str()))
 		.set_color(app.configs.bot.embed_color)
 
 	invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!

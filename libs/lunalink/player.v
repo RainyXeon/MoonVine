@@ -21,6 +21,12 @@ pub fn (mut p PlayerHandle) get() !Player {
 	return p.node.get_player(p.guild_id)
 }
 
+// position returns the current playback position in milliseconds from Lavalink.
+pub fn (mut p PlayerHandle) position() !i64 {
+	player := p.get()!
+	return player.state.position
+}
+
 // play starts playing an encoded track string.
 pub fn (mut p PlayerHandle) play(encoded_track string, opts PlayOptions) !Player {
 	return p.node.play(p.guild_id, encoded_track, opts)
@@ -191,4 +197,14 @@ pub fn (mut p PlayerHandle) previous() !QueueStep {
 pub fn (mut p PlayerHandle) can_previous() bool {
 	mut q := p.queue()
 	return q.has_previous()
+}
+
+// skip_to jumps to the upcoming track at index (0-based), archives skipped tracks into history, and starts playing it.
+pub fn (mut p PlayerHandle) skip_to(index int) !QueueStep {
+	mut q := p.queue()
+	target := q.skip_to(index)!
+	p.play(target.track.encoded, PlayOptions{})!
+	return QueueStep{
+		track: target
+	}
 }

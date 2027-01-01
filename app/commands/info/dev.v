@@ -24,9 +24,9 @@ fn dev_execute(mut app context.App, mut invocation context.CommandInvocation) !b
 	invocation.defer_reply()!
 
 	embed := discord.Embed{}
-		.set_title(app.i18n.get(invocation.language, 'command.info', 'dev_title'))
-		.set_description(app.i18n.get(invocation.language, 'command.info', 'dev_desc'))
-		.set_footer(text: app.i18n.get(invocation.language, 'command.info', 'dev_foot'))
+		.set_title(app.i18n.get(invocation.language, 'utilities', 'dev_title'))
+		.set_description(app.i18n.get(invocation.language, 'utilities', 'dev_desc'))
+		.set_footer(text: app.i18n.get(invocation.language, 'utilities', 'dev_foot'))
 		.set_color(app.configs.bot.embed_color)
 
 	row := discord.action_row([
