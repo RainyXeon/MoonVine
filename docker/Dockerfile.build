@@ -1,7 +1,10 @@
+# syntax=docker/dockerfile:1
+ARG ENV_IMAGE=env-setup-local
+
 # ==============================================================================
 # STAGE 1: Native x86_64 Multiarch + Windows Sysroot Provisioning
 # ==============================================================================
-FROM --platform=$BUILDPLATFORM debian:trixie-slim AS env-setup
+FROM --platform=$BUILDPLATFORM debian:trixie-slim AS env-setup-local
 
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -25,35 +28,45 @@ RUN dpkg --add-architecture arm64 && \
     cp -a /tmp/mdb-debs/i386/usr/lib/i386-linux-gnu/* /src/lib/linux_x86/ && \
     rm -rf /tmp/mdb-debs /var/lib/apt/lists/*
 
-# Copy local V toolchain and recompile V for Debian Trixie glibc
+# Copy V toolchain and recompile V binary for Debian Trixie glibc
 COPY --from=v-src . /opt/v
 RUN rm -rf /opt/v/thirdparty/tcc && \
+    chmod +x /opt/v/v && \
     /opt/v/v -no-parallel -cc gcc -o /opt/v/v2 /opt/v/cmd/v && \
     mv -f /opt/v/v2 /opt/v/v && \
     ln -sf /opt/v/v /usr/local/bin/v
 
 WORKDIR /src
 
-# Cache all Linux (x86_64, arm64, x86) & Windows sysroots in one reusable layer
 COPY scripts/setup_env.sh scripts/setup_env.sh
 RUN --mount=type=cache,target=/var/cache/moonvine-dl \
     chmod +x scripts/setup_env.sh && ./scripts/setup_env.sh --step-toolchain-ssl
 
 RUN --mount=type=cache,target=/var/cache/moonvine-dl \
-    ./scripts/setup_env.sh --step-db-and-gc
+    ./scripts/setup_env.sh --step-db-and-gc && \
+    mkdir -p /opt/v/thirdparty/pg/win64/mingw /opt/v/thirdparty/pg/win32/mingw /opt/v/thirdparty/mysql/lib && \
+    ln -sf /src/lib/windows_x86_64/libpq.a /opt/v/thirdparty/pg/win64/mingw/libpq.dll.a && \
+    ln -sf /src/lib/windows_x86/libpq.a /opt/v/thirdparty/pg/win32/mingw/libpq.dll.a
 
+# Alias target so `docker build --target env-setup` works in CI
+FROM env-setup-local AS env-setup
+
+# Resolve active base image (local stage by default, or prebuilt GHCR image in CI)
+FROM ${ENV_IMAGE} AS base-env
 
 # ==============================================================================
 # STAGE 2: Windows Cross-Compiler (x86_64, x86, arm64)
 # ==============================================================================
-FROM env-setup AS windows-builder
+FROM base-env AS windows-builder
 
 WORKDIR /src
 COPY . .
 
 RUN chmod +x /src/scripts/static-mingw.sh && \
     rm -f /src/lib/windows_*/*.dll.a && \
-    mkdir -p /out /opt/v/thirdparty/mysql/lib
+    mkdir -p /out /opt/v/thirdparty/mysql/lib /opt/v/thirdparty/pg/win64/mingw /opt/v/thirdparty/pg/win32/mingw && \
+    ln -sf /src/lib/windows_x86_64/libpq.a /opt/v/thirdparty/pg/win64/mingw/libpq.dll.a && \
+    ln -sf /src/lib/windows_x86/libpq.a /opt/v/thirdparty/pg/win32/mingw/libpq.dll.a
 
 # 1. windows-x86_64
 RUN ln -sf /src/lib/windows_x86_64/libmariadb.a /opt/v/thirdparty/mysql/lib/libmysql.lib && \
@@ -82,11 +95,10 @@ RUN ln -sf /src/lib/windows_arm64/libmariadb.a /opt/v/thirdparty/mysql/lib/libmy
       -ldflags "-s -static -L/src/lib/windows_arm64 -L/src/libs/ffmpeg/c/lib/windows_arm64 /src/lib/windows_arm64/libwinpthread.a -Wl,--start-group -Wl,-l:libpq.a -Wl,-l:libpgcommon_shlib.a -Wl,-l:libpgport_shlib.a -Wl,-l:libmariadb.a -Wl,-l:libsqlite3.a -lavformat -lavcodec -lavfilter -lswresample -lavutil -Wl,-l:libssl.a -Wl,-l:libcrypto.a -Wl,-l:libz.a -lpthread -Wl,--end-group -lncrypt -lbcrypt -lwldap32 -lws2_32 -lcrypt32 -lsecur32 -lgdi32 -lshlwapi -ladvapi32 -luser32 -lkernel32" \
       -o /out/moonvine-windows-arm64.exe .
 
-
 # ==============================================================================
 # STAGE 3: Native x86_64 Multiarch Linux Builder (x86_64, arm64, x86 — Zero QEMU)
 # ==============================================================================
-FROM env-setup AS linux-builder
+FROM base-env AS linux-builder
 
 WORKDIR /src
 COPY . .

@@ -1,0 +1,203 @@
+name: Build MoonVine (All 6 Targets)
+
+on:
+  workflow_dispatch:
+    inputs:
+      rebuild_env:
+        description: "Force rebuild & push env-setup image to GHCR"
+        type: boolean
+        default: false
+      create_release:
+        description: "Publish a GitHub Release with all 6 binaries"
+        type: boolean
+        default: false
+      release_tag:
+        description: "Tag name for GitHub Release (e.g. v0.1.0)"
+        type: string
+        default: ""
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: moonvine-build-env
+  V_VERSION: "0.5.3"
+  DOCKER_BUILD_SUMMARY: "false"
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  # ============================================================================
+  # JOB 1: Build & Cache Heavy Sysroot Image (env-setup) in GitHub Packages
+  # Rebuilds ONLY when V_VERSION, scripts/setup_env.sh, or Dockerfile.build changes
+  # ============================================================================
+  prepare-env:
+    name: Prepare Build Environment (GHCR)
+    runs-on: ubuntu-latest
+    outputs:
+      env_image: ${{ steps.meta.outputs.env_image }}
+      env_ref: ${{ steps.meta.outputs.env_ref }}
+    steps:
+      - name: Checkout MoonVine
+        uses: actions/checkout@v4
+
+      - name: Compute lowercase GHCR image & environment hash
+        id: meta
+        run: |
+          OWNER=$(echo "${GITHUB_REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')
+          ENV_IMAGE="${REGISTRY}/${OWNER}/${IMAGE_NAME}"
+          HASH=$( (echo "${V_VERSION}"; sha256sum scripts/setup_env.sh docker/Dockerfile.build) | sha256sum | cut -c1-16 )
+          echo "env_image=${ENV_IMAGE}" >> "$GITHUB_OUTPUT"
+          echo "env_ref=${ENV_IMAGE}:env-${V_VERSION}-${HASH}" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to GitHub Container Registry (GHCR)
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Check if env-setup image already exists in GHCR
+        id: check
+        continue-on-error: true
+        run: |
+          if [[ "${{ inputs.rebuild_env }}" == "true" ]]; then
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if docker manifest inspect "${{ steps.meta.outputs.env_ref }}" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Download & extract prebuilt V ${{ env.V_VERSION }} (v_linux.zip)
+        if: steps.check.outputs.exists != 'true'
+        run: |
+          curl -fsSL "https://github.com/vlang/v/releases/download/${V_VERSION}/v_linux.zip" -o v_linux.zip
+          unzip -q v_linux.zip -d .v-src
+          rm -f v_linux.zip
+          chmod +x .v-src/v/v
+
+      - name: Set up Docker Buildx
+        if: steps.check.outputs.exists != 'true'
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build & Push env-setup image to GHCR
+        if: steps.check.outputs.exists != 'true'
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: docker/Dockerfile.build
+          target: env-setup
+          platforms: linux/amd64
+          push: true
+          no-cache: ${{ inputs.rebuild_env }}
+          build-contexts: |
+            v-src=.v-src/v
+          tags: |
+            ${{ steps.meta.outputs.env_ref }}
+            ${{ steps.meta.outputs.env_image }}:latest
+          cache-from: |
+            type=gha,scope=env-${{ env.V_VERSION }}
+            type=registry,ref=${{ steps.meta.outputs.env_image }}:latest
+          cache-to: |
+            type=gha,mode=max,scope=env-${{ env.V_VERSION }},ignore-error=true
+
+  # ============================================================================
+  # JOB 2: Cross-Compile Linux & Windows Targets in Parallel (~45s each)
+  # Pulls prebuilt GHCR base image directly—zero sysroot compilation!
+  # ============================================================================
+  build:
+    name: Build (${{ matrix.target }})
+    needs: prepare-env
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [linux, windows]
+    steps:
+      - name: Checkout MoonVine
+        uses: actions/checkout@v4
+
+      - name: Log in to GitHub Container Registry (GHCR)
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Cross-compile ${{ matrix.target }} targets
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: docker/Dockerfile.build
+          target: export-${{ matrix.target }}
+          platforms: linux/amd64
+          build-args: |
+            ENV_IMAGE=${{ needs.prepare-env.outputs.env_ref }}
+          cache-from: |
+            type=gha,scope=build-${{ env.V_VERSION }}-${{ matrix.target }}
+          cache-to: |
+            type=gha,mode=max,scope=build-${{ env.V_VERSION }}-${{ matrix.target }},ignore-error=true
+          outputs: type=local,dest=bin
+
+      - name: Verify binary dependencies & permissions
+        run: |
+          ls -lh bin/
+          if [[ "${{ matrix.target }}" == "windows" ]]; then
+            sudo apt-get update && sudo apt-get install -y --no-install-recommends llvm
+            llvm-objdump -p bin/moonvine-windows-*.exe | grep -E "file format|DLL Name:"
+          else
+            chmod +x bin/moonvine-linux-*
+            for f in bin/moonvine-linux-*; do
+              echo "=== $f ==="
+              readelf -d "$f" | grep NEEDED
+            done
+          fi
+
+      - name: Upload ${{ matrix.target }} binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: moonvine-${{ matrix.target }}
+          path: bin/moonvine-${{ matrix.target }}-*
+          if-no-files-found: error
+
+  # ============================================================================
+  # JOB 3: Package All 6 Binaries (+ Optional GitHub Release)
+  # ============================================================================
+  package:
+    name: Package All Platforms
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Linux & Windows binaries
+        uses: actions/download-artifact@v4
+        with:
+          pattern: moonvine-*
+          path: dist
+          merge-multiple: true
+
+      - name: Generate SHA256 checksums
+        run: |
+          cd dist
+          chmod +x moonvine-linux-*
+          sha256sum moonvine-* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Upload combined 6-target artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: moonvine-all-platforms
+          path: dist/*
+
+      - name: Publish GitHub Release
+        if: inputs.create_release && inputs.release_tag != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.release_tag }}
+          files: dist/*
+          generate_release_notes: true
