@@ -1,6 +1,9 @@
 name: Build MoonVine (All 6 Targets)
 
 on:
+  push:
+    branches:
+      - main
   workflow_dispatch:
     inputs:
       rebuild_env:

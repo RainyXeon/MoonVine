@@ -113,7 +113,7 @@ const default_config_yaml = "bot:
 player:
   search_engine: 'ytsearch'
   autocomplete_search: ['yorushika', 'yoasobi', 'clairo', 'the weeknd']
-	default_volume: 100
+  default_volume: 100
   nodes:
     - host: '127.0.0.1'
       port: 2333
