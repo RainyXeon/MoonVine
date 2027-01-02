@@ -139,6 +139,9 @@ fn play_execute(mut app context.App, mut invocation context.CommandInvocation) !
 			invocation.edit_reply(discord.EditMessageParams{ content: ' ', embeds: [embed] })!
 			return true
 		}
+		else {
+			return error_response(mut app, mut invocation, 'command.music', 'play_match')
+		}
 	}
 
 	return true
