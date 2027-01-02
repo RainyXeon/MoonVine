@@ -8,34 +8,35 @@ The prebuilt static libraries (`c/lib/`) and upstream C headers (`c/include/`) b
 
 ## 1. FFmpeg (`libavutil`, `libswresample`, `libavcodec`, `libavformat`, `libavfilter`)
 
-- **Website:** https://ffmpeg.org/
-- **Source Repository:** https://git.ffmpeg.org/ffmpeg.git
+- **Website:** <https://ffmpeg.org/>
+- **Source Repository:** <https://git.ffmpeg.org/ffmpeg.git>
 - **Copyright:** Copyright (c) 2000–2026 the FFmpeg developers
-- **License:** GNU Lesser General Public License v2.1 or later (**LGPL-2.1-or-later**)
-  *(If built with `--enable-version3`, GNU Lesser General Public License v3.0 or later applies; if built with `--enable-gpl`, GNU General Public License v2.0 or later applies.)*
+- **License:** GNU Lesser General Public License v3.0 or later (**LGPL-3.0**)
+- **Build tools:** <https://github.com/DeepLunaria/FFmpeg-Builds>
 
 ### License Notice
 
-FFmpeg is free software; you can redistribute it and/or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version.
+FFmpeg is free software; you can redistribute it and/or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation.
 
 FFmpeg is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser General Public License for more details.
 
-You should have received a copy of the GNU Lesser General Public License along with FFmpeg; if not, see <https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html>.
+You should have received a copy of the GNU Lesser General Public License along with FFmpeg; if not, see <https://www.gnu.org/licenses/lgpl-3.0.html>.
 
 ### Source & Relinking Compliance
 
-In accordance with Section 4 and Section 6 of the GNU Lesser General Public License v2.1:
-1. Corresponding upstream FFmpeg source code is available at https://git.ffmpeg.org/ffmpeg.git. Exact version numbers and `./configure` build flags are embedded in the archives and queryable at runtime via `libavutil.version()` and `libavutil.configuration()`.
+In accordance with Section 4 and Section 6 of the GNU Lesser General Public License v3.0:
+1. Corresponding upstream FFmpeg source code is available at <https://git.ffmpeg.org/ffmpeg.git>. Exact version numbers and `./configure` build flags are embedded in the archives and queryable at runtime via `libavutil.version()` and `libavutil.configuration()`.
 2. Downstream users who statically link these archives into an application may replace or relink modified versions of the FFmpeg libraries against the application's object files or source code.
 
 ---
 
 ## 2. Opus (`libopus`)
 
-- **Website:** https://opus-codec.org/
-- **Source Repository:** https://gitlab.xiph.org/xiph/opus (v1.5.2)
+- **Website:** <https://opus-codec.org/>
+- **Source Repository:** <https://gitlab.xiph.org/xiph/opus> (v1.5.2)
 - **Copyright:** Copyright (c) 2001–2024 Xiph.Org, Skype Limited, Octasic, Jean-Marc Valin, Timothy B. Terriberry, CSIRO, Gregory Maxwell, Mark Borgerding, Erik de Castro Lopo
 - **License:** 3-Clause BSD License (**BSD-3-Clause**)
+- **Build tools:** <https://github.com/DeepLunaria/libopus-builds>
 
 ### License Text
 
@@ -53,5 +54,5 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
 
 Depending on target operating system and build flags, final binary linking may also reference:
 
-- **OpenSSL (`libssl`, `libcrypto`)** — Apache License 2.0 (https://www.openssl.org/)
-- **zlib (`libz`)** — zlib License (
+- **OpenSSL (`libssl`, `libcrypto`)** — Apache License 2.0 <https://www.openssl.org/>
+- **zlib (`libz`)** — zlib License <https://www.zlib.net/zlib_license.html>

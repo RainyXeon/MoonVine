@@ -18,7 +18,7 @@ Produces zero-dependency static executables for Linux (`x86_64`, `arm64`, `x86`)
 
 If you want to run `v run .` directly on your host without Docker:
 
-- **V Compiler** (latest nightly / `0.5.3+`), see <https://vlang.io/>
+- **V Compiler** (`0.5.3`), see <https://vlang.io/>
 - **System dependencies**
   - **Linux**
     - Debian / Ubuntu (`apt`): `sudo apt update && sudo apt install -y build-essential libpq-dev libsqlite3-dev libmariadb-dev-compat libssl-dev zlib1g-dev libzstd-dev`

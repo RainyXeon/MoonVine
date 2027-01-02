@@ -88,4 +88,4 @@ v -g -cc gcc test ./tests/
 
 ## License
 
-The V wrapper code and C inline helpers in `libs/ffmpeg` are licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)** (or **LGPL-2.1-or-later** if extracted standalone—see [`LICENSE`](LICENSE)). Bundled third-party headers and static libraries are governed by their respective licenses; see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+The V wrapper code and C inline helpers in `libs/ffmpeg` are licensed under the **GNU Lesser General Public License v3.0 (LGPL-3.0)**. Bundled third-party headers and static libraries are governed by their respective licenses; see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).

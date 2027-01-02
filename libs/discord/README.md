@@ -101,4 +101,4 @@ THIS LIBRARY IS UNDER HEAVY DEVELOPMENT!!!
 
 ## License
 
-This library is licensed under `LGPL-3.0`
+This library is licensed under `Apache-2.0`

@@ -8,10 +8,11 @@ The prebuilt static libraries and upstream C/C++ headers (`dave.h`) bundled in t
 
 ## 1. Discord `libdave`
 
-- **Website / Protocol Specification:** https://daveprotocol.com/
-- **Source Repository:** https://github.com/discord/libdave
+- **Website / Protocol Specification:** <https://daveprotocol.com/>
+- **Source Repository:** <https://github.com/discord/libdave>
 - **Copyright:** Copyright (c) 2024–2026 Discord
 - **License:** MIT License (**MIT**)
+- **Build tools:** <https://github.com/DeepLunaria/libdave-builds>
 
 ### License Text (MIT)
 
@@ -28,14 +29,11 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 Depending on how `libdave` was compiled (static vs. system-linked), the native library relies on the following upstream components:
 
 - **Cisco `mlspp` (Messaging Layer Security C++ implementation)**
-  - **Source Repository:** https://github.com/cisco/mlspp
+  - **Source Repository:** <https://github.com/cisco/mlspp>
   - **License:** BSD 2-Clause License (**BSD-2-Clause**)
-- **OpenSSL (`libssl`, `libcrypto`)** (if compiled with the OpenSSL cryptographic backend)
-  - **Website:** https://www.openssl.org/
+- **OpenSSL (`libssl`, `libcrypto`)**
+  - **Website:** <https://www.openssl.org/?>
   - **License:** Apache License 2.0 (**Apache-2.0**)
-- **BoringSSL** (if compiled with the BoringSSL cryptographic backend)
-  - **Source Repository:** https://boringssl.googlesource.com/boringssl/
-  - **License:** OpenSSL / SSLeay & ISC Licenses
-- **nlohmann/json** (used internally by `mlspp` / `libdave` test & serialization utilities)
-  - **Source Repository:** https://github.com/nlohmann/json
+- **nlohmann/json**
+  - **Source Repository:** <https://github.com/nlohmann/json>
   - **License:** MIT License (**MIT**)
